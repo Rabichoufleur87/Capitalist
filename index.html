@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon Entreprise – Jeu de gestion</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>🏢 Mon Entreprise</h1>
+  <div class="stats">
+    <div><span class="label">Trésorerie</span><strong id="cash">0 €</strong></div>
+    <div><span class="label">Revenu / seconde</span><strong id="cps">0 €</strong></div>
+    <div><span class="label">Réputation</span><strong id="rep">⭐ 0</strong></div>
+  </div>
+</header>
+
+<main>
+  <section class="panel center">
+    <h2 id="rank">Auto-entrepreneur</h2>
+    <button id="work" class="big">📂 Traiter un dossier<small id="clickval">+1 €</small></button>
+    <p class="hint">Clique pour gagner de l'argent, puis investis !</p>
+    <div id="log" class="log"></div>
+  </section>
+
+  <section class="panel">
+    <h2>👥 Équipe & outils</h2>
+    <div id="buildings"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🚀 Améliorations</h2>
+    <div id="upgrades"></div>
+  </section>
+</main>
+
+<footer>
+  <button id="save">💾 Sauvegarder</button>
+  <button id="reset" class="danger">🗑️ Recommencer</button>
+</footer>
+
+<div id="modal" class="modal hidden">
+  <div class="card">
+    <h3 id="ev-title"></h3>
+    <p id="ev-text"></p>
+    <div id="ev-choices"></div>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
