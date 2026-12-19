@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mon Entreprise – Jeu de gestion</title>
 <meta name="claude:search" content="Jeu de gestion en navigateur de type idle/tycoon : on clique pour traiter des dossiers, on embauche une équipe, on achète des améliorations et on fait face à des événements aléatoires. Look sombre avec fond dégradé animé, effets de clic et sons. Aussi appelé clicker ou jeu de gestion d'entreprise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>🏢 Mon Entreprise</h1>
+  <div class="brand"><h1 id="company">Mon Entreprise</h1><div id="boss" class="boss"></div></div>
   <div class="stats">
     <div><span class="label">Trésorerie</span><strong id="cash">0 €</strong></div>
     <div><span class="label">Revenu / seconde</span><strong id="cps">0 €</strong></div>
@@ -19,20 +21,20 @@
 
 <main>
   <section class="panel center">
-    <h2 id="rank">Auto-entrepreneur</h2>
+    <h2 id="rank" class="rank">Auto-entrepreneur</h2>
     <button id="work" class="big">📂 Traiter un dossier<small id="clickval">+1 €</small></button>
     <div id="scene" class="scene"></div>
     <p class="hint">Clique pour gagner de l'argent, puis investis !</p>
-    <div id="log" class="log"></div>
+    <div class="label">Journal</div><div id="log" class="log"></div>
   </section>
 
   <section class="panel">
-    <h2>👥 Équipe & outils</h2>
+    <h2>Équipe &amp; outils</h2>
     <div id="buildings"></div>
   </section>
 
   <section class="panel">
-    <h2>🚀 Améliorations</h2>
+    <h2>Améliorations</h2>
     <div id="upgrades"></div>
   </section>
 </main>
@@ -42,6 +44,17 @@
   <button id="save">💾 Sauvegarder</button>
   <button id="reset" class="danger">🗑️ Recommencer</button>
 </footer>
+
+<div id="intro" class="modal intro hidden">
+  <form class="card" id="intro-form">
+    <div class="crest">◆</div>
+    <h2>Fondez votre empire</h2>
+    <p>Choisissez le nom de votre entreprise et celui de son dirigeant.</p>
+    <label>Nom de l'entreprise<input id="in-company" maxlength="28" placeholder="Ex : Valadon Conseil" required></label>
+    <label>Nom du patron<input id="in-boss" maxlength="24" placeholder="Ex : Matéo" required></label>
+    <button type="submit" class="gold">Lancer l'activité</button>
+  </form>
+</div>
 
 <div id="modal" class="modal hidden">
   <div class="card">

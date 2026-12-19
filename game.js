@@ -42,6 +42,7 @@ const EVENTS = [
 ];
 
 const g = {
+  company:'', boss:'',
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
   owned:{}, bought:{}, last:Date.now(),
   cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0),0)*this.cpsMult*(1+this.rep*0.01); },
@@ -80,6 +81,11 @@ function drawScene(){const icons={stagiaire:'🎓',assistant:'🧑‍💼',logic
 let lastRank='';
 function gain(x){ g.cash+=x; g.total+=x; }
 
+function applyNames(){
+  $('company').textContent=g.company||'Mon Entreprise';
+  $('boss').textContent=g.boss?'Dirigée par '+g.boss:'';
+  document.title=(g.company||'Mon Entreprise')+' – Jeu de gestion';
+}
 function render(){
   $('cash').textContent=fmt(g.cash);
   $('cps').textContent=fmt(g.cps());
@@ -116,8 +122,8 @@ function build(){
 }
 
 function save(){
-  const {cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
+  const {company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
 }
 function load(){
   try{
@@ -145,10 +151,18 @@ $('work').onclick=e=>{ gain(g.click()); Sound.click(); floatText('+'+fmt(g.click
 $('mute').onclick=()=>{ Sound.on=!Sound.on; $('mute').textContent=Sound.on?'🔊 Son activé':'🔇 Son coupé'; localStorage.setItem(SAVE_KEY+'-mute',Sound.on?'1':'0'); };
 if(localStorage.getItem(SAVE_KEY+'-mute')==='0'){Sound.on=false;$('mute').textContent='🔇 Son coupé';}
 $('save').onclick=()=>{ save(); log('Partie sauvegardée.'); };
-$('reset').onclick=()=>{ if(confirm('Tout effacer et recommencer ?')){ localStorage.removeItem(SAVE_KEY); location.reload(); } };
+$('reset').onclick=()=>{ if(confirm('Tout effacer et recommencer ?')){ localStorage.removeItem(SAVE_KEY); g.company=''; location.reload(); } };
 
-build(); load(); drawScene(); render();
-log('Bienvenue ! Traite des dossiers pour lancer ton activité.');
+build(); load(); drawScene(); render(); applyNames();
+if(!g.company){
+  $('intro').classList.remove('hidden');
+  $('intro-form').onsubmit=e=>{
+    e.preventDefault();
+    g.company=$('in-company').value.trim(); g.boss=$('in-boss').value.trim();
+    $('intro').classList.add('hidden'); Sound.rank(); applyNames(); save();
+    log(`Bienvenue ${g.boss} ! ${g.company} ouvre ses portes. Traitez des dossiers pour lancer l'activité.`);
+  };
+} else log(`Content de vous revoir, ${g.boss} !`);
 let t=Date.now();
 setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); render(); },100);
 setInterval(save,15000);
