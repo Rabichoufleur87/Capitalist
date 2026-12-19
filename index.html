@@ -23,7 +23,7 @@
 <main>
   <section class="panel center">
     <h2 id="rank" class="rank">Auto-entrepreneur</h2>
-    <button id="work" class="big">📂 Traiter un dossier<small id="clickval">+1 €</small></button>
+    <button id="work" class="big"><span id="worklbl">📂 Traiter un dossier</span><small id="clickval">+1 €</small></button>
     <div id="scene" class="scene"></div>
     <p class="hint">Clique pour gagner de l'argent, puis investis !</p>
     <div class="label goals-t">Prochains objectifs</div><div id="goals"></div>
@@ -38,6 +38,12 @@
   <section class="panel">
     <h2>Améliorations</h2>
     <div id="upgrades"></div>
+  </section>
+
+  <section class="panel wide">
+    <h2>Diversification <span class="live" style="color:var(--gold)">Filiales</span></h2>
+    <div id="sectors" class="ach-grid"></div>
+    <p class="hint">Rachetez de nouvelles activités : chacune ajoute ses propres équipes et outils (plus rentables à chaque filiale).</p>
   </section>
 
   <section class="panel wide">
@@ -68,7 +74,9 @@
   <form class="card" id="intro-form">
     <div class="crest">◆</div>
     <h2>Fondez votre empire</h2>
-    <p>Choisissez le nom de votre entreprise et celui de son dirigeant.</p>
+    <p>Choisissez votre secteur, le nom de l'entreprise et celui de son dirigeant.</p>
+    <div class="label" style="margin-top:14px">Type d'entreprise</div>
+    <div id="sector-pick" class="sector-pick"></div>
     <label>Nom de l'entreprise<input id="in-company" maxlength="28" placeholder="Ex : Valadon Conseil" required></label>
     <label>Nom du patron<input id="in-boss" maxlength="24" placeholder="Ex : Matéo" required></label>
     <button type="submit" class="gold">Lancer l'activité</button>

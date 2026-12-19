@@ -1,14 +1,27 @@
 'use strict';
 const SAVE_KEY = 'mon-entreprise-v1';
 
-const BUILDINGS = [
-  { id:'stagiaire', name:'🎓 Stagiaire',          desc:'Classe les dossiers',        base:15,     cps:0.5 },
-  { id:'assistant', name:'🧑‍💼 Assistant(e)',       desc:'Gère agenda et courriers',   base:100,    cps:3 },
-  { id:'logiciel',  name:'💻 Logiciel de gestion', desc:'Automatise la facturation',  base:600,    cps:15 },
-  { id:'site',      name:'🛒 Site e-commerce',     desc:'Vend 24h/24',                base:3500,   cps:70 },
-  { id:'commercial',name:'🤝 Équipe commerciale',  desc:'Décroche de gros contrats',  base:18000,  cps:300 },
-  { id:'agence',    name:'🏙️ Nouvelle agence',     desc:'Tu t\'étends en France',     base:90000,  cps:1500 },
+const T=[ // modèles : [nom, description, prix de base, revenu/s]
+  [15,0.5],[100,3],[600,15],[3500,70],[18000,300],[90000,1500]];
+const mk=(prefix,list)=>list.map((x,i)=>({id:prefix?prefix+(i+1):['stagiaire','assistant','logiciel','site','commercial','agence'][i],icon:x[0],name:x[0]+' '+x[1],desc:x[2],base:T[i][0],cps:T[i][1]}));
+const SECTORS=[
+  {id:'conseil',icon:'📂',name:'Cabinet de conseil',desc:'Dossiers clients et gestion administrative',work:'Traiter un dossier',
+   buildings:mk('',[['🎓','Stagiaire','Classe les dossiers'],['🧑‍💼','Assistant(e)','Gère agenda et courriers'],['💻','Logiciel de gestion','Automatise la facturation'],['🛒','Site e-commerce','Vend 24h/24'],['🤝','Équipe commerciale','Décroche de gros contrats'],['🏙️','Nouvelle agence','Tu t\'étends en France']])},
+  {id:'resto',icon:'🍽️',name:'Restaurant',desc:'Servez des clients, ouvrez des tables',work:'Servir un client',
+   buildings:mk('r',[['🧑‍🍳','Commis','Prépare les plats'],['🍷','Serveur','Fait tourner la salle'],['👨‍🍳','Chef étoilé','Attire les gourmets'],['🌿','Terrasse','Plus de couverts'],['🚚','Food truck','Vend dans toute la ville'],['🍴','Chaîne de restaurants','Franchise nationale']])},
+  {id:'tech',icon:'💻',name:'Agence web',desc:'Sites, applications et missions clients',work:'Livrer une mission',
+   buildings:mk('t',[['👨‍💻','Dev junior','Corrige les bugs'],['🎨','Designer','Soigne l\'interface'],['☁️','Serveurs cloud','Hébergement scalable'],['📱','Application mobile','Abonnements récurrents'],['🧠','Équipe produit','Roadmap ambitieuse'],['🦄','Licorne','Levée de fonds géante']])},
+  {id:'immo',icon:'🏠',name:'Agence immobilière',desc:'Ventes, locations et gros mandats',work:'Signer une vente',
+   buildings:mk('i',[['🔑','Agent junior','Fait les visites'],['📸','Photographe','Annonces attractives'],['🗂️','Logiciel de mandats','Suivi des biens'],['🏘️','Programme neuf','Vente sur plan'],['🏢','Réseau d\'agences','Mandats exclusifs'],['🌆','Foncière','Parc immobilier']])},
+  {id:'mode',icon:'👗',name:'Boutique de mode',desc:'Vendez des collections, bâtissez une marque',work:'Vendre un article',
+   buildings:mk('m',[['🧵','Couturière','Fabrique les pièces'],['🛍️','Vendeuse','Conseille en boutique'],['📦','Logistique','Expédie partout'],['🌐','Boutique en ligne','Ventes 24h/24'],['📸','Influenceurs','Visibilité massive'],['👑','Maison de couture','Défilés internationaux']])},
 ];
+const M=[1,15,100,700,5000]; // multiplicateur selon l'ordre de déblocage
+const sector=id=>SECTORS.find(s=>s.id===id);
+let BUILDINGS=[];
+function refreshBuildings(){
+  BUILDINGS=g.sectors.flatMap((sid,i)=>sector(sid).buildings.map(b=>({...b,base:b.base*M[i],cps:b.cps*M[i],sec:sid})));
+}
 
 const UPGRADES = [
   { id:'pc',     name:'🖥️ Meilleur ordinateur', desc:'+1 € par clic',          cost:50,    apply:g=>g.clickBonus+=1 },
@@ -48,6 +61,8 @@ const ACH=[
   {id:'t1m',  icon:'🏆',name:'Millionnaire',         desc:'Gagne 1 000 000 € au total',  prog:()=>[g.total,1000000],   reward:{rep:5}},
   {id:'r5',   icon:'⭐',name:'Bonne réputation',     desc:'Atteins 5 de réputation',     prog:()=>[g.rep,5],           reward:{cash:500}},
   {id:'r10',  icon:'🌟',name:'Référence du secteur', desc:'Atteins 10 de réputation',    prog:()=>[g.rep,10],          reward:{cash:5000}},
+  {id:'s2',  icon:'🏢',name:'Diversification',      desc:'Rachète une 2e activité',     prog:()=>[g.sectors.length,2],reward:{rep:2}},
+  {id:'s5',  icon:'🌍',name:'Conglomérat',          desc:'Possède les 5 secteurs',      prog:()=>[g.sectors.length,5],reward:{rep:5}},
   {id:'ev5',  icon:'📞',name:'Gestionnaire de crise',desc:'Résous 5 événements',         prog:()=>[g.evCount,5],       reward:{rep:1}},
   {id:'b1',   icon:'📈',name:'Premier ordre',        desc:'Achète une action en bourse', prog:()=>[g.trades,1],        reward:{cash:50}},
   {id:'b10k', icon:'🏦',name:'Portefeuille garni',   desc:'Détiens 10 000 € d\'actions', prog:()=>[pfValue(),10000],  reward:{rep:2}},
@@ -99,7 +114,7 @@ const EVENTS = [
 ];
 
 const g = {
-  company:'', boss:'', ach:{}, clicks:0, trades:0, realized:0, evCount:0,
+  company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
   owned:{}, bought:{}, mkt:{}, pf:{}, last:Date.now(),
   cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0),0)*this.cpsMult*(1+this.rep*0.01); },
@@ -133,14 +148,28 @@ function fmt(n){
 const cost = b => Math.ceil(b.base*Math.pow(1.15,g.owned[b.id]||0));
 function log(msg){ const p=document.createElement('p'); p.textContent=msg; $('log').prepend(p); while($('log').children.length>30)$('log').lastChild.remove(); }
 function floatText(txt,x,y){const e=document.createElement('div');e.className='float';e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1000);}
-function drawScene(){const icons={stagiaire:'🎓',assistant:'🧑‍💼',logiciel:'💻',site:'🛒',commercial:'🤝',agence:'🏙️'};
-  $('scene').innerHTML=BUILDINGS.map(b=>Array.from({length:Math.min(g.owned[b.id]||0,8)},(_,i)=>`<span style="animation-delay:${i*.2}s">${icons[b.id]}</span>`).join('')).join('');}
+function drawScene(){  $('scene').innerHTML=BUILDINGS.map(b=>Array.from({length:Math.min(g.owned[b.id]||0,8)},(_,i)=>`<span style="animation-delay:${i*.2}s">${b.icon}</span>`).join('')).join('');}
 let lastRank='';
 function gain(x){ g.cash+=x; g.total+=x; }
 
+function sectorPrice(){ return 1500*M[g.sectors.length]; }
+function buildSectors(){
+  $('sectors').innerHTML=SECTORS.map(s=>{
+    const own=g.sectors.includes(s.id);
+    return `<div class="sec-card ${own?'own':''}" data-sec="${s.id}"><div class="t">${s.icon} ${s.name} ${own?'✓':''}</div><div class="d">${s.desc}</div>`+
+      (own?'<div class="hint">Filiale active</div>':(g.sectors.length>=SECTORS.length?'':`<button></button>`))+`</div>`;
+  }).join('');
+  $('sectors').onclick=e=>{
+    const b=e.target.closest('button'),el=e.target.closest('[data-sec]'); if(!b||!el)return;
+    const p=sectorPrice(); if(g.cash<p)return;
+    g.cash-=p; g.sectors.push(el.dataset.sec); g.rep+=1; refreshBuildings(); build(); buildSectors(); drawScene(); Sound.rank();
+    log(`🏢 Nouvelle filiale : ${sector(el.dataset.sec).name} (+1 ⭐)`); render();
+  };
+}
 function applyNames(){
   $('company').textContent=g.company||'Mon Entreprise';
-  $('boss').textContent=g.boss?'Dirigée par '+g.boss:'';
+  $('boss').textContent=g.boss?'Dirigée par '+g.boss+(g.sectors[0]?' · '+sector(g.sectors[0]).name:''):'';
+  if(g.sectors[0])$('worklbl').textContent=sector(g.sectors[0]).icon+' '+sector(g.sectors[0]).work;
   document.title=(g.company||'Mon Entreprise')+' – Jeu de gestion';
 }
 function initMarket(){
@@ -212,6 +241,7 @@ function updateStocks(draw){
   $('pf').textContent=fmt(pv);
 }
 function render(){
+  document.querySelectorAll('[data-sec] button').forEach(b=>{ b.textContent='Débloquer · '+fmt(sectorPrice()); b.disabled=g.cash<sectorPrice(); });
   $('cash').textContent=fmt(g.cash);
   $('cps').textContent=fmt(g.cps());
   if(typeof updateStocks==='function'&&document.querySelector('[data-s]'))updateStocks(false);
@@ -233,7 +263,7 @@ function render(){
 }
 
 function build(){
-  $('buildings').innerHTML=BUILDINGS.map(b=>`<div class="item" data-b="${b.id}"><div class="info"><div class="name">${b.name} <span class="owned"></span></div><div class="desc">${b.desc} (+${b.cps} €/s)</div></div><button></button></div>`).join('');
+  $('buildings').innerHTML=g.sectors.map(sid=>`<div class="sec-h">${sector(sid).icon} ${sector(sid).name}</div>`+BUILDINGS.filter(b=>b.sec===sid).map(b=>`<div class="item" data-b="${b.id}"><div class="info"><div class="name">${b.name} <span class="owned"></span></div><div class="desc">${b.desc} (+${fmt(b.cps)}/s)</div></div><button></button></div>`).join('')).join('');
   $('upgrades').innerHTML=UPGRADES.map(u=>`<div class="item" data-u="${u.id}"><div class="info"><div class="name">${u.name}</div><div class="desc">${u.desc}</div></div><button>${fmt(u.cost)}</button></div>`).join('');
   $('buildings').onclick=e=>{
     const el=e.target.closest('[data-b]'); if(!el||!e.target.closest('button'))return;
@@ -248,13 +278,15 @@ function build(){
 }
 
 function save(){
-  const {ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
+  const {sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
 }
 function load(){
   try{
     const s=JSON.parse(localStorage.getItem(SAVE_KEY)); if(!s)return;
     Object.assign(g,s);
+    if(g.company&&!(g.sectors&&g.sectors.length))g.sectors=['conseil'];
+    refreshBuildings();
     const away=Math.min((Date.now()-s.last)/1000,7200);
     if(away>10&&g.cps()>0){const x=g.cps()*away*0.5; gain(x); log(`Pendant ton absence (${Math.round(away/60)} min), l'entreprise a rapporté ${fmt(x)}.`);}
   }catch(e){}
@@ -279,12 +311,14 @@ if(localStorage.getItem(SAVE_KEY+'-mute')==='0'){Sound.on=false;$('mute').textCo
 $('save').onclick=()=>{ save(); log('Partie sauvegardée.'); };
 $('reset').onclick=()=>{ if(confirm('Tout effacer et recommencer ?')){ localStorage.removeItem(SAVE_KEY); g.company=''; location.reload(); } };
 
-build(); initMarket(); load(); initMarket(); buildStocks(); updateStocks(true); drawScene(); render(); applyNames();
+initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); drawScene(); render(); applyNames();
 if(!g.company){
+  $('sector-pick').innerHTML=SECTORS.map((s,i)=>`<label><input type="radio" name="sector" value="${s.id}" ${i?'':'checked'}><span class="opt"><b>${s.icon}</b>${s.name}<small>${s.desc}</small></span></label>`).join('');
   $('intro').classList.remove('hidden');
   $('intro-form').onsubmit=e=>{
     e.preventDefault();
     g.company=$('in-company').value.trim(); g.boss=$('in-boss').value.trim();
+    g.sectors=[document.querySelector('input[name=sector]:checked').value]; refreshBuildings(); build(); buildSectors(); drawScene(); render();
     $('intro').classList.add('hidden'); Sound.rank(); applyNames(); save();
     log(`Bienvenue ${g.boss} ! ${g.company} ouvre ses portes. Traitez des dossiers pour lancer l'activité.`);
   };
