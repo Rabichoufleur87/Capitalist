@@ -57,3 +57,25 @@ footer .danger{color:#e8a0a0}
 .card button:hover{border-color:var(--gold);background:#d4af3718}
 .card button.gold{margin-top:22px;background:linear-gradient(135deg,#b8902a,#f1d98a,#b8902a);color:#1a1405;font-weight:600;border-color:var(--gold2)}
 .intro{background:radial-gradient(circle at 50% 30%,#1b1530f0,#05060bf8)}
+
+.wide{grid-column:1/-1}
+.bourse-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.live{font:600 .7rem Inter,sans-serif;color:#4ade80;letter-spacing:.12em;text-transform:uppercase;margin-left:8px;animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.35}}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font:500 .8rem Inter,sans-serif}
+.qty button.on{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.stock{display:grid;grid-template-columns:1.6fr 130px 1fr 1fr auto;gap:12px;align-items:center;padding:12px 14px;margin-bottom:8px;border-radius:12px;background:#0006;border:1px solid #ffffff12}
+.stock .nm{font-weight:600}.stock .tk{font-size:.72rem;color:var(--mute);letter-spacing:.12em}
+.stock canvas{width:130px;height:38px}
+.px{font-size:1.15rem;font-weight:600;font-variant-numeric:tabular-nums}
+.chg{font-size:.78rem;font-variant-numeric:tabular-nums}
+.up{color:#4ade80}.down{color:#f87171}
+.pos{font-size:.78rem;color:var(--mute);font-variant-numeric:tabular-nums}
+.pos b{color:var(--txt)}
+.trade{display:flex;gap:6px}
+.trade button{padding:8px 14px;border-radius:9px;font:600 .82rem Inter,sans-serif;cursor:pointer;background:transparent;transition:.15s}
+.trade .buy{border:1px solid #4ade80;color:#4ade80}.trade .buy:hover:not(:disabled){background:#4ade80;color:#052e16}
+.trade .sell{border:1px solid #f87171;color:#f87171}.trade .sell:hover:not(:disabled){background:#f87171;color:#2a0a0a}
+.trade button:disabled{border-color:#ffffff1a;color:#ffffff40;cursor:not-allowed}
+@media(max-width:760px){.stock{grid-template-columns:1fr 1fr}.stock canvas{width:100%}.trade{grid-column:1/-1}.trade button{flex:1}}

@@ -18,6 +18,20 @@ const UPGRADES = [
   { id:'marque', name:'🏷️ Image de marque',     desc:'Revenu auto +50 %',      cost:25000, apply:g=>g.cpsMult*=1.5 },
 ];
 
+const FEE=0.003;
+const STOCKS=[
+  {id:'blm',tick:'BLM',name:'Banque Limousine',  base:80, vol:0.004},
+  {id:'pdl',tick:'PDL',name:'Porcelaine de Limoges',base:45, vol:0.008},
+  {id:'env',tick:'ENV',name:'Énergie Verte',      base:120,vol:0.012},
+  {id:'aut',tick:'AUT',name:'Aurum Tech',         base:200,vol:0.02},
+  {id:'mun',tick:'MUN',name:'MoonCoin',           base:12, vol:0.04},
+];
+const NEWS=[
+  [+1,'annonce des résultats record'],[+1,'signe un contrat majeur'],[+1,'lance un produit très attendu'],
+  [-1,'visée par une enquête'],[-1,'révise ses prévisions à la baisse'],[-1,'subit une cyberattaque'],
+];
+let qtyMode='1';
+
 const RANKS = [
   [0,'Auto-entrepreneur'],[500,'TPE'],[5000,'PME'],[50000,'Grosse PME'],[500000,'ETI'],[5000000,'Grand groupe']
 ];
@@ -44,7 +58,7 @@ const EVENTS = [
 const g = {
   company:'', boss:'',
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
-  owned:{}, bought:{}, last:Date.now(),
+  owned:{}, bought:{}, mkt:{}, pf:{}, last:Date.now(),
   cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0),0)*this.cpsMult*(1+this.rep*0.01); },
   click(){ return this.clickBonus*this.clickMult*(1+this.rep*0.01); },
 };
@@ -86,9 +100,78 @@ function applyNames(){
   $('boss').textContent=g.boss?'Dirigée par '+g.boss:'';
   document.title=(g.company||'Mon Entreprise')+' – Jeu de gestion';
 }
+function initMarket(){
+  STOCKS.forEach(s=>{ if(!g.mkt[s.id]) g.mkt[s.id]={price:s.base,hist:Array(60).fill(s.base)}; if(!g.pf[s.id]) g.pf[s.id]={qty:0,avg:0}; });
+}
+function tickMarket(){
+  STOCKS.forEach(s=>{
+    const m=g.mkt[s.id];
+    const z=(Math.random()+Math.random()+Math.random()-1.5)*2;
+    const r=z*s.vol+(s.base-m.price)/s.base*0.003;
+    m.price=Math.max(1,m.price*Math.exp(r));
+    m.hist.push(m.price); if(m.hist.length>60)m.hist.shift();
+  });
+  updateStocks(true);
+}
+function marketNews(){
+  const s=STOCKS[Math.floor(Math.random()*STOCKS.length)], n=NEWS[Math.floor(Math.random()*NEWS.length)];
+  const m=g.mkt[s.id], k=1+n[0]*(0.05+Math.random()*0.1)*(1+s.vol*10);
+  m.price=Math.max(1,m.price*k);
+  log(`${n[0]>0?'📈':'📉'} ${s.name} ${n[1]} : ${n[0]>0?'+':'-'}${Math.abs((k-1)*100).toFixed(1)} %`);
+}
+function qtyFor(s,side){
+  const m=g.mkt[s.id],own=g.pf[s.id].qty;
+  if(side==='sell') return qtyMode==='max'?own:Math.min(+qtyMode,own);
+  const max=Math.floor(g.cash/(m.price*(1+FEE)));
+  return qtyMode==='max'?max:(+qtyMode<=max?+qtyMode:0);
+}
+function trade(id,side){
+  const s=STOCKS.find(x=>x.id===id), m=g.mkt[id], p=g.pf[id], q=qtyFor(s,side);
+  if(q<=0)return;
+  if(side==='buy'){
+    const c=m.price*q*(1+FEE); g.cash-=c; p.avg=(p.avg*p.qty+m.price*q)/(p.qty+q); p.qty+=q; Sound.buy();
+  } else {
+    const p0=p.avg,v=m.price*q*(1-FEE); g.cash+=v; p.qty-=q; if(!p.qty)p.avg=0; Sound.click();
+    const pl=(m.price-p0)*q; log(`Vente ${q} × ${s.tick} : ${pl>=0?'plus-value':'moins-value'} de ${fmtSigned(pl)}`);
+  }
+  updateStocks(false); render();
+}
+function fmtSigned(n){return (n>=0?'+':'-')+fmt(Math.abs(n));}
+const fmtP=n=>n.toFixed(2).replace('.',',')+' €';
+function buildStocks(){
+  $('stocks').innerHTML=STOCKS.map(s=>`<div class="stock" data-s="${s.id}">
+    <div><div class="nm">${s.name}</div><div class="tk">${s.tick}</div></div>
+    <canvas width="260" height="76"></canvas>
+    <div><div class="px"></div><div class="chg"></div></div>
+    <div class="pos"></div>
+    <div class="trade"><button class="buy">Acheter</button><button class="sell">Vendre</button></div></div>`).join('');
+  $('stocks').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-s]'); if(!b||!el)return; trade(el.dataset.s,b.classList.contains('buy')?'buy':'sell'); };
+  $('qty').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; qtyMode=b.dataset.q; $('qty').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); updateStocks(false); };
+}
+function updateStocks(draw){
+  let pv=0;
+  STOCKS.forEach(s=>{
+    const m=g.mkt[s.id],p=g.pf[s.id],el=document.querySelector(`[data-s="${s.id}"]`); if(!el)return;
+    pv+=p.qty*m.price;
+    const ch=(m.price/m.hist[0]-1)*100, up=ch>=0;
+    el.querySelector('.px').textContent=fmtP(m.price);
+    const c=el.querySelector('.chg'); c.textContent=(up?'▲ +':'▼ ')+ch.toFixed(2)+' % (1 min)'; c.className='chg '+(up?'up':'down');
+    const pl=(m.price-p.avg)*p.qty;
+    el.querySelector('.pos').innerHTML=p.qty?`Détenu : <b>${p.qty}</b> · PRU ${fmtP(p.avg)}<br>Valeur <b>${fmt(p.qty*m.price)}</b> · <span class="${pl>=0?'up':'down'}">${fmtSigned(pl)}</span>`:'Aucune action détenue';
+    el.querySelector('.buy').disabled=qtyFor(s,'buy')<=0;
+    el.querySelector('.sell').disabled=qtyFor(s,'sell')<=0;
+    if(draw){
+      const cv=el.querySelector('canvas'),x=cv.getContext('2d'),h=m.hist,mn=Math.min(...h),mx=Math.max(...h),W=cv.width,H=cv.height;
+      x.clearRect(0,0,W,H); x.strokeStyle=h[h.length-1]>=h[0]?'#4ade80':'#f87171'; x.lineWidth=3; x.lineJoin='round'; x.beginPath();
+      h.forEach((v,i)=>{const px=i/(h.length-1)*W,py=H-6-(v-mn)/((mx-mn)||1)*(H-12); i?x.lineTo(px,py):x.moveTo(px,py);}); x.stroke();
+    }
+  });
+  $('pf').textContent=fmt(pv);
+}
 function render(){
   $('cash').textContent=fmt(g.cash);
   $('cps').textContent=fmt(g.cps());
+  if(typeof updateStocks==='function'&&document.querySelector('[data-s]'))updateStocks(false);
   $('rep').textContent='⭐ '+g.rep;
   $('clickval').textContent='+'+fmt(g.click());
   const rk=[...RANKS].reverse().find(r=>g.total>=r[0])[1];
@@ -122,8 +205,8 @@ function build(){
 }
 
 function save(){
-  const {company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
+  const {mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
 }
 function load(){
   try{
@@ -153,7 +236,7 @@ if(localStorage.getItem(SAVE_KEY+'-mute')==='0'){Sound.on=false;$('mute').textCo
 $('save').onclick=()=>{ save(); log('Partie sauvegardée.'); };
 $('reset').onclick=()=>{ if(confirm('Tout effacer et recommencer ?')){ localStorage.removeItem(SAVE_KEY); g.company=''; location.reload(); } };
 
-build(); load(); drawScene(); render(); applyNames();
+build(); initMarket(); load(); initMarket(); buildStocks(); updateStocks(true); drawScene(); render(); applyNames();
 if(!g.company){
   $('intro').classList.remove('hidden');
   $('intro-form').onsubmit=e=>{
@@ -167,3 +250,5 @@ let t=Date.now();
 setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); render(); },100);
 setInterval(save,15000);
 scheduleEvent();
+setInterval(tickMarket,1000);
+(function news(){ setTimeout(()=>{ marketNews(); news(); },(20+Math.random()*25)*1000); })();

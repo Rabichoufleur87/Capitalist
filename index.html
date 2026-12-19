@@ -15,6 +15,7 @@
   <div class="stats">
     <div><span class="label">Trésorerie</span><strong id="cash">0 €</strong></div>
     <div><span class="label">Revenu / seconde</span><strong id="cps">0 €</strong></div>
+    <div><span class="label">Portefeuille</span><strong id="pf">0 €</strong></div>
     <div><span class="label">Réputation</span><strong id="rep">⭐ 0</strong></div>
   </div>
 </header>
@@ -36,6 +37,18 @@
   <section class="panel">
     <h2>Améliorations</h2>
     <div id="upgrades"></div>
+  </section>
+
+  <section class="panel wide">
+    <div class="bourse-head">
+      <h2>Bourse <span class="live">● en direct</span></h2>
+      <div class="qty" id="qty">
+        <span class="label">Quantité</span>
+        <button data-q="1" class="on">×1</button><button data-q="10">×10</button><button data-q="100">×100</button><button data-q="max">Max</button>
+      </div>
+    </div>
+    <div id="stocks"></div>
+    <p class="hint">Cours fictifs simulés en temps réel. Frais de courtage : 0,3 % par ordre. En vrai, la bourse comporte un risque de perte en capital.</p>
   </section>
 </main>
 
