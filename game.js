@@ -68,11 +68,25 @@ const ACH=[
   {id:'b1',   icon:'📈',name:'Premier ordre',        desc:'Achète une action en bourse', prog:()=>[g.trades,1],        reward:{cash:50}},
   {id:'b10k', icon:'🏦',name:'Portefeuille garni',   desc:'Détiens 10 000 € d\'actions', prog:()=>[pfValue(),10000],  reward:{rep:2}},
   {id:'bp',   icon:'🦈',name:'Requin de la bourse',  desc:'Réalise 1 000 € de plus-values',prog:()=>[g.realized,1000], reward:{rep:3}},
+  {id:'c10k', icon:'⚙️',name:'Infatigable',          desc:'Traite 10 000 dossiers',      prog:()=>[g.clicks,10000],    reward:{rep:3}},
+  {id:'e100', icon:'🏰',name:'Empire du personnel',  desc:'Possède 100 employés/outils', prog:()=>[owned_n(),100],     reward:{rep:5}},
+  {id:'t10m', icon:'💎',name:'Dix millions',         desc:'Gagne 10 M€ au total',        prog:()=>[g.lifetime,1e7],    reward:{rep:5}},
+  {id:'t1b',  icon:'👑',name:'Milliardaire',         desc:'Gagne 1 Md€ au total',        prog:()=>[g.lifetime,1e9],    reward:{rep:10}},
+  {id:'r25',  icon:'🌠',name:'Icône du business',    desc:'Atteins 25 de réputation',    prog:()=>[g.rep,25],          reward:{cash:100000}},
+  {id:'s3',   icon:'🏬',name:'Groupe en croissance', desc:'Possède 3 secteurs',          prog:()=>[g.sectors.length,3],reward:{rep:3}},
+  {id:'ev25', icon:'🧯',name:'Pompier de service',   desc:'Résous 25 événements',        prog:()=>[g.evCount,25],      reward:{rep:3}},
+  {id:'b50',  icon:'💹',name:'Trader',               desc:'Passe 50 ordres en bourse',   prog:()=>[g.trades,50],       reward:{rep:2}},
+  {id:'cr1',  icon:'⛈️',name:'Premier orage',        desc:'Traverse une crise économique',prog:()=>[g.crises,1],       reward:{cash:5000}},
+  {id:'cr5',  icon:'🛡️',name:'Increvable',           desc:'Traverse 5 crises économiques',prog:()=>[g.crises,5],       reward:{rep:5}},
+  {id:'p1',   icon:'🔄',name:'Premier héritage',     desc:'Revends ton entreprise',      prog:()=>[g.prestiges,1],     reward:{rep:3}},
+  {id:'p3',   icon:'♻️',name:'Serial entrepreneur',  desc:'Revends 3 fois ton entreprise',prog:()=>[g.prestiges,3],    reward:{rep:5}},
+  {id:'p10',  icon:'🧬',name:'Dynastie',             desc:'Atteins 10 points d\'héritage',prog:()=>[g.legacy,10],     reward:{rep:10}},
+  {id:'perf', icon:'🎖️',name:'Perfectionniste',      desc:'Débloque tous les autres succès',prog:()=>[Object.keys(g.ach).length,ACH.length-1],reward:{rep:15}},
 ];
 const rewardTxt=r=>r.cash?'+'+fmt(r.cash):'+'+r.rep+' ⭐';
 let toastTimer;
 function toast(a){
-  const t=$('toast'); t.innerHTML=`<b>🏆 ${a.name}</b>${a.desc} · Récompense ${rewardTxt(a.reward)}`;
+  const t=$('toast'); t.innerHTML=`<b>${a.head||'🏆'} ${a.name}</b>${a.desc}${a.reward?' · Récompense '+rewardTxt(a.reward):''}`;
   t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),4500);
 }
 function checkAch(){
@@ -89,6 +103,109 @@ function checkAch(){
   }).join('');
   const next=ACH.filter(a=>!g.ach[a.id]).map(a=>{const [c,t]=a.prog();return {a,c,t,r:c/t};}).sort((x,y)=>y.r-x.r).slice(0,3);
   $('goals').innerHTML=next.map(n=>`<div class="goal"><div class="row"><span>${n.a.icon} ${n.a.desc}</span><span>${n.c>=1000?fmt(n.c).replace(' €',''):Math.floor(n.c)} / ${n.t}</span></div><div class="bar"><i style="width:${Math.min(100,n.r*100)}%"></i></div></div>`).join('')||'<p class="hint">Tous les succès sont débloqués, bravo patron !</p>';
+}
+
+// ---- Cycles de marché ----
+const CYCLES={
+  normal:{icon:'⚖️',label:'Marché stable',  effect:'revenus normaux',                   cps:1,   drift:0,       vol:1,   news:'Le marché se stabilise.'},
+  boom:  {icon:'🚀',label:'Boom économique',effect:'revenus +25 %, bourse haussière',   cps:1.25,drift:0.0012,  vol:1.2, news:'Boom économique ! Les affaires décollent.'},
+  crise: {icon:'📉',label:'Crise économique',effect:'revenus −30 %, bourse en chute',   cps:0.7, drift:-0.0018, vol:1.8, news:'Crise économique : les marchés s\'effondrent.'},
+};
+const cycleMult=()=>g.regime?CYCLES[g.regime.type].cps:1;
+const legacyMult=()=>1+0.1*g.legacy;
+function drawCycle(){
+  const c=CYCLES[g.regime.type],s=Math.max(0,Math.round((g.regime.until-Date.now())/1000)),el=$('cycle');
+  el.className='cycle '+g.regime.type;
+  el.innerHTML=`${c.icon} <b>${c.label}</b> · ${c.effect}${g.regime.type==='normal'?'':' · encore '+s+' s'}`;
+}
+function tickRegime(){
+  const now=Date.now();
+  if(!g.regime){ g.regime={type:'normal',until:now+(60+Math.random()*60)*1000}; }
+  else if(now>=g.regime.until){
+    const prev=g.regime.type; if(prev==='crise')g.crises++;
+    let type='normal',dur=90+Math.random()*60;
+    if(prev==='normal'){ type=Math.random()<0.5?'boom':'crise'; dur=60+Math.random()*40; }
+    g.regime={type,until:now+dur*1000};
+    log(CYCLES[type].icon+' '+CYCLES[type].news); if(type!=='normal')Sound.event();
+  }
+  drawCycle();
+}
+
+// ---- Titres ----
+const TITLES=[
+  {id:'jeune',  name:'Jeune entrepreneur',   desc:'Titre de départ',                 ok:()=>true},
+  {id:'gest',   name:'Gestionnaire',         desc:'Débloque 5 succès',               ok:()=>Object.keys(g.ach).length>=5},
+  {id:'chef',   name:'Chef d\'entreprise',   desc:'Gagne 10 000 € au total',         ok:()=>g.lifetime>=1e4},
+  {id:'invest', name:'Investisseur avisé',   desc:'Succès « Portefeuille garni »',   ok:()=>!!g.ach.b10k},
+  {id:'requin', name:'Requin de la bourse',  desc:'Succès « Requin de la bourse »',  ok:()=>!!g.ach.bp},
+  {id:'annee',  name:'Patron de l\'année',   desc:'10 de réputation et 3 secteurs',  ok:()=>g.rep>=10&&g.sectors.length>=3},
+  {id:'magnat', name:'Magnat',               desc:'Gagne 10 M€ au total',            ok:()=>g.lifetime>=1e7},
+  {id:'crise',  name:'Roi de la crise',      desc:'Traverse 3 crises économiques',   ok:()=>g.crises>=3},
+  {id:'emp',    name:'Empereur des affaires',desc:'Revends ton entreprise 3 fois',   ok:()=>g.prestiges>=3},
+  {id:'legende',name:'Légende vivante',      desc:'Atteins 10 points d\'héritage',   ok:()=>g.legacy>=10},
+];
+const titleName=()=>(TITLES.find(t=>t.id===g.title)||TITLES[0]).name;
+let titlesKey='';
+function checkTitles(){
+  TITLES.forEach(t=>{ if(!g.titles[t.id]&&t.ok()){ g.titles[t.id]=true; if(t.id!=='jeune'){ Sound.rank(); toast({head:'✦ Nouveau titre',name:t.name,desc:t.desc}); log('✦ Titre débloqué : '+t.name); } } });
+  const key=g.title+Object.keys(g.titles).join();
+  if(key===titlesKey)return; titlesKey=key;
+  $('titles').innerHTML=TITLES.map(t=>g.titles[t.id]?`<button data-ti="${t.id}" class="${g.title===t.id?'on':''}" title="${t.desc}">${t.name}</button>`:`<button disabled title="${t.desc}">🔒 ${t.desc}</button>`).join('');
+  applyNames();
+}
+
+// ---- Confirmation (les confirm() du navigateur sont bloqués) ----
+let cfCb=null;
+function askConfirm(title,text,ok,cb){ $('cf-title').textContent=title; $('cf-text').textContent=text; $('cf-ok').textContent=ok; cfCb=cb; $('confirm').classList.remove('hidden'); }
+
+// ---- Prestige ----
+const prestigeGain=()=>g.total>=1e6?Math.floor(Math.sqrt(g.total/5e5)):0;
+function updatePrestige(){
+  $('pr-pts').textContent=g.legacy; $('pr-bonus').textContent='+'+g.legacy*10+' %'; $('pr-gain').textContent='+'+prestigeGain();
+  const b=$('prestige-btn'); b.disabled=prestigeGain()<1;
+  b.textContent=prestigeGain()<1?'Il faut gagner 1 M€ sur cette partie ('+fmt(g.total)+' / 1.00 M €)':'Revendre l\'entreprise';
+}
+function onPrestige(){
+  const n=prestigeGain(); if(n<1)return;
+  askConfirm('Revendre l\'entreprise ?',`Tu gagnes ${n} point(s) d'héritage (+${n*10} % de revenus à vie). Entreprise, filiales, équipes et trésorerie repartent à zéro. Bourse, succès et titres sont conservés.`,'Revendre',()=>{
+    g.legacy+=n; g.prestiges++; g.total=0; g.rep=0; g.clickBonus=1; g.clickMult=1; g.cpsMult=1; g.owned={}; g.bought={}; g.sectors=[];
+    g.cash=100*g.legacy; refreshBuildings(); buildSectors(); save(); Sound.rank(); startIntro(true);
+  });
+}
+
+// ---- Classement partagé ----
+const LB={db:null,id:null,last:'',busy:false,timer:null};
+function renderBoard(snap){
+  clearTimeout(LB.timer);
+  const box=$('lb'); box.textContent='';
+  $('lb-status').textContent=snap.empty?'Aucun joueur pour le moment : sois le premier !':'';
+  snap.docs.forEach((d,i)=>{
+    const v=d.data()||{},row=document.createElement('div'); row.className='lb-row'+(d.id===LB.id?' me':'');
+    [['rk',(['🥇','🥈','🥉'][i]||'#'+(i+1))],['nm',String(v.name||'Anonyme').slice(0,40)],['tt',String(v.title||'')],['fo',fmt(Number(v.best)||0)],['hr','✦ '+(Number(v.legacy)||0)]].forEach(([c,t])=>{
+      const s=document.createElement('span'); s.className=c; s.textContent=t; row.appendChild(s); });
+    box.appendChild(row);
+  });
+}
+async function pushBoard(){
+  if(!LB.db||!g.company||LB.busy)return;
+  const doc={name:g.company+' · '+g.boss,best:Math.round(g.best),legacy:g.legacy,title:titleName()},key=JSON.stringify(doc);
+  if(key===LB.last)return;
+  LB.busy=true;
+  try{ await LB.db.doc('leaderboard/'+LB.id).set(doc); LB.last=key; }
+  catch(e){ $('lb-status').textContent='Accès en lecture seule : demande une invitation Contributeur pour apparaître dans le classement.'; }
+  LB.busy=false;
+}
+async function initBoard(){
+  const st=$('lb-status');
+  if(typeof claude==='undefined'||!claude.use){ st.textContent='Classement indisponible ici : ouvre le jeu depuis son lien claude.ai, connecté.'; return; }
+  LB.timer=setTimeout(()=>{ st.textContent='Le classement met du temps à répondre…'; },10000);
+  try{
+    const db=await claude.use('db'),user=await claude.use('user'),id=user&&await user.id();
+    if(!db||!id){ clearTimeout(LB.timer); st.textContent='Classement indisponible : connecte-toi à claude.ai pour participer.'; return; }
+    LB.db=db; LB.id=id;
+    db.collection('leaderboard').orderBy('best','desc').limit(30).onSnapshot(renderBoard,()=>{ clearTimeout(LB.timer); st.textContent='Classement momentanément injoignable.'; });
+    pushBoard(); setInterval(pushBoard,20000);
+  }catch(e){ clearTimeout(LB.timer); st.textContent='Classement indisponible.'; }
 }
 
 const RANKS = [
@@ -116,10 +233,11 @@ const EVENTS = [
 
 const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
+  legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
   owned:{}, bought:{}, mkt:{}, pf:{}, last:Date.now(),
-  cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0),0)*this.cpsMult*(1+this.rep*0.01); },
-  click(){ return this.clickBonus*this.clickMult*(1+this.rep*0.01); },
+  cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0),0)*this.cpsMult*(1+this.rep*0.01)*legacyMult()*cycleMult(); },
+  click(){ return this.clickBonus*this.clickMult*(1+this.rep*0.01)*legacyMult(); },
 };
 
 
@@ -151,17 +269,18 @@ function log(msg){ const p=document.createElement('p'); p.textContent=msg; $('lo
 function floatText(txt,x,y){const e=document.createElement('div');e.className='float';e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1000);}
 function drawScene(){  $('scene').innerHTML=BUILDINGS.filter(b=>b.sec===tab).map(b=>Array.from({length:Math.min(g.owned[b.id]||0,8)},(_,i)=>`<span style="animation-delay:${i*.2}s">${b.icon}</span>`).join('')).join('');}
 let lastRank='';
-function gain(x){ g.cash+=x; g.total+=x; }
+function gain(x){ g.cash+=x; g.total+=x; g.lifetime+=x; }
 
 let tab='';
 const isSector=t=>g.sectors.includes(t);
 function renderTabs(){
-  const fixed=[['filiales','🏢 Filiales'],['bourse','📈 Bourse'],['succes','🏆 Succès']];
+  const fixed=[['filiales','🏢 Filiales'],['bourse','📈 Bourse'],['prestige','👑 Prestige'],['classement','🏅 Classement'],['succes','🏆 Succès']];
   $('tabs').innerHTML=g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'<span class="sep"></span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('');
 }
 function setTab(t){
   tab=t; renderTabs();
   document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('off',!(el.dataset.tab==='sector'?isSector(tab):el.dataset.tab===tab)));
+  if(!isSector(tab)){ $('buildings').innerHTML=''; $('scene').innerHTML=''; }
   if(isSector(tab)){ build(); drawScene(); $('worklbl').textContent=sector(tab).icon+' '+sector(tab).work; }
   render();
 }
@@ -182,16 +301,18 @@ function buildSectors(){
 function applyNames(){
   $('company').textContent=g.company||'Mon Entreprise';
   $('boss').textContent=g.boss?'Dirigée par '+g.boss+(g.sectors[0]?' · '+sector(g.sectors[0]).name:''):'';
+  $('title').textContent=g.company?'✦ '+titleName()+' ✦':'';
   document.title=(g.company||'Mon Entreprise')+' – Jeu de gestion';
 }
 function initMarket(){
   STOCKS.forEach(s=>{ if(!g.mkt[s.id]) g.mkt[s.id]={price:s.base,hist:Array(60).fill(s.base)}; if(!g.pf[s.id]) g.pf[s.id]={qty:0,avg:0}; });
 }
 function tickMarket(){
+  tickRegime();
   STOCKS.forEach(s=>{
     const m=g.mkt[s.id];
     const z=(Math.random()+Math.random()+Math.random()-1.5)*2;
-    const r=z*s.vol+(s.base-m.price)/s.base*0.003;
+    const cy=CYCLES[g.regime.type],r=z*s.vol*cy.vol+cy.drift+(s.base-m.price)/s.base*0.003;
     m.price=Math.max(1,m.price*Math.exp(r));
     m.hist.push(m.price); if(m.hist.length>60)m.hist.shift();
   });
@@ -253,6 +374,7 @@ function updateStocks(draw){
   $('pf').textContent=fmt(pv);
 }
 function render(){
+  if(tab==='prestige')updatePrestige();
   document.querySelectorAll('[data-sec] button').forEach(b=>{ b.textContent='Débloquer · '+fmt(sectorPrice()); b.disabled=g.cash<sectorPrice(); });
   $('cash').textContent=fmt(g.cash);
   $('cps').textContent=fmt(g.cps());
@@ -262,7 +384,7 @@ function render(){
   const rk=[...RANKS].reverse().find(r=>g.total>=r[0])[1];
   if(rk!==lastRank){ if(lastRank)Sound.rank(); lastRank=rk; $('rank').textContent=rk; $('rank').classList.remove('rankup'); void $('rank').offsetWidth; $('rank').classList.add('rankup'); }
   document.querySelectorAll('[data-b]').forEach(el=>{
-    const b=BUILDINGS.find(x=>x.id===el.dataset.b);
+    const b=BUILDINGS.find(x=>x.id===el.dataset.b); if(!b)return;
     el.querySelector('button').disabled=g.cash<cost(b);
     el.querySelector('button').textContent=fmt(cost(b));
     el.querySelector('.owned').textContent='×'+(g.owned[b.id]||0);
@@ -290,8 +412,8 @@ function build(){
 }
 
 function save(){
-  const {sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
+  const {legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
 }
 function load(){
   try{
@@ -321,24 +443,36 @@ $('work').onclick=e=>{ g.clicks++; gain(g.click()); Sound.click(); floatText('+'
 $('mute').onclick=()=>{ Sound.on=!Sound.on; $('mute').textContent=Sound.on?'🔊 Son activé':'🔇 Son coupé'; localStorage.setItem(SAVE_KEY+'-mute',Sound.on?'1':'0'); };
 if(localStorage.getItem(SAVE_KEY+'-mute')==='0'){Sound.on=false;$('mute').textContent='🔇 Son coupé';}
 $('save').onclick=()=>{ save(); log('Partie sauvegardée.'); };
-$('reset').onclick=()=>{ if(confirm('Tout effacer et recommencer ?')){ localStorage.removeItem(SAVE_KEY); g.company=''; location.reload(); } };
+$('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et tes titres seront supprimés définitivement.','Tout effacer',()=>{ localStorage.removeItem(SAVE_KEY); g.company=''; location.reload(); });
 
 initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(b)setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
-if(!g.company){
+function bindExtras(){
+  $('titles').onclick=e=>{ const b=e.target.closest('[data-ti]'); if(!b)return; g.title=b.dataset.ti; titlesKey=''; checkTitles(); };
+  $('cf-no').onclick=()=>$('confirm').classList.add('hidden');
+  $('cf-ok').onclick=()=>{ $('confirm').classList.add('hidden'); const f=cfCb; cfCb=null; if(f)f(); };
+  $('prestige-btn').onclick=onPrestige;
+}
+bindExtras(); tickRegime();
+function startIntro(chapter){
   $('sector-pick').innerHTML=SECTORS.map((s,i)=>`<label><input type="radio" name="sector" value="${s.id}" ${i?'':'checked'}><span class="opt"><b>${s.icon}</b>${s.name}<small>${s.desc}</small></span></label>`).join('');
+  $('intro-h').textContent=chapter?'Nouveau chapitre':'Fondez votre empire';
+  if(chapter){ $('in-company').value=g.company; $('in-boss').value=g.boss; }
+  setTab('filiales');
   $('intro').classList.remove('hidden');
   $('intro-form').onsubmit=e=>{
     e.preventDefault();
     g.company=$('in-company').value.trim(); g.boss=$('in-boss').value.trim();
     g.sectors=[document.querySelector('input[name=sector]:checked').value]; refreshBuildings(); buildSectors(); setTab(g.sectors[0]);
-    $('intro').classList.add('hidden'); Sound.rank(); applyNames(); save();
-    log(`Bienvenue ${g.boss} ! ${g.company} ouvre ses portes. Traitez des dossiers pour lancer l'activité.`);
+    $('intro').classList.add('hidden'); Sound.rank(); applyNames(); save(); pushBoard();
+    log(chapter?`Nouveau chapitre pour ${g.company} ! Bonus d'héritage : +${g.legacy*10} % de revenus.`:`Bienvenue ${g.boss} ! ${g.company} ouvre ses portes. Traitez des dossiers pour lancer l'activité.`);
   };
-} else log(`Content de vous revoir, ${g.boss} !`);
+}
+if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`);
 let t=Date.now();
 setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); render(); },100);
 setInterval(save,15000);
 scheduleEvent();
 setInterval(tickMarket,1000);
-checkAch(); setInterval(checkAch,700);
+const slow=()=>{ checkAch(); checkTitles(); const nw=g.cash+pfValue(); if(nw>g.best)g.best=nw; };
+slow(); setInterval(slow,700); initBoard();
 (function news(){ setTimeout(()=>{ marketNews(); news(); },(20+Math.random()*25)*1000); })();

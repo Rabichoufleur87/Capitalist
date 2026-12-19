@@ -11,7 +11,7 @@
 </head>
 <body>
 <header>
-  <div class="brand"><h1 id="company">Mon Entreprise</h1><div id="boss" class="boss"></div></div>
+  <div class="brand"><h1 id="company">Mon Entreprise</h1><div id="boss" class="boss"></div><div id="title" class="title-badge"></div></div>
   <div class="stats">
     <div><span class="label">Trésorerie</span><strong id="cash">0 €</strong></div>
     <div><span class="label">Revenu / seconde</span><strong id="cps">0 €</strong></div>
@@ -20,6 +20,7 @@
   </div>
 </header>
 <nav id="tabs" class="tabs"></nav>
+<div id="cycle" class="cycle"></div>
 
 <main>
   <section class="panel center" data-tab="sector">
@@ -59,8 +60,27 @@
     <p class="hint">Cours fictifs simulés en temps réel. Frais de courtage : 0,3 % par ordre. En vrai, la bourse comporte un risque de perte en capital.</p>
   </section>
   <section class="panel wide" data-tab="succes">
-    <h2>Succès <span id="ach-count" class="live" style="color:var(--gold)"></span></h2>
+    <h2>Titres</h2>
+    <div id="titles" class="titles"></div>
+    <h2 style="margin-top:22px">Succès <span id="ach-count" class="live" style="color:var(--gold)"></span></h2>
     <div id="ach" class="ach-grid"></div>
+  </section>
+  <section class="panel wide" data-tab="prestige">
+    <h2>Prestige <span class="live" style="color:var(--gold)">Héritage</span></h2>
+    <div class="pr-grid">
+      <div class="pr-card"><span class="label">Points d'héritage</span><strong id="pr-pts">0</strong></div>
+      <div class="pr-card"><span class="label">Bonus permanent</span><strong id="pr-bonus">+0 %</strong></div>
+      <div class="pr-card"><span class="label">Gain si tu revends maintenant</span><strong id="pr-gain">+0</strong></div>
+    </div>
+    <p class="hint">Quand ton entreprise a rapporté au moins 1 000 000 € sur la partie en cours, tu peux la revendre. Tu repars de zéro avec un petit capital et chaque point d'héritage donne <b>+10 % de revenus à vie</b>. Plus tu as gagné avant de revendre, plus tu obtiens de points. La bourse, les succès et les titres sont conservés.</p>
+    <button id="prestige-btn" class="gold bigbtn">Revendre l'entreprise</button>
+  </section>
+
+  <section class="panel wide" data-tab="classement">
+    <h2>Classement des fortunes</h2>
+    <div id="lb-status" class="hint">Chargement…</div>
+    <div id="lb" class="lb"></div>
+    <p class="hint">Le classement affiche le record de fortune (trésorerie + portefeuille) de chaque joueur. Ton nom d'entreprise et ton prénom sont visibles par les autres joueurs. Pour apparaître, il faut ouvrir la page connecté avec un accès Contributeur.</p>
   </section>
 </main>
 <div id="toast" class="toast"></div>
@@ -74,7 +94,7 @@
 <div id="intro" class="modal intro hidden">
   <form class="card" id="intro-form">
     <div class="crest">◆</div>
-    <h2>Fondez votre empire</h2>
+    <h2 id="intro-h">Fondez votre empire</h2>
     <p>Choisissez votre secteur, le nom de l'entreprise et celui de son dirigeant.</p>
     <div class="label" style="margin-top:14px">Type d'entreprise</div>
     <div id="sector-pick" class="sector-pick"></div>
@@ -82,6 +102,15 @@
     <label>Nom du patron<input id="in-boss" maxlength="24" placeholder="Ex : Matéo" required></label>
     <button type="submit" class="gold">Lancer l'activité</button>
   </form>
+</div>
+
+<div id="confirm" class="modal hidden">
+  <div class="card">
+    <h3 id="cf-title"></h3>
+    <p id="cf-text"></p>
+    <button id="cf-ok" class="gold"></button>
+    <button id="cf-no">Annuler</button>
+  </div>
 </div>
 
 <div id="modal" class="modal hidden">
