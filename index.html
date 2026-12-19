@@ -19,9 +19,10 @@
     <div><span class="label">Réputation</span><strong id="rep">⭐ 0</strong></div>
   </div>
 </header>
+<nav id="tabs" class="tabs"></nav>
 
 <main>
-  <section class="panel center">
+  <section class="panel center" data-tab="sector">
     <h2 id="rank" class="rank">Auto-entrepreneur</h2>
     <button id="work" class="big"><span id="worklbl">📂 Traiter un dossier</span><small id="clickval">+1 €</small></button>
     <div id="scene" class="scene"></div>
@@ -30,23 +31,23 @@
     <div class="label">Journal</div><div id="log" class="log"></div>
   </section>
 
-  <section class="panel">
+  <section class="panel" data-tab="sector">
     <h2>Équipe &amp; outils</h2>
     <div id="buildings"></div>
   </section>
 
-  <section class="panel">
+  <section class="panel" data-tab="sector">
     <h2>Améliorations</h2>
     <div id="upgrades"></div>
   </section>
 
-  <section class="panel wide">
+  <section class="panel wide" data-tab="filiales">
     <h2>Diversification <span class="live" style="color:var(--gold)">Filiales</span></h2>
     <div id="sectors" class="ach-grid"></div>
-    <p class="hint">Rachetez de nouvelles activités : chacune ajoute ses propres équipes et outils (plus rentables à chaque filiale).</p>
+    <p class="hint">Chaque rachat coûte beaucoup plus cher que le précédent, mais ajoute un nouvel onglet avec des équipes bien plus rentables.</p>
   </section>
 
-  <section class="panel wide">
+  <section class="panel wide" data-tab="bourse">
     <div class="bourse-head">
       <h2>Bourse <span class="live">● en direct</span></h2>
       <div class="qty" id="qty">
@@ -57,7 +58,7 @@
     <div id="stocks"></div>
     <p class="hint">Cours fictifs simulés en temps réel. Frais de courtage : 0,3 % par ordre. En vrai, la bourse comporte un risque de perte en capital.</p>
   </section>
-  <section class="panel wide">
+  <section class="panel wide" data-tab="succes">
     <h2>Succès <span id="ach-count" class="live" style="color:var(--gold)"></span></h2>
     <div id="ach" class="ach-grid"></div>
   </section>
