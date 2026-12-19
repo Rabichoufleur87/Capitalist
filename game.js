@@ -32,6 +32,49 @@ const NEWS=[
 ];
 let qtyMode='1';
 
+const owned_n=()=>Object.values(g.owned).reduce((a,b)=>a+b,0);
+const pfValue=()=>STOCKS.reduce((s,x)=>s+g.pf[x.id].qty*g.mkt[x.id].price,0);
+const ACH=[
+  {id:'c1',   icon:'📂',name:'Premier dossier',      desc:'Traite 1 dossier',            prog:()=>[g.clicks,1],        reward:{cash:10}},
+  {id:'c100', icon:'🗂️',name:'Bête de travail',      desc:'Traite 100 dossiers',         prog:()=>[g.clicks,100],      reward:{cash:100}},
+  {id:'c1000',icon:'🏋️',name:'Machine à dossiers',   desc:'Traite 1 000 dossiers',       prog:()=>[g.clicks,1000],     reward:{rep:1}},
+  {id:'e1',   icon:'🎓',name:'Premier recrutement',  desc:'Embauche ton 1er employé ou outil',prog:()=>[owned_n(),1],  reward:{cash:50}},
+  {id:'e10',  icon:'👥',name:'Petite équipe',        desc:'Possède 10 employés/outils',  prog:()=>[owned_n(),10],      reward:{rep:1}},
+  {id:'e50',  icon:'🏛️',name:'Grande maison',        desc:'Possède 50 employés/outils',  prog:()=>[owned_n(),50],      reward:{rep:3}},
+  {id:'u1',   icon:'🚀',name:'Investisseur',         desc:'Achète 1 amélioration',       prog:()=>[Object.keys(g.bought).length,1], reward:{cash:100}},
+  {id:'u5',   icon:'💎',name:'Tout équipé',          desc:'Achète toutes les améliorations',prog:()=>[Object.keys(g.bought).length,UPGRADES.length],reward:{rep:2}},
+  {id:'t1k',  icon:'💶',name:'Premier millier',      desc:'Gagne 1 000 € au total',      prog:()=>[g.total,1000],      reward:{cash:100}},
+  {id:'t100k',icon:'💰',name:'Cent mille',           desc:'Gagne 100 000 € au total',    prog:()=>[g.total,100000],    reward:{rep:2}},
+  {id:'t1m',  icon:'🏆',name:'Millionnaire',         desc:'Gagne 1 000 000 € au total',  prog:()=>[g.total,1000000],   reward:{rep:5}},
+  {id:'r5',   icon:'⭐',name:'Bonne réputation',     desc:'Atteins 5 de réputation',     prog:()=>[g.rep,5],           reward:{cash:500}},
+  {id:'r10',  icon:'🌟',name:'Référence du secteur', desc:'Atteins 10 de réputation',    prog:()=>[g.rep,10],          reward:{cash:5000}},
+  {id:'ev5',  icon:'📞',name:'Gestionnaire de crise',desc:'Résous 5 événements',         prog:()=>[g.evCount,5],       reward:{rep:1}},
+  {id:'b1',   icon:'📈',name:'Premier ordre',        desc:'Achète une action en bourse', prog:()=>[g.trades,1],        reward:{cash:50}},
+  {id:'b10k', icon:'🏦',name:'Portefeuille garni',   desc:'Détiens 10 000 € d\'actions', prog:()=>[pfValue(),10000],  reward:{rep:2}},
+  {id:'bp',   icon:'🦈',name:'Requin de la bourse',  desc:'Réalise 1 000 € de plus-values',prog:()=>[g.realized,1000], reward:{rep:3}},
+];
+const rewardTxt=r=>r.cash?'+'+fmt(r.cash):'+'+r.rep+' ⭐';
+let toastTimer;
+function toast(a){
+  const t=$('toast'); t.innerHTML=`<b>🏆 ${a.name}</b>${a.desc} · Récompense ${rewardTxt(a.reward)}`;
+  t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),4500);
+}
+function checkAch(){
+  ACH.forEach(a=>{
+    if(g.ach[a.id])return;
+    const [c,t]=a.prog();
+    if(c>=t){ g.ach[a.id]=true; if(a.reward.cash)g.cash+=a.reward.cash; if(a.reward.rep)g.rep+=a.reward.rep; Sound.rank(); toast(a); log('🏆 Succès : '+a.name); }
+  });
+  $('ach-count').textContent=Object.keys(g.ach).length+' / '+ACH.length;
+  $('ach').innerHTML=ACH.map(a=>{
+    const done=g.ach[a.id],[c,t]=a.prog(),pct=Math.min(100,c/t*100);
+    return `<div class="ach-card ${done?'done':''}"><div class="t">${a.icon} ${a.name} ${done?'✓':''}</div><div class="d">${a.desc}</div>`+
+      (done?'':`<div class="bar"><i style="width:${pct}%"></i></div>`)+`<div class="r">Récompense : ${rewardTxt(a.reward)}</div></div>`;
+  }).join('');
+  const next=ACH.filter(a=>!g.ach[a.id]).map(a=>{const [c,t]=a.prog();return {a,c,t,r:c/t};}).sort((x,y)=>y.r-x.r).slice(0,3);
+  $('goals').innerHTML=next.map(n=>`<div class="goal"><div class="row"><span>${n.a.icon} ${n.a.desc}</span><span>${n.c>=1000?fmt(n.c).replace(' €',''):Math.floor(n.c)} / ${n.t}</span></div><div class="bar"><i style="width:${Math.min(100,n.r*100)}%"></i></div></div>`).join('')||'<p class="hint">Tous les succès sont débloqués, bravo patron !</p>';
+}
+
 const RANKS = [
   [0,'Auto-entrepreneur'],[500,'TPE'],[5000,'PME'],[50000,'Grosse PME'],[500000,'ETI'],[5000000,'Grand groupe']
 ];
@@ -56,7 +99,7 @@ const EVENTS = [
 ];
 
 const g = {
-  company:'', boss:'',
+  company:'', boss:'', ach:{}, clicks:0, trades:0, realized:0, evCount:0,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
   owned:{}, bought:{}, mkt:{}, pf:{}, last:Date.now(),
   cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0),0)*this.cpsMult*(1+this.rep*0.01); },
@@ -129,10 +172,10 @@ function trade(id,side){
   const s=STOCKS.find(x=>x.id===id), m=g.mkt[id], p=g.pf[id], q=qtyFor(s,side);
   if(q<=0)return;
   if(side==='buy'){
-    const c=m.price*q*(1+FEE); g.cash-=c; p.avg=(p.avg*p.qty+m.price*q)/(p.qty+q); p.qty+=q; Sound.buy();
+    const c=m.price*q*(1+FEE); g.cash-=c; p.avg=(p.avg*p.qty+m.price*q)/(p.qty+q); p.qty+=q; g.trades++; Sound.buy();
   } else {
     const p0=p.avg,v=m.price*q*(1-FEE); g.cash+=v; p.qty-=q; if(!p.qty)p.avg=0; Sound.click();
-    const pl=(m.price-p0)*q; log(`Vente ${q} × ${s.tick} : ${pl>=0?'plus-value':'moins-value'} de ${fmtSigned(pl)}`);
+    const pl=(m.price-p0)*q; g.realized+=pl; log(`Vente ${q} × ${s.tick} : ${pl>=0?'plus-value':'moins-value'} de ${fmtSigned(pl)}`);
   }
   updateStocks(false); render();
 }
@@ -205,8 +248,8 @@ function build(){
 }
 
 function save(){
-  const {mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
+  const {ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
 }
 function load(){
   try{
@@ -223,14 +266,14 @@ function showEvent(){
   $('ev-choices').innerHTML='';
   ev.choices.forEach(c=>{
     const btn=document.createElement('button'); btn.textContent=c.label;
-    btn.onclick=()=>{ log(ev.title+' → '+c.run(g)); $('modal').classList.add('hidden'); render(); scheduleEvent(); };
+    btn.onclick=()=>{ g.evCount++; log(ev.title+' → '+c.run(g)); $('modal').classList.add('hidden'); render(); scheduleEvent(); };
     $('ev-choices').appendChild(btn);
   });
   $('modal').classList.remove('hidden');Sound.event();
 }
 function scheduleEvent(){ setTimeout(showEvent,(45+Math.random()*60)*1000); }
 
-$('work').onclick=e=>{ gain(g.click()); Sound.click(); floatText('+'+fmt(g.click()),e.clientX-10,e.clientY-20); render(); };
+$('work').onclick=e=>{ g.clicks++; gain(g.click()); Sound.click(); floatText('+'+fmt(g.click()),e.clientX-10,e.clientY-20); render(); };
 $('mute').onclick=()=>{ Sound.on=!Sound.on; $('mute').textContent=Sound.on?'🔊 Son activé':'🔇 Son coupé'; localStorage.setItem(SAVE_KEY+'-mute',Sound.on?'1':'0'); };
 if(localStorage.getItem(SAVE_KEY+'-mute')==='0'){Sound.on=false;$('mute').textContent='🔇 Son coupé';}
 $('save').onclick=()=>{ save(); log('Partie sauvegardée.'); };
@@ -251,4 +294,5 @@ setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); rende
 setInterval(save,15000);
 scheduleEvent();
 setInterval(tickMarket,1000);
+checkAch(); setInterval(checkAch,700);
 (function news(){ setTimeout(()=>{ marketNews(); news(); },(20+Math.random()*25)*1000); })();

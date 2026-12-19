@@ -26,6 +26,7 @@
     <button id="work" class="big">📂 Traiter un dossier<small id="clickval">+1 €</small></button>
     <div id="scene" class="scene"></div>
     <p class="hint">Clique pour gagner de l'argent, puis investis !</p>
+    <div class="label goals-t">Prochains objectifs</div><div id="goals"></div>
     <div class="label">Journal</div><div id="log" class="log"></div>
   </section>
 
@@ -50,7 +51,12 @@
     <div id="stocks"></div>
     <p class="hint">Cours fictifs simulés en temps réel. Frais de courtage : 0,3 % par ordre. En vrai, la bourse comporte un risque de perte en capital.</p>
   </section>
+  <section class="panel wide">
+    <h2>Succès <span id="ach-count" class="live" style="color:var(--gold)"></span></h2>
+    <div id="ach" class="ach-grid"></div>
+  </section>
 </main>
+<div id="toast" class="toast"></div>
 
 <footer>
   <button id="mute">🔊 Son activé</button>
