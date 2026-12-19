@@ -1,5 +1,6 @@
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
+body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#0f172a,#1e1b4b,#0f172a);background-size:300% 300%;animation:bg 20s ease infinite;color:#e2e8f0;min-height:100vh}
+@keyframes bg{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
 header{padding:16px;background:#1e293b;text-align:center;border-bottom:2px solid #334155}
 h1{margin:0 0 10px;font-size:1.6rem}
 .stats{display:flex;gap:24px;justify-content:center;flex-wrap:wrap}
@@ -30,3 +31,20 @@ footer .danger{border-color:#b91c1c;color:#fca5a5}
 .card{background:#1e293b;border:1px solid #475569;border-radius:14px;padding:20px;max-width:420px;width:100%}
 .card button{display:block;width:100%;margin-top:8px;padding:10px;border:none;border-radius:8px;background:#3b82f6;color:#fff;font-size:.95rem;cursor:pointer}
 .card button:hover{background:#2563eb}
+
+.panel{box-shadow:0 8px 24px #0006;backdrop-filter:blur(4px)}
+.big{box-shadow:0 6px 0 #1e3a8a,0 10px 20px #0008;position:relative;overflow:hidden}
+.big:hover{filter:brightness(1.1)}
+.big:active{box-shadow:0 2px 0 #1e3a8a;transform:translateY(4px)}
+.item{transition:transform .15s,border-color .15s}
+.item:hover{transform:translateX(3px);border-color:#4ade80}
+.item.pop{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.06);background:#14532d}}
+.float{position:fixed;pointer-events:none;font-weight:800;color:#4ade80;text-shadow:0 2px 4px #000;animation:up 1s ease-out forwards;z-index:10}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+.scene{min-height:44px;font-size:1.6rem;margin-top:12px;display:flex;flex-wrap:wrap;gap:2px;justify-content:center}
+.scene span{animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.rankup{animation:rank 1s}
+@keyframes rank{30%{transform:scale(1.4);color:#facc15}}
+.card{animation:pop .25s}
