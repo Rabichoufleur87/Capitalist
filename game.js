@@ -31,7 +31,7 @@ SECTORS.push(
 SECTORS.forEach(s=>s.starter=['mode','conseil','resto'].includes(s.id));
 const PROD=0.12; // vitesse de production globale (plus petit = jeu plus long)
 const M=[1,20,300,5000,80000,1.5e6,4e7,1e9,3e10,1e12]; // multiplicateur de revenu selon l'ordre de déblocage
-const SPRICE={mode:6e4,conseil:6e4,resto:6e4,tech:1e6,immo:1e7,hotel:3e8,sante:2e10,energie:2e12,luxe:5e14,espace:1e18}; // prix par filiale
+const SPRICE={mode:6e4,conseil:6e4,resto:6e4,tech:1e6,immo:1e7,hotel:3e8,sante:3e10,energie:5e12,luxe:4e15,espace:6e18}; // prix par filiale
 const PRICES_OLD=[0,6e4,6e5,6e6,6e7,2e9,1e11,8e12,6e14,5e16]; // prix des filiales (exorbitants à la fin)
 const sector=id=>SECTORS.find(s=>s.id===id);
 
@@ -228,7 +228,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.2'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.3'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1068,6 +1068,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.3',items:['Équilibrage : les filiales de fin de partie (Laboratoire de santé, Énergie, Maison de luxe et surtout Conquête spatiale) coûtent beaucoup plus cher, pour compenser la force de l\'arbre de compétences.']},
   {v:'0.3.2',items:['Dans l\'arbre de compétences, le prix augmente aussi à chaque achat dans la même section : plus tu investis dans une branche, plus ses compétences coûtent cher.']},
   {v:'0.3.1',items:['Nouveau : l\'arbre de compétences 🌳 ! Chaque ⭐ de réputation gagnée est un point à dépenser dans des bonus permanents (revenus, clics, prix réduits, bourse, défis…).','Dépenser des points ne baisse pas ta réputation : tes ⭐ boostent toujours tes revenus.','Plusieurs compétences liées aux défis éclair, aux contrats en or et à l\'effet de levier.','2 nouveaux succès.']},
   {v:'0.3.0',items:['Nouveau : les défis éclair ! De temps en temps, une icône 🎯 apparaît : clique dessus puis fais le nombre de clics demandé avant la fin du chrono.','Trois niveaux de difficulté, avec des récompenses en argent (et une étoile pour le plus dur).','3 nouveaux succès liés aux défis.']},
