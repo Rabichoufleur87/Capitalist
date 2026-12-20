@@ -722,7 +722,7 @@ function buildSectors(){
 }
 function applyNames(){
   $('company').textContent=g.company||'Mon Entreprise';
-  $('boss').textContent=g.boss?'Dirigée par '+g.boss+(g.sectors[0]?' · '+sector(g.sectors[0]).name:'')+(g.countries.length?' · '+g.countries.map(id=>COUNTRIES.find(c=>c.id===id).flag).join(' '):''):'';
+  $('boss').textContent=g.boss?'Dirigée par '+g.boss+(g.countries.length?' · '+g.countries.map(id=>COUNTRIES.find(c=>c.id===id).flag).join(' '):''):'';
   $('title').textContent=g.company?'✦ '+titleName()+' ✦':'';
   document.title=(g.company||'Mon Entreprise')+' – Jeu de gestion';
 }
