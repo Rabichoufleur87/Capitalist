@@ -374,6 +374,7 @@ function drawCycle(){
   el.innerHTML=`${c.icon} <b>${c.label}</b> · ${eff}${g.regime.type==='normal'?'':' · encore '+s+' s'}`;
 }
 function tickRegime(){
+  if(exiled())return;
   const now=Date.now();
   if(!g.regime){ g.regime={type:'normal',until:now+(60+Math.random()*60)*1000}; }
   else if(now>=g.regime.until){
@@ -1316,6 +1317,7 @@ function initMarket(){
   STOCKS.forEach(s=>{ if(!g.mkt[s.id]) g.mkt[s.id]={price:s.base,hist:Array(60).fill(s.base)}; if(!g.pf[s.id]) g.pf[s.id]={qty:0,avg:0}; });
 }
 function tickMarket(){
+  if(exiled())return;
   tickRegime();
   STOCKS.forEach(s=>{
     const m=g.mkt[s.id];
@@ -1327,6 +1329,7 @@ function tickMarket(){
   updateStocks(true);
 }
 function marketNews(){
+  if(exiled())return;
   const s=STOCKS[Math.floor(Math.random()*STOCKS.length)], n=NEWS[Math.floor(Math.random()*NEWS.length)];
   const m=g.mkt[s.id], k=1+n[0]*(0.05+Math.random()*0.1)*(1+s.vol*10);
   m.price=Math.max(1,m.price*k);
@@ -1355,6 +1358,7 @@ let levStake=0.1;
 const levEns=()=>{ if(!g.lev)g.lev={offer:null,pos:null,next:Date.now()+90000}; return g.lev; };
 const levValue=()=>{ const l=levEns(); if(!l.pos)return 0; const p=l.pos,m=g.mkt[p.id]; return Math.max(0,p.stake*(1+p.L*p.dir*(m.price/p.p0-1))); };
 function levTick(){
+  if(exiled()){ if(g.lev)g.lev=null; return; }
   if(!g.company)return; const l=levEns(), now=Date.now();
   if(l.pos&&levValue()<=0){ log(`💥 Liquidation ! Ta position ×${l.pos.L} sur ${STOCKS.find(x=>x.id===l.pos.id).tick} est perdue (${fmt(l.pos.stake)}).`); { const back=Math.floor(l.pos.stake*0.1*tl('lev1')); if(back>0){ g.cash+=back; log('🛟 Assurance levier : '+fmt(back)+' récupérés.'); } toast({head:'💥',name:'Liquidation',desc:back>0?'Mise perdue, '+fmt(back)+' récupérés par ton assurance.':'Ta mise a été entièrement perdue.'}); } l.pos=null; l.next=now+(180+Math.random()*180)*1000; }
   if(!l.pos&&l.offer&&now>l.offer.until){ l.offer=null; l.next=now+(120+Math.random()*120)*1000; }
