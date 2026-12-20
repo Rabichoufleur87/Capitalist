@@ -130,6 +130,12 @@
     <div id="lb" class="lb"></div>
     <p class="hint">Le classement affiche le record de fortune (trésorerie + portefeuille) de chaque joueur. Ton nom d'entreprise et ton prénom sont visibles par les autres joueurs. Pour apparaître, il faut ouvrir la page connecté avec un accès Contributeur.</p>
   </section>
+  <section class="panel wide" data-tab="params">
+    <h2>⚙️ Paramètres</h2>
+    <label class="hint" for="set-name">Nom de la société</label>
+    <div style="display:flex;gap:8px;margin:6px 0"><input id="set-name" maxlength="40" style="flex:1"><button id="set-save" class="gold">Enregistrer</button></div>
+    <p class="hint">Le nouveau nom apparaît partout, y compris dans le classement.</p>
+  </section>
 </main>
 <div id="toasts" class="toasts"></div>
 <div id="tip" class="tip hidden" role="tooltip"><b id="tip-t"></b><span id="tip-x"></span></div>

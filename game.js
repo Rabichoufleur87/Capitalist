@@ -53,6 +53,8 @@ const STOCKS=[
   {id:'env',tick:'ENV',name:'Énergie Verte',      base:120,vol:0.012},
   {id:'aut',tick:'AUT',name:'Aurum Tech',         base:200,vol:0.02},
   {id:'mun',tick:'MUN',name:'MoonCoin',           base:12, vol:0.04},
+  {id:'lvm',tick:'LVM',name:'La Valise à macaron', base:60, vol:0.010},
+  {id:'jda',tick:'JDA',name:"Le Jardin d'Albert",  base:35, vol:0.007},
 ];
 const NEWS=[
   [+1,'annonce des résultats record'],[+1,'signe un contrat majeur'],[+1,'lance un produit très attendu'],
@@ -688,7 +690,7 @@ function gain(x){ g.cash+=x; g.total+=x; g.lifetime+=x; }
 let tab='';
 const isSector=t=>g.sectors.includes(t);
 function renderTabs(){
-  const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Talents'],['prestige','👑 Prestige'],['holding','🏛️ Holding'],['classement','🏅 Classement'],['succes','🏆 Succès']]
+  const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Talents'],['prestige','👑 Prestige'],['holding','🏛️ Holding'],['classement','🏅 Classement'],['succes','🏆 Succès'],['params','⚙️ Paramètres']]
     .filter(([id])=>id!=='talents'||g.legacy>0||tlLevels()>0).filter(([id])=>id!=='holding'||g.prestiges>0||g.shares>0);
   const compact=g.sectors.length>4;
   $('tabs').innerHTML=g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon}${compact&&tab!==id?'':' '+sector(id).name}</button>`).join('')+'<span class="sep"></span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('');
@@ -880,6 +882,8 @@ $('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et 
 
 initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(b)setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
 function bindExtras(){
+  $('set-name').value=g.company;
+  $('set-save').onclick=()=>{ const v=$('set-name').value.trim().slice(0,40); if(!v){toast({head:'⚙️',name:'Nom invalide',desc:'Le nom ne peut pas être vide.'});return;} g.company=v; applyNames(); save(); toast({head:'⚙️',name:'Société renommée',desc:v}); };
   $('titles').onclick=e=>{ const b=e.target.closest('[data-ti]'); if(!b)return; g.title=b.dataset.ti; titlesKey=''; checkTitles(); };
   $('cf-no').onclick=()=>$('confirm').classList.add('hidden');
   $('cf-ok').onclick=()=>{ $('confirm').classList.add('hidden'); const f=cfCb; cfCb=null; if(f)f(); };
