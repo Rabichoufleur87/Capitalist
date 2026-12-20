@@ -14,11 +14,11 @@
 <header>
   <div class="brand"><h1 id="company">Mon Entreprise</h1><div id="boss" class="boss"></div><div id="title" class="title-badge"></div></div>
   <div class="stats">
-    <div><span class="label">Trésorerie</span><strong id="cash">0 €</strong></div>
-    <div><span class="label">Revenu / seconde</span><strong id="cps">0 €</strong></div>
-    <div><span class="label">Portefeuille</span><strong id="pf">0 €</strong></div>
-    <div><span class="label">Réputation</span><strong id="rep">⭐ 0</strong></div>
-    <div><span class="label">Héritage</span><strong id="leg">✦ 0</strong></div>
+    <div><span class="label">Trésorerie <button class="i" data-i="cash" aria-label="Plus d'infos">i</button></span><strong id="cash">0 €</strong></div>
+    <div><span class="label">Revenu / seconde <button class="i" data-i="cps" aria-label="Plus d'infos">i</button></span><strong id="cps">0 €</strong></div>
+    <div><span class="label">Portefeuille <button class="i" data-i="pf" aria-label="Plus d'infos">i</button></span><strong id="pf">0 €</strong></div>
+    <div><span class="label">Réputation <button class="i" data-i="rep" aria-label="Plus d'infos">i</button></span><strong id="rep">⭐ 0</strong></div>
+    <div><span class="label">Héritage <button class="i" data-i="leg" aria-label="Plus d'infos">i</button></span><strong id="leg">✦ 0</strong></div>
   </div>
 </header>
 <nav id="tabs" class="tabs"></nav>
@@ -33,20 +33,20 @@
     <button id="work" class="big"><span id="worklbl">📂 Traiter un dossier</span><small id="clickval">+1 €</small></button>
     <div id="scene" class="scene"></div>
     <p class="hint">Clique (ou appuie sur <kbd>Espace</kbd>) pour gagner de l'argent, puis investis !</p>
-    <div class="label goals-t">Prochains objectifs</div><div id="goals"></div>
+    <div class="label goals-t">Prochains objectifs <button class="i" data-i="goals" aria-label="Plus d'infos">i</button></div><div id="goals"></div>
     <div class="label">Journal</div><div id="log" class="log"></div>
   </section>
 
   <section class="panel" data-tab="sector">
     <div class="panel-head">
-      <h2>Équipe &amp; outils</h2>
+      <h2>Équipe &amp; outils <button class="i" data-i="team" aria-label="Plus d'infos">i</button></h2>
       <div class="qty" id="bqty"><button data-bq="1" class="on">×1</button><button data-bq="10">×10</button><button data-bq="100">×100</button><button data-bq="max">Max</button></div>
     </div>
     <div id="buildings"></div>
   </section>
 
   <section class="panel" data-tab="sector">
-    <h2>Paliers &amp; améliorations</h2>
+    <h2>Paliers &amp; améliorations <button class="i" data-i="tiers" aria-label="Plus d'infos">i</button></h2>
     <div class="label tier-t">Paliers de l'entreprise</div>
     <div id="tiers"></div>
     <div class="label tier-t">Améliorations générales</div>
@@ -54,14 +54,14 @@
   </section>
 
   <section class="panel wide" data-tab="filiales">
-    <h2>Diversification <span class="live" style="color:var(--gold)">Filiales</span></h2>
+    <h2>Diversification <span class="live" style="color:var(--gold)">Filiales</span> <button class="i" data-i="sectors" aria-label="Plus d'infos">i</button></h2>
     <div id="sectors" class="ach-grid"></div>
     <p class="hint">Chaque rachat coûte beaucoup plus cher que le précédent, mais ajoute un nouvel onglet avec des équipes bien plus rentables.</p>
   </section>
 
   <section class="panel wide" data-tab="bourse">
     <div class="bourse-head">
-      <h2>Bourse <span class="live">● en direct</span></h2>
+      <h2>Bourse <span class="live">● en direct</span> <button class="i" data-i="bourse" aria-label="Plus d'infos">i</button></h2>
       <div class="qty" id="qty">
         <span class="label">Quantité</span>
         <button data-q="1" class="on">×1</button><button data-q="10">×10</button><button data-q="100">×100</button><button data-q="max">Max</button>
@@ -73,20 +73,20 @@
   <section class="panel wide" data-tab="succes">
     <h2>Statistiques</h2>
     <div id="stats" class="stat-grid"></div>
-    <h2>Titres</h2>
+    <h2>Titres <button class="i" data-i="titles" aria-label="Plus d'infos">i</button></h2>
     <div id="titles" class="titles"></div>
-    <h2 style="margin-top:22px">Succès <span id="ach-count" class="live" style="color:var(--gold)"></span></h2>
+    <h2 style="margin-top:22px">Succès <span id="ach-count" class="live" style="color:var(--gold)"></span> <button class="i" data-i="ach" aria-label="Plus d'infos">i</button></h2>
     <div id="ach" class="ach-grid"></div>
   </section>
   <section class="panel wide" data-tab="pays">
-    <h2>Implantations <span class="live" style="color:var(--gold)">International</span></h2>
+    <h2>Implantations <span class="live" style="color:var(--gold)">International</span> <button class="i" data-i="pays" aria-label="Plus d'infos">i</button></h2>
     <div id="countries" class="ach-grid"></div>
     <p class="hint">Chaque pays ajoute un bonus permanent qui se cumule avec les autres. Chaque nouvelle implantation coûte beaucoup plus cher que la précédente.</p>
   </section>
 
   <section class="panel wide" data-tab="talents">
     <div class="bourse-head">
-      <h2>Arbre de talents <span id="tl-pts" class="live" style="color:var(--gold)"></span></h2>
+      <h2>Arbre de talents <span id="tl-pts" class="live" style="color:var(--gold)"></span> <button class="i" data-i="talents" aria-label="Plus d'infos">i</button></h2>
       <button id="tl-reset" class="ghost">Réinitialiser l'arbre</button>
     </div>
     <p class="hint">Dépense tes points d'héritage ✦ (gagnés en revendant ton entreprise) dans des bonus permanents. Le coût augmente à chaque niveau. Réinitialiser rembourse tous les points.</p>
@@ -94,13 +94,13 @@
   </section>
 
   <section class="panel wide" data-tab="quetes">
-    <h2>Quêtes du jour <span id="q-streak" class="live" style="color:var(--gold)"></span></h2>
+    <h2>Quêtes du jour <span id="q-streak" class="live" style="color:var(--gold)"></span> <button class="i" data-i="quetes" aria-label="Plus d'infos">i</button></h2>
     <div id="quests"></div>
     <p class="hint">3 nouvelles quêtes chaque jour. Termine les 3 pour un bonus (+1 ⭐) et prolonge ta série : tous les 7 jours d'affilée, tu gagnes 1 point d'héritage ✦.</p>
   </section>
 
   <section class="panel wide" data-tab="prestige">
-    <h2>Prestige <span class="live" style="color:var(--gold)">Héritage</span></h2>
+    <h2>Prestige <span class="live" style="color:var(--gold)">Héritage</span> <button class="i" data-i="prestige" aria-label="Plus d'infos">i</button></h2>
     <div class="pr-grid">
       <div class="pr-card"><span class="label">Points d'héritage</span><strong id="pr-pts">0</strong></div>
       <div class="pr-card"><span class="label">Bonus permanent</span><strong id="pr-bonus">+0 %</strong></div>
@@ -111,7 +111,7 @@
   </section>
 
   <section class="panel wide" data-tab="holding">
-    <h2>Holding <span class="live" style="color:var(--gold)">Deuxième niveau de prestige</span></h2>
+    <h2>Holding <span class="live" style="color:var(--gold)">Deuxième niveau de prestige</span> <button class="i" data-i="holding" aria-label="Plus d'infos">i</button></h2>
     <div class="pr-grid">
       <div class="pr-card"><span class="label">Parts de holding</span><strong id="h-sh">◆ 0</strong></div>
       <div class="pr-card"><span class="label">Bonus permanent</span><strong id="h-bonus">×1</strong></div>
@@ -120,20 +120,29 @@
     <div id="h-req"></div>
     <p class="hint">Le niveau ultime. Fonder une holding efface <b>tout</b> : entreprises, pays, trésorerie, actions, points d'héritage et talents. En échange, chaque part ◆ ajoute <b>+100 % de revenus pour toujours</b>, augmente de 50 % les points d'héritage gagnés et permet d'acheter des privilèges. Succès, titres, statistiques et privilèges sont conservés.</p>
     <button id="holding-btn" class="bigbtn">Fonder la holding</button>
-    <h2 style="margin-top:26px">Privilèges <span id="h-free" class="live" style="color:var(--gold)"></span></h2>
+    <h2 style="margin-top:26px">Privilèges <span id="h-free" class="live" style="color:var(--gold)"></span> <button class="i" data-i="perks" aria-label="Plus d'infos">i</button></h2>
     <div id="perks" class="ach-grid"></div>
   </section>
 
   <section class="panel wide" data-tab="classement">
-    <h2>Classement des fortunes</h2>
+    <h2>Classement des fortunes <button class="i" data-i="classement" aria-label="Plus d'infos">i</button></h2>
     <div id="lb-status" class="hint">Chargement…</div>
     <div id="lb" class="lb"></div>
     <p class="hint">Le classement affiche le record de fortune (trésorerie + portefeuille) de chaque joueur. Ton nom d'entreprise et ton prénom sont visibles par les autres joueurs. Pour apparaître, il faut ouvrir la page connecté avec un accès Contributeur.</p>
   </section>
 </main>
 <div id="toasts" class="toasts"></div>
+<div id="tip" class="tip hidden" role="tooltip"><b id="tip-t"></b><span id="tip-x"></span></div>
+<div id="tuto" class="tuto hidden" role="dialog" aria-label="Tutoriel">
+  <div class="tuto-step" id="tuto-n"></div>
+  <h3 id="tuto-t"></h3>
+  <p id="tuto-x"></p>
+  <div class="tuto-dots" id="tuto-d"></div>
+  <div class="tuto-btns"><button id="tuto-skip" class="ghost">Passer</button><span class="sp"></span><button id="tuto-prev" class="ghost">Précédent</button><button id="tuto-next" class="gold-s">Suivant</button></div>
+</div>
 
 <footer>
+  <button id="help">❓ Aide</button>
   <button id="mute">🔊 Son activé</button>
   <button id="save">💾 Sauvegarder</button>
   <button id="reset" class="danger">🗑️ Recommencer</button>

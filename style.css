@@ -228,3 +228,29 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:5px;font:600 .72r
 .scene .sc sup{position:absolute;right:-6px;top:-4px;font:700 .62rem Inter,sans-serif;color:#1a1405;background:var(--gold2);border-radius:999px;padding:1px 5px;line-height:1.3}
 @media(min-width:761px){.tabs{flex-wrap:wrap;overflow:visible;row-gap:2px}}
 @media(max-width:760px){.toasts{bottom:12px}}
+
+/* ---- Bulles d'info & tutoriel ---- */
+.i{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:6px;padding:0;border-radius:50%;border:1px solid var(--gold);background:transparent;color:var(--gold2);font:italic 700 .7rem 'Cormorant Garamond',serif;line-height:1;cursor:help;vertical-align:middle;text-transform:none;letter-spacing:0;transition:.15s}
+.i:hover,.i:focus-visible,.i.on{background:var(--gold);color:#1a1405;outline:none;box-shadow:0 0 12px #d4af3799}
+.panel h2 .i{margin-left:8px;transform:translateY(-2px)}
+.tip{position:fixed;z-index:60;width:min(300px,calc(100vw - 20px));padding:12px 14px;border-radius:12px;border:1px solid var(--gold);background:linear-gradient(160deg,#161a2b,#0b0d16);box-shadow:0 16px 40px #000c,0 0 24px #d4af3722;font-size:.8rem;line-height:1.45;color:var(--txt);text-align:left;font-weight:400;text-transform:none;letter-spacing:0;animation:fadein .15s ease-out;pointer-events:none}
+.tip.hidden{display:none}
+.tip b{display:block;margin-bottom:4px;font:700 1rem 'Cormorant Garamond',serif;color:var(--gold2);letter-spacing:.03em}
+.tuto{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;width:min(540px,calc(100vw - 20px));padding:16px 20px 14px;border-radius:16px;border:1px solid var(--gold);background:linear-gradient(160deg,#171b2e,#0a0c15);box-shadow:0 24px 70px #000,0 0 40px #d4af3730;animation:tutoin .35s cubic-bezier(.2,.9,.3,1.1)}
+.tuto.hidden{display:none}
+@keyframes tutoin{from{opacity:0;transform:translate(-50%,24px)}}
+.tuto-step{font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.tuto h3{margin:4px 0 6px;font:700 1.35rem 'Cormorant Garamond',serif;color:var(--gold2)}
+.tuto p{margin:0 0 12px;font-size:.88rem;line-height:1.5;color:var(--txt)}
+.tuto p b{color:var(--gold2)}
+.tuto-dots{display:flex;gap:6px;margin-bottom:12px}
+.tuto-dots i{width:22px;height:4px;border-radius:4px;background:#ffffff1f;transition:.2s}
+.tuto-dots i.on{background:var(--gold)}
+.tuto-btns{display:flex;gap:8px;align-items:center}
+.tuto-btns .sp{flex:1}
+.gold-s{padding:9px 18px;border-radius:10px;border:1px solid var(--gold2);background:linear-gradient(135deg,#b8902a,#f1d98a,#b8902a);color:#1a1405;font:600 .85rem Inter,sans-serif;cursor:pointer}
+.tuto-btns .ghost:disabled{opacity:.3;cursor:default}
+.tuto-hl{outline:2px solid var(--gold2)!important;outline-offset:5px;border-radius:14px;animation:hlpulse 1.4s ease-in-out infinite;position:relative;z-index:12}
+@keyframes hlpulse{0%,100%{box-shadow:0 0 0 0 #f1d98a00}50%{box-shadow:0 0 0 7px #f1d98a33,0 0 30px #d4af3788}}
+.tabs.tuto-hl{outline-offset:2px}
+@media(max-width:760px){.tuto{bottom:8px;padding:14px 14px 12px}.tuto h3{font-size:1.2rem}}

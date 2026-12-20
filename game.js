@@ -538,6 +538,84 @@ function renderStats(){
   $('stats').innerHTML=rows.map(r=>`<div class="stat"><span>${r[0]}</span><div><div class="label">${r[1]}</div><b>${r[2]}</b></div></div>`).join('');
 }
 
+// ---- Bulles d'information ----
+const INFO={
+  cash:['Trésorerie','L\'argent dont tu disposes. Tu l\'utilises pour recruter des équipes, acheter des paliers, racheter des filiales, t\'implanter à l\'étranger ou investir en bourse.'],
+  cps:['Revenu par seconde','Ce que ton entreprise gagne toute seule, même quand tu ne cliques pas. Il augmente avec tes équipes, tes paliers, ta réputation, ton héritage et les bonus des pays.'],
+  pf:['Portefeuille','La valeur de toutes tes actions au cours actuel. Elle monte et descend en temps réel : c\'est un investissement, pas de l\'argent disponible.'],
+  rep:['Réputation ⭐','Chaque point ajoute +1 % à tous tes revenus. Tu en gagnes en résolvant des événements, en rachetant des filiales, en t\'implantant à l\'étranger et en débloquant des succès. Elle repart à zéro quand tu revends ton entreprise.'],
+  leg:['Héritage ✦ et parts ◆','✦ : les points d\'héritage (gagnés en revendant ton entreprise) donnent +10 % de revenus chacun et se dépensent dans l\'arbre de talents. ◆ : les parts de holding (deuxième niveau de prestige) donnent +100 % de revenus chacune.'],
+  goals:['Prochains objectifs','Les 3 succès les plus proches de ton niveau. Chaque succès débloqué te donne une récompense : de l\'argent, de la réputation ou des points d\'héritage.'],
+  team:['Équipe & outils','Chaque recrue rapporte de l\'argent automatiquement. Le prix augmente de 15 % à chaque exemplaire acheté. Utilise ×10, ×100 ou Max pour acheter en lot. La barre sous chaque fiche montre combien d\'argent tu as par rapport au prix.'],
+  tiers:['Paliers & améliorations','Les 10 paliers multiplient les revenus de cette entreprise par 1,5 chacun (à acheter dans l\'ordre, chacun coûte 5 fois plus que le précédent). Les améliorations générales boostent tes clics et tes revenus partout.'],
+  sectors:['Filiales','Rachète d\'autres entreprises : chacune ajoute un onglet, ses propres équipes et un multiplicateur de revenus bien plus fort. Le prix explose à chaque rachat, jusqu\'à des sommes astronomiques.'],
+  bourse:['Bourse','Les cours sont simulés et changent chaque seconde. Achète bas, vends haut ! Chaque ordre coûte des frais de courtage (0,3 %). Les crises font chuter les cours, les booms les font monter. Attention : tu peux perdre de l\'argent.'],
+  titles:['Titres','Un titre s\'affiche sous le nom de ton entreprise. Chacun se débloque avec un objectif précis ; clique sur un titre débloqué pour l\'afficher.'],
+  ach:['Succès','Des défis de plus en plus longs, des quelques minutes jusqu\'à plusieurs semaines de jeu. Les plus difficiles rapportent des points d\'héritage.'],
+  pays:['Implantations','Chaque pays donne un bonus permanent (clics, coûts, revenus, bourse…). Les bonus se cumulent. Le prix de chaque nouvelle implantation est bien plus élevé que celui de la précédente.'],
+  talents:['Arbre de talents','Dépense tes points d\'héritage ✦ dans des bonus permanents qui survivent aux reventes. Le coût augmente à chaque niveau. Tu peux tout réinitialiser et être remboursé.'],
+  quetes:['Quêtes du jour','3 nouvelles quêtes chaque jour. Termine-les et récupère les récompenses. Enchaîne les jours pour faire grandir ta série : 7 jours d\'affilée = 1 point d\'héritage.'],
+  prestige:['Prestige','Quand tu as gagné au moins 1 M€ sur la partie en cours, tu peux revendre ton entreprise : tu repars de zéro mais tu gagnes des points d\'héritage (+10 % de revenus chacun, pour toujours).'],
+  holding:['Holding','Le niveau ultime, presque inaccessible : 1 Tn€ gagné et les 10 secteurs possédés. Elle efface tout (même l\'héritage) mais donne des parts ◆ (+100 % de revenus chacune) et des privilèges comme les clics automatiques.'],
+  perks:['Privilèges','Achetés avec tes parts ◆ de holding, ils sont conservés pour toujours. Les privilèges automatiques peuvent être activés ou désactivés d\'un clic.'],
+  classement:['Classement','Compare ton record de fortune à celui des autres joueurs. Pour apparaître, la page doit être ouverte connecté, avec un accès Contributeur.'],
+};
+let tipPinned=null;
+function showTip(btn){
+  const d=INFO[btn.dataset.i]; if(!d)return;
+  $('tip-t').textContent=d[0]; $('tip-x').textContent=d[1];
+  const tp=$('tip'); tp.classList.remove('hidden');
+  const r=btn.getBoundingClientRect(),w=tp.offsetWidth,hh=tp.offsetHeight;
+  let x=Math.min(Math.max(10,r.left+r.width/2-w/2),window.innerWidth-w-10);
+  let y=r.bottom+10; if(y+hh>window.innerHeight-10)y=Math.max(10,r.top-hh-10);
+  tp.style.left=x+'px'; tp.style.top=y+'px';
+  document.querySelectorAll('.i.on').forEach(b=>b.classList.remove('on')); btn.classList.add('on');
+}
+function hideTip(){ $('tip').classList.add('hidden'); document.querySelectorAll('.i.on').forEach(b=>b.classList.remove('on')); tipPinned=null; }
+function bindTips(){
+  document.addEventListener('mouseover',e=>{ const b=e.target.closest('.i'); if(b&&!tipPinned)showTip(b); });
+  document.addEventListener('mouseout',e=>{ const b=e.target.closest('.i'); if(b&&!tipPinned)hideTip(); });
+  document.addEventListener('focusin',e=>{ const b=e.target.closest&&e.target.closest('.i'); if(b&&!tipPinned)showTip(b); });
+  document.addEventListener('focusout',e=>{ if(e.target.closest&&e.target.closest('.i')&&!tipPinned)hideTip(); });
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('.i');
+    if(b){ e.preventDefault(); e.stopPropagation(); if(tipPinned===b)hideTip(); else { tipPinned=b; showTip(b); } }
+    else if(tipPinned)hideTip();
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape')hideTip(); });
+  window.addEventListener('scroll',()=>{ if(tipPinned)hideTip(); },{passive:true});
+}
+
+// ---- Tutoriel ----
+const TUTO=[
+  {t:'Bienvenue, patron !',x:'Tu diriges une entreprise et ton but est de devenir <b>immensément riche</b>. Ce mini-tuto de 7 étapes te montre l\'essentiel. Tu pourras le rejouer à tout moment avec le bouton <b>❓ Aide</b> en bas de page.'},
+  {t:'Gagne tes premiers euros',x:'Clique sur ce gros bouton (ou appuie sur la touche <b>Espace</b>) pour traiter un dossier et gagner de l\'argent. Au début, c\'est ta seule source de revenus.',el:'#work'},
+  {t:'Tes indicateurs',x:'En haut : ta <b>trésorerie</b>, ton <b>revenu par seconde</b>, ton <b>portefeuille</b> d\'actions, ta <b>réputation</b> ⭐ et ton <b>héritage</b> ✦. Passe la souris (ou touche) les petits <b>ⓘ</b> pour comprendre chaque chose.',el:'.stats'},
+  {t:'Recrute une équipe',x:'Dès que tu as assez d\'argent, <b>recrute</b> : chaque employé ou outil gagne de l\'argent <b>tout seul</b>, même quand tu ne cliques pas. Le prix monte à chaque achat. Utilise ×10 ou Max pour acheter en lot.',el:'#buildings'},
+  {t:'Paliers et améliorations',x:'Les <b>paliers</b> multiplient les revenus de ton entreprise, les <b>améliorations</b> boostent tes clics et tes gains. À acheter régulièrement pour ne pas stagner.',el:'#upgrades'},
+  {t:'Les onglets',x:'Au-dessus : un onglet par entreprise, puis <b>Filiales</b> (racheter d\'autres secteurs), <b>Pays</b>, <b>Bourse</b>, <b>Quêtes</b> du jour, <b>Succès</b>… Une <b>pastille verte</b> signale qu\'une action est possible.',el:'#tabs'},
+  {t:'Et ensuite ?',x:'Quand tu auras gagné 1 M€, tu pourras <b>revendre ton entreprise</b> (Prestige) pour des bonus permanents, puis viser la <b>Holding</b>. Surveille aussi les <b>contrats en or</b> 💼 qui apparaissent : clique vite dessus ! Bonne chance !'},
+];
+let tutoI=0,tutoEl=null;
+function tutoShow(){
+  const s=TUTO[tutoI];
+  document.querySelectorAll('.tuto-hl').forEach(e=>e.classList.remove('tuto-hl'));
+  $('tuto-n').textContent='Étape '+(tutoI+1)+' sur '+TUTO.length; $('tuto-t').textContent=s.t; $('tuto-x').innerHTML=s.x;
+  $('tuto-d').innerHTML=TUTO.map((_,i)=>`<i class="${i<=tutoI?'on':''}"></i>`).join('');
+  $('tuto-prev').disabled=tutoI===0; $('tuto-next').textContent=tutoI===TUTO.length-1?'C\'est parti !':'Suivant';
+  $('tuto-skip').style.visibility=tutoI===TUTO.length-1?'hidden':'visible';
+  if(s.el){ const el=document.querySelector(s.el); const t=el&&(s.el==='#buildings'||s.el==='#upgrades'?el.closest('.panel'):el); if(t){ t.classList.add('tuto-hl'); tutoEl=t; if(s.el!=='.stats'&&s.el!=='#tabs')t.scrollIntoView({block:'center',behavior:'smooth'}); } }
+}
+function startTuto(){ if(!g.sectors.length||!isSector(tab))setTab(g.sectors[0]||'filiales'); tutoI=0; window.scrollTo({top:0}); $('tuto').classList.remove('hidden'); tutoShow(); }
+function endTuto(){ $('tuto').classList.add('hidden'); document.querySelectorAll('.tuto-hl').forEach(e=>e.classList.remove('tuto-hl')); if(!g.tuto){ g.tuto=true; save(); } window.scrollTo({top:0,behavior:'smooth'}); }
+function bindTuto(){
+  $('tuto-next').onclick=()=>{ if(tutoI>=TUTO.length-1)endTuto(); else { tutoI++; tutoShow(); } };
+  $('tuto-prev').onclick=()=>{ if(tutoI>0){ tutoI--; tutoShow(); } };
+  $('tuto-skip').onclick=endTuto;
+  $('help').onclick=startTuto;
+  document.addEventListener('keydown',e=>{ if($('tuto').classList.contains('hidden'))return; if(e.key==='Escape')endTuto(); });
+}
+
 const RANKS = [
   [0,'Auto-entrepreneur'],[500,'TPE'],[5000,'PME'],[50000,'Grosse PME'],[500000,'ETI'],[5000000,'Grand groupe']
 ];
@@ -565,7 +643,7 @@ const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
   legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
-  shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0,
+  shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
   owned:{}, bought:{}, mkt:{}, pf:{}, last:Date.now(),
   cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0)*Math.pow(TIER_MULT,this.tiers[b.sec]||0),0)*globalMult(); },
@@ -754,8 +832,8 @@ function build(){
 }
 
 function save(){
-  const {shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
+  const {tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
 }
 function load(){
   try{
@@ -804,6 +882,7 @@ function bindExtras(){
   $('cf-ok').onclick=()=>{ $('confirm').classList.add('hidden'); const f=cfCb; cfCb=null; if(f)f(); };
   $('prestige-btn').onclick=onPrestige;
   $('holding-btn').onclick=onHolding;
+  bindTips(); bindTuto();
   $('perks').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-pk]'); if(b&&el)perkAction(el.dataset.pk); };
   $('bqty').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; bqty=b.dataset.bq; $('bqty').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); render(); };
   $('golden').onclick=clickGolden;
@@ -828,6 +907,7 @@ function startIntro(chapter){
     if(g.perks.keepsec){ const o=SECTORS.filter(s=>s.starter&&s.id!==g.sectors[0]); g.sectors.push(o[Math.floor(Math.random()*o.length)].id); }
     refreshBuildings(); buildSectors(); setTab(g.sectors[0]);
     $('intro').classList.add('hidden'); Sound.rank(); applyNames(); save(); pushBoard();
+    if(!chapter&&!g.tuto)setTimeout(startTuto,500);
     log(chapter?`Nouveau chapitre pour ${g.company} ! Bonus d'héritage : +${g.legacy*10} % de revenus.`:`Bienvenue ${g.boss} ! ${g.company} ouvre ses portes. Traitez des dossiers pour lancer l'activité.`);
   };
 }
