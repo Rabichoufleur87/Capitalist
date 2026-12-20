@@ -16,8 +16,21 @@ const SECTORS=[
   {id:'mode',icon:'👗',name:'Boutique de mode',desc:'Vendez des collections, bâtissez une marque',work:'Vendre un article',
    buildings:mk('m',[['🧵','Couturière','Fabrique les pièces'],['🛍️','Vendeuse','Conseille en boutique'],['📦','Logistique','Expédie partout'],['🌐','Boutique en ligne','Ventes 24h/24'],['📸','Influenceurs','Visibilité massive'],['👑','Maison de couture','Défilés internationaux']])},
 ];
-const M=[1,20,300,5000,80000]; // multiplicateur de revenu selon l'ordre de déblocage
-const PRICES=[0,60000,600000,6000000,60000000]; // prix des filiales (de plus en plus cher)
+SECTORS.push(
+  {id:'hotel',icon:'🏨',name:'Hôtellerie de luxe',desc:'Palaces, resorts et clientèle VIP',work:'Accueillir un client',
+   buildings:mk('h',[['🛎️','Réceptionniste','Accueil 5 étoiles'],['🧹','Gouvernante','Chambres impeccables'],['🍾','Room service','Service 24h/24'],['🏝️','Resort','Séjours de rêve'],['🏰','Palace','Clientèle d\'élite'],['🌐','Chaîne mondiale','Hôtels sur tous les continents']])},
+  {id:'sante',icon:'🧪',name:'Laboratoire de santé',desc:'Recherche, médicaments et cliniques',work:'Lancer une analyse',
+   buildings:mk('s',[['🔬','Laborantin','Analyses quotidiennes'],['👩‍⚕️','Chercheuse','Découvertes médicales'],['💊','Usine de médicaments','Production massive'],['🏥','Clinique privée','Soins haut de gamme'],['🧬','Biotech','Thérapies géniques'],['🌍','Groupe pharmaceutique','Leader mondial']])},
+  {id:'energie',icon:'⚡',name:'Énergie',desc:'Solaire, éolien et réseaux électriques',work:'Signer un contrat d\'énergie',
+   buildings:mk('n',[['🔧','Technicien','Maintenance des installations'],['☀️','Ferme solaire','Énergie verte'],['🌬️','Parc éolien','Production offshore'],['🔋','Méga-batteries','Stockage géant'],['⚛️','Centrale à fusion','Énergie illimitée'],['🛰️','Réseau mondial','Électricité pour la planète']])},
+  {id:'luxe',icon:'💎',name:'Maison de luxe',desc:'Joaillerie, haute couture et prestige',work:'Vendre une pièce unique',
+   buildings:mk('l',[['💍','Joaillier','Bijoux sur mesure'],['👜','Maroquinerie','Sacs iconiques'],['⌚','Haute horlogerie','Montres d\'exception'],['🏛️','Flagship store','Boutiques mythiques'],['🛥️','Yachts de luxe','Clientèle milliardaire'],['👑','Empire du luxe','Marques légendaires']])},
+  {id:'espace',icon:'🚀',name:'Conquête spatiale',desc:'Fusées, satellites et colonies',work:'Lancer une mission',
+   buildings:mk('x',[['🧑‍🚀','Astronaute','Missions en orbite'],['🛰️','Satellites','Internet spatial'],['🚀','Fusées réutilisables','Lancements low-cost'],['🌕','Base lunaire','Exploitation minière'],['🪐','Colonie martienne','Une nouvelle planète'],['🌌','Flotte interstellaire','Au-delà du système solaire']])}
+);
+SECTORS.forEach((s,i)=>s.starter=i<5);
+const M=[1,20,300,5000,80000,1.5e6,4e7,1e9,3e10,1e12]; // multiplicateur de revenu selon l'ordre de déblocage
+const PRICES=[0,6e4,6e5,6e6,6e7,2e9,1e11,8e12,6e14,5e16]; // prix des filiales (exorbitants à la fin)
 const sector=id=>SECTORS.find(s=>s.id===id);
 let BUILDINGS=[];
 function refreshBuildings(){
@@ -32,7 +45,7 @@ const UPGRADES = [
   { id:'marque', name:'🏷️ Image de marque',     desc:'Revenu auto +50 %',      cost:25000, apply:g=>g.cpsMult*=1.5 },
 ];
 
-const FEE=0.003;
+const feeNow=()=>0.003*(1-0.1*tl('fee1'))*cfx('fee');
 const STOCKS=[
   {id:'blm',tick:'BLM',name:'Banque Limousine',  base:80, vol:0.004},
   {id:'pdl',tick:'PDL',name:'Porcelaine de Limoges',base:45, vol:0.008},
@@ -81,9 +94,37 @@ const ACH=[
   {id:'p1',   icon:'🔄',name:'Premier héritage',     desc:'Revends ton entreprise',      prog:()=>[g.prestiges,1],     reward:{rep:3}},
   {id:'p3',   icon:'♻️',name:'Serial entrepreneur',  desc:'Revends 3 fois ton entreprise',prog:()=>[g.prestiges,3],    reward:{rep:5}},
   {id:'p10',  icon:'🧬',name:'Dynastie',             desc:'Atteins 10 points d\'héritage',prog:()=>[g.legacy,10],     reward:{rep:10}},
+  {id:'t1t',  icon:'🏦',name:'Billionnaire',          desc:'Gagne 1 Bn€ au total',          prog:()=>[g.lifetime,1e12],   reward:{legacy:1}},
+  {id:'t1q',  icon:'🌋',name:'Puissance économique',  desc:'Gagne 1 Brd€ au total',         prog:()=>[g.lifetime,1e15],   reward:{legacy:3}},
+  {id:'t1x',  icon:'🌌',name:'Maître de l\'univers', desc:'Gagne 1 Tn€ au total',          prog:()=>[g.lifetime,1e18],   reward:{legacy:10}},
+  {id:'c100k',icon:'🦾',name:'Bras bionique',         desc:'Traite 100 000 dossiers',       prog:()=>[g.clicks,1e5],      reward:{rep:5}},
+  {id:'c1m',  icon:'🤖',name:'Cyborg du bureau',      desc:'Traite 1 000 000 de dossiers',  prog:()=>[g.clicks,1e6],      reward:{legacy:2}},
+  {id:'e500', icon:'🏙️',name:'Ville entreprise',      desc:'Possède 500 employés/outils',   prog:()=>[owned_n(),500],     reward:{rep:10}},
+  {id:'e2000',icon:'🌆',name:'Mégalopole',            desc:'Possède 2 000 employés/outils', prog:()=>[owned_n(),2000],    reward:{legacy:3}},
+  {id:'s10',  icon:'🪐',name:'Omniprésent',           desc:'Possède les 10 secteurs',       prog:()=>[g.sectors.length,10],reward:{legacy:5}},
+  {id:'co3',  icon:'✈️',name:'Premiers pas à l\'étranger',desc:'Implante-toi dans 3 pays', prog:()=>[g.countries.length,3],reward:{rep:3}},
+  {id:'co8',  icon:'🌐',name:'Multinationale',        desc:'Implante-toi dans les 8 pays',  prog:()=>[g.countries.length,8],reward:{legacy:5}},
+  {id:'ti10', icon:'🔝',name:'Sommet',                desc:'Atteins le palier 10 d\'une entreprise',prog:()=>[Math.max(0,...Object.values(g.tiers)),10],reward:{rep:5}},
+  {id:'ti100',icon:'🗻',name:'Tous les sommets',      desc:'Atteins 100 paliers (10 × 10)', prog:()=>[Object.values(g.tiers).reduce((a,b)=>a+b,0),100],reward:{legacy:10}},
+  {id:'q10',  icon:'📅',name:'Régulier',              desc:'Récupère 10 quêtes',            prog:()=>[g.questsDone,10],   reward:{rep:3}},
+  {id:'q100', icon:'🗓️',name:'Assidu',                desc:'Récupère 100 quêtes',           prog:()=>[g.questsDone,100],  reward:{legacy:2}},
+  {id:'q500', icon:'📆',name:'Pilier de l\'entreprise',desc:'Récupère 500 quêtes',          prog:()=>[g.questsDone,500],  reward:{legacy:10}},
+  {id:'st30', icon:'🔥',name:'Série de feu',          desc:'Enchaîne 30 jours de quêtes',   prog:()=>[g.streak,30],       reward:{legacy:5}},
+  {id:'cr25', icon:'🌪️',name:'Vétéran des crises',    desc:'Traverse 25 crises',            prog:()=>[g.crises,25],       reward:{rep:10}},
+  {id:'cr100',icon:'🏔️',name:'Inébranlable',          desc:'Traverse 100 crises',           prog:()=>[g.crises,100],      reward:{legacy:5}},
+  {id:'p10x', icon:'🔁',name:'Phénix',                desc:'Revends 10 fois ton entreprise',prog:()=>[g.prestiges,10],    reward:{legacy:3}},
+  {id:'p25',  icon:'🐉',name:'Immortel',              desc:'Revends 25 fois ton entreprise',prog:()=>[g.prestiges,25],    reward:{legacy:10}},
+  {id:'l50',  icon:'✨',name:'Grande lignée',         desc:'Atteins 50 points d\'héritage',prog:()=>[g.legacy,50],       reward:{rep:20}},
+  {id:'l250', icon:'🌠',name:'Lignée légendaire',     desc:'Atteins 250 points d\'héritage',prog:()=>[g.legacy,250],     reward:{legacy:25}},
+  {id:'tl1',  icon:'🌱',name:'Première graine',       desc:'Achète un talent',              prog:()=>[tlLevels(),1],      reward:{rep:2}},
+  {id:'tlall',icon:'🌳',name:'Arbre complet',         desc:'Monte tous les talents au max', prog:()=>[tlLevels(),tlMax()],reward:{legacy:25}},
+  {id:'r100', icon:'👑',name:'Légende vivante',       desc:'Atteins 100 de réputation',     prog:()=>[g.rep,100],         reward:{legacy:3}},
+  {id:'ev200',icon:'🚒',name:'Cellule de crise',      desc:'Résous 200 événements',         prog:()=>[g.evCount,200],     reward:{rep:10}},
+  {id:'b500', icon:'📊',name:'Loup de Wall Street',   desc:'Passe 500 ordres en bourse',    prog:()=>[g.trades,500],      reward:{rep:5}},
+  {id:'bp1b', icon:'🐋',name:'Baleine de la bourse',  desc:'Réalise 1 Md€ de plus-values',  prog:()=>[g.realized,1e9],    reward:{legacy:3}},
   {id:'perf', icon:'🎖️',name:'Perfectionniste',      desc:'Débloque tous les autres succès',prog:()=>[Object.keys(g.ach).length,ACH.length-1],reward:{rep:15}},
 ];
-const rewardTxt=r=>r.cash?'+'+fmt(r.cash):'+'+r.rep+' ⭐';
+const rewardTxt=r=>r.cash?'+'+fmt(r.cash):r.legacy?'+'+r.legacy+' ✦ héritage':'+'+r.rep+' ⭐';
 let toastTimer;
 function toast(a){
   const t=$('toast'); t.innerHTML=`<b>${a.head||'🏆'} ${a.name}</b>${a.desc}${a.reward?' · Récompense '+rewardTxt(a.reward):''}`;
@@ -93,7 +134,7 @@ function checkAch(){
   ACH.forEach(a=>{
     if(g.ach[a.id])return;
     const [c,t]=a.prog();
-    if(c>=t){ g.ach[a.id]=true; if(a.reward.cash)g.cash+=a.reward.cash; if(a.reward.rep)g.rep+=a.reward.rep; Sound.rank(); toast(a); log('🏆 Succès : '+a.name); }
+    if(c>=t){ g.ach[a.id]=true; if(a.reward.cash)g.cash+=a.reward.cash; if(a.reward.rep)g.rep+=a.reward.rep; if(a.reward.legacy)g.legacy+=a.reward.legacy; Sound.rank(); toast(a); log('🏆 Succès : '+a.name); }
   });
   $('ach-count').textContent=Object.keys(g.ach).length+' / '+ACH.length;
   $('ach').innerHTML=ACH.map(a=>{
@@ -102,7 +143,7 @@ function checkAch(){
       (done?'':`<div class="bar"><i style="width:${pct}%"></i></div>`)+`<div class="r">Récompense : ${rewardTxt(a.reward)}</div></div>`;
   }).join('');
   const next=ACH.filter(a=>!g.ach[a.id]).map(a=>{const [c,t]=a.prog();return {a,c,t,r:c/t};}).sort((x,y)=>y.r-x.r).slice(0,3);
-  $('goals').innerHTML=next.map(n=>`<div class="goal"><div class="row"><span>${n.a.icon} ${n.a.desc}</span><span>${n.c>=1000?fmt(n.c).replace(' €',''):Math.floor(n.c)} / ${n.t}</span></div><div class="bar"><i style="width:${Math.min(100,n.r*100)}%"></i></div></div>`).join('')||'<p class="hint">Tous les succès sont débloqués, bravo patron !</p>';
+  $('goals').innerHTML=next.map(n=>`<div class="goal"><div class="row"><span>${n.a.icon} ${n.a.desc}</span><span>${n.c>=1000?fmt(n.c).replace(' €',''):Math.floor(n.c)} / ${n.t>=1000?fmt(n.t).replace(' €',''):n.t}</span></div><div class="bar"><i style="width:${Math.min(100,n.r*100)}%"></i></div></div>`).join('')||'<p class="hint">Tous les succès sont débloqués, bravo patron !</p>';
 }
 
 // ---- Cycles de marché ----
@@ -111,12 +152,18 @@ const CYCLES={
   boom:  {icon:'🚀',label:'Boom économique',effect:'revenus +25 %, bourse haussière',   cps:1.25,drift:0.0012,  vol:1.2, news:'Boom économique ! Les affaires décollent.'},
   crise: {icon:'📉',label:'Crise économique',effect:'revenus −30 %, bourse en chute',   cps:0.7, drift:-0.0018, vol:1.8, news:'Crise économique : les marchés s\'effondrent.'},
 };
-const cycleMult=()=>g.regime?CYCLES[g.regime.type].cps:1;
-const legacyMult=()=>1+0.1*g.legacy;
+function cycleMult(){
+  if(!g.regime||g.regime.type==='normal')return 1;
+  if(g.regime.type==='boom')return 1.25+0.05*tl('boom1');
+  return 1-0.3*cfx('crisis')*(1-0.1*tl('crisis1'));
+}
+const legacyMult=()=>1+(0.1+0.01*tl('legacy1'))*g.legacy;
+const repMult=()=>1+g.rep*(0.01+0.002*tl('rep1'));
 function drawCycle(){
   const c=CYCLES[g.regime.type],s=Math.max(0,Math.round((g.regime.until-Date.now())/1000)),el=$('cycle');
   el.className='cycle '+g.regime.type;
-  el.innerHTML=`${c.icon} <b>${c.label}</b> · ${c.effect}${g.regime.type==='normal'?'':' · encore '+s+' s'}`;
+  const pct=Math.round(Math.abs(cycleMult()-1)*100),eff=g.regime.type==='boom'?`revenus +${pct} %, bourse haussière`:g.regime.type==='crise'?`revenus −${pct} %, bourse en chute`:c.effect;
+  el.innerHTML=`${c.icon} <b>${c.label}</b> · ${eff}${g.regime.type==='normal'?'':' · encore '+s+' s'}`;
 }
 function tickRegime(){
   const now=Date.now();
@@ -143,6 +190,9 @@ const TITLES=[
   {id:'crise',  name:'Roi de la crise',      desc:'Traverse 3 crises économiques',   ok:()=>g.crises>=3},
   {id:'emp',    name:'Empereur des affaires',desc:'Revends ton entreprise 3 fois',   ok:()=>g.prestiges>=3},
   {id:'legende',name:'Légende vivante',      desc:'Atteins 10 points d\'héritage',   ok:()=>g.legacy>=10},
+  {id:'monde',  name:'Citoyen du monde',     desc:'Implante-toi dans les 8 pays',    ok:()=>g.countries.length>=8},
+  {id:'titan',  name:'Titan',                desc:'Gagne 1 Bn€ au total',            ok:()=>g.lifetime>=1e12},
+  {id:'sage',   name:'Grand stratège',       desc:'Achète 50 niveaux de talents',    ok:()=>tlLevels()>=50},
 ];
 const titleName=()=>(TITLES.find(t=>t.id===g.title)||TITLES[0]).name;
 let titlesKey='';
@@ -167,9 +217,9 @@ function updatePrestige(){
 }
 function onPrestige(){
   const n=prestigeGain(); if(n<1)return;
-  askConfirm('Revendre l\'entreprise ?',`Tu gagnes ${n} point(s) d'héritage (+${n*10} % de revenus à vie). Entreprise, filiales, équipes et trésorerie repartent à zéro. Bourse, succès et titres sont conservés.`,'Revendre',()=>{
-    g.legacy+=n; g.prestiges++; g.total=0; g.rep=0; g.clickBonus=1; g.clickMult=1; g.cpsMult=1; g.owned={}; g.bought={}; g.sectors=[];
-    g.cash=100*g.legacy; refreshBuildings(); buildSectors(); save(); Sound.rank(); startIntro(true);
+  askConfirm('Revendre l\'entreprise ?',`Tu gagnes ${n} point(s) d'héritage (+${n*10} % de revenus à vie). Entreprise, filiales, paliers, pays, équipes et trésorerie repartent à zéro. Bourse, talents, succès et titres sont conservés.`,'Revendre',()=>{
+    g.legacy+=n; g.prestiges++; g.total=0; g.rep=0; g.clickBonus=1; g.clickMult=1; g.cpsMult=1; g.owned={}; g.bought={}; g.sectors=[]; g.tiers={}; g.countries=[];
+    g.cash=100*g.legacy+startBonus(); refreshBuildings(); buildSectors(); save(); Sound.rank(); startIntro(true);
   });
 }
 
@@ -208,6 +258,146 @@ async function initBoard(){
   }catch(e){ clearTimeout(LB.timer); st.textContent='Classement indisponible.'; }
 }
 
+// ---- Talents (dépensent les points d'héritage) ----
+const TALENTS=[
+  {br:'💼 Productivité',items:[
+    {id:'prod1',   icon:'📊',name:'Rigueur',                 desc:'+5 % de revenus automatiques par niveau',        max:10,c0:1,c1:1},
+    {id:'click1',  icon:'🖱️',name:'Main de fer',             desc:'+10 % de gains par clic par niveau',             max:10,c0:1,c1:1},
+    {id:'cost1',   icon:'🤝',name:'Négociation fournisseurs',desc:'−2 % sur le prix des équipes par niveau',        max:10,c0:1,c1:1},
+    {id:'start1',  icon:'💼',name:'Capital de départ',       desc:'Bien plus de trésorerie après chaque revente',   max:6, c0:2,c1:2},
+    {id:'synergy1',icon:'🔗',name:'Synergies',               desc:'+1 % de revenus par secteur possédé, par niveau',max:5, c0:3,c1:3}]},
+  {br:'📈 Finance',items:[
+    {id:'fee1',    icon:'🧾',name:'Courtier privé',          desc:'−10 % de frais de courtage par niveau',          max:3, c0:2,c1:2},
+    {id:'mkt1',    icon:'🔮',name:'Flair',                   desc:'Les cours évoluent légèrement en ta faveur',     max:5, c0:3,c1:2},
+    {id:'crisis1', icon:'🪂',name:'Parachute doré',          desc:'−10 % de pertes pendant les crises par niveau',  max:5, c0:2,c1:2},
+    {id:'boom1',   icon:'🏄',name:'Surfeur de boom',         desc:'+5 % de revenus pendant les booms par niveau',   max:5, c0:2,c1:2}]},
+  {br:'🌍 Expansion',items:[
+    {id:'sec1',    icon:'🏢',name:'Rachats facilités',       desc:'−5 % sur le prix des filiales par niveau',       max:10,c0:2,c1:2},
+    {id:'ctry1',   icon:'🛂',name:'Diplomatie',              desc:'−5 % sur le prix des implantations par niveau',  max:10,c0:2,c1:2},
+    {id:'tier1',   icon:'🛠️',name:'Ingénierie',              desc:'−3 % sur le prix des paliers par niveau',        max:10,c0:2,c1:1},
+    {id:'rep1',    icon:'🌟',name:'Charisme',                desc:'Chaque ⭐ rapporte +0,2 % de plus par niveau',   max:5, c0:3,c1:3}]},
+  {br:'🧬 Héritage',items:[
+    {id:'legacy1', icon:'🧬',name:'Héritage renforcé',       desc:'Chaque ✦ rapporte +1 % de plus par niveau',      max:5, c0:5,c1:5},
+    {id:'off1',    icon:'⏳',name:'Direction déléguée',      desc:'Gains hors-ligne +10 pts et +1 h par niveau',    max:5, c0:2,c1:2},
+    {id:'quest1',  icon:'📅',name:'Planning optimisé',       desc:'+20 % de récompenses de quêtes par niveau',      max:5, c0:2,c1:2}]},
+];
+const TL_ALL=TALENTS.flatMap(b=>b.items);
+const tl=id=>(g.talents&&g.talents[id])||0;
+const tlCost=t=>t.c0+t.c1*tl(t.id);
+const tlSpent=()=>TL_ALL.reduce((s,t)=>{let x=0;for(let i=0;i<tl(t.id);i++)x+=t.c0+t.c1*i;return s+x;},0);
+const tlFree=()=>g.legacy-tlSpent();
+const tlLevels=()=>TL_ALL.reduce((s,t)=>s+tl(t.id),0);
+const tlMax=()=>TL_ALL.reduce((s,t)=>s+t.max,0);
+const startBonus=()=>tl('start1')?10000*(Math.pow(3,tl('start1'))-1)/2:0;
+function renderTalents(){
+  $('tl-pts').textContent=tlFree()+' ✦ disponible(s)';
+  $('talents').innerHTML=TALENTS.map(b=>`<div><div class="sec-h">${b.br}</div>`+b.items.map(t=>{
+    const l=tl(t.id),maxed=l>=t.max;
+    return `<div class="tl-item ${maxed?'max':''}" data-tl="${t.id}"><div class="info"><div class="name">${t.icon} ${t.name} <span class="owned">${l}/${t.max}</span></div><div class="desc">${t.desc}</div></div>`+
+      (maxed?'<span class="hint">MAX</span>':`<button ${tlFree()>=tlCost(t)?'':'disabled'}>${tlCost(t)} ✦</button>`)+`</div>`;
+  }).join('')+`</div>`).join('');
+}
+function buyTalent(id){
+  const t=TL_ALL.find(x=>x.id===id); if(!t||tl(id)>=t.max||tlFree()<tlCost(t))return;
+  g.talents[id]=tl(id)+1; Sound.buy(); log(`🌳 Talent : ${t.name} niveau ${tl(id)}`); renderTalents(); render();
+}
+
+// ---- Pays (implantations) ----
+const COUNTRIES=[
+  {id:'fr',flag:'🇫🇷',name:'France',             desc:'Clics +50 %',                  fx:{click:1.5}},
+  {id:'de',flag:'🇩🇪',name:'Allemagne',          desc:'Équipes −10 % de coût',        fx:{teamCost:0.9}},
+  {id:'us',flag:'🇺🇸',name:'États-Unis',         desc:'Revenus automatiques +12 %',   fx:{cps:1.12}},
+  {id:'ch',flag:'🇨🇭',name:'Suisse',             desc:'Zéro frais de courtage',       fx:{fee:0}},
+  {id:'jp',flag:'🇯🇵',name:'Japon',              desc:'Améliorations et paliers −15 %',fx:{upCost:0.85}},
+  {id:'ae',flag:'🇦🇪',name:'Émirats arabes unis',desc:'Filiales −20 % de prix',       fx:{secPrice:0.8}},
+  {id:'br',flag:'🇧🇷',name:'Brésil',             desc:'Gains hors-ligne ×2',          fx:{offline:2}},
+  {id:'in',flag:'🇮🇳',name:'Inde',               desc:'Crises 2 fois moins dures',    fx:{crisis:0.5}},
+];
+const CPRICES=[0,2e5,5e6,2e8,1e10,5e11,3e13,2e15];
+const cfx=k=>(g.countries||[]).reduce((p,id)=>{const c=COUNTRIES.find(x=>x.id===id);return p*(c&&c.fx[k]!==undefined?c.fx[k]:1);},1);
+const countryPrice=()=>Math.ceil(CPRICES[g.countries.length]*Math.pow(0.95,tl('ctry1')));
+function renderCountries(){
+  $('countries').innerHTML=COUNTRIES.map(c=>{
+    const own=g.countries.includes(c.id);
+    return `<div class="sec-card ${own?'own':''}" data-co="${c.id}"><div class="t">${c.flag} ${c.name} ${own?'✓':''}</div><div class="d">${c.desc}</div>`+
+      (own?'<div class="hint">Implanté</div>':(g.countries.length>=COUNTRIES.length?'':'<button></button>'))+`</div>`;
+  }).join('');
+  render();
+}
+function buyCountry(id){
+  const p=countryPrice(); if(g.countries.includes(id)||g.cash<p)return;
+  g.cash-=p; g.countries.push(id); g.rep+=1; Sound.rank();
+  const c=COUNTRIES.find(x=>x.id===id); log(`🌍 Implantation : ${c.flag} ${c.name} (${c.desc}, +1 ⭐)`); renderCountries(); applyNames();
+}
+
+// ---- Paliers (10 par entreprise) ----
+const TIER_MULT=1.5;
+const TIER_NAMES=['Processus optimisés','Formation continue','Outils numériques','Marketing ciblé','Partenariats stratégiques','Certification qualité','Automatisation','Marque forte','Expansion internationale','Excellence mondiale'];
+const tierCost=(sec,k)=>Math.ceil(1000*M[Math.max(0,g.sectors.indexOf(sec))]*Math.pow(5,k)*cfx('upCost')*Math.pow(0.97,tl('tier1')));
+function buildTiers(){
+  const el=$('tiers'); if(!isSector(tab)){ el.innerHTML=''; return; }
+  const lv=g.tiers[tab]||0;
+  let html=`<div class="tier-sum">Paliers atteints : <b>${lv} / 10</b> · revenus de l'entreprise ×${Math.pow(TIER_MULT,lv).toFixed(2)}</div>`;
+  for(let k=lv;k<Math.min(10,lv+3);k++) html+=`<div class="item ${k>lv?'locked':''}" data-tier="${k}"><div class="info"><div class="name">Palier ${k+1} · ${TIER_NAMES[k]}</div><div class="desc">${k>lv?'Débloque d\'abord le palier précédent':'Revenus de l\'entreprise ×'+TIER_MULT}</div></div><button></button></div>`;
+  if(lv>=10) html+='<p class="hint">🔝 Tous les paliers sont atteints pour cette entreprise.</p>';
+  el.innerHTML=html;
+}
+function buyTier(k){
+  const lv=g.tiers[tab]||0,c=tierCost(tab,k); if(k!==lv||g.cash<c)return;
+  g.cash-=c; g.tiers[tab]=lv+1; Sound.buy(); log(`🔝 ${sector(tab).name} : palier ${lv+1} (${TIER_NAMES[lv]})`); buildTiers(); render();
+}
+
+// ---- Quêtes quotidiennes ----
+const QDEFS=[
+  {id:'clicks',txt:n=>`Traiter ${n} dossiers`,               cnt:()=>g.clicks,     tgt:t=>30*t},
+  {id:'earn',  txt:n=>`Gagner ${fmt(n)}`,                    cnt:()=>g.lifetime,   tgt:t=>Math.max(1000,g.cps()*900)},
+  {id:'teams', txt:n=>`Recruter ${n} employés ou outils`,    cnt:()=>g.teamsBought,tgt:t=>2+t},
+  {id:'trades',txt:n=>`Passer ${n} ordres en bourse`,        cnt:()=>g.trades,     tgt:t=>2+t},
+  {id:'events',txt:n=>`Résoudre ${n} événement(s)`,          cnt:()=>g.evCount,    tgt:t=>1+Math.ceil(t/3)},
+];
+const qDef=id=>QDEFS.find(d=>d.id===id);
+const today=()=>new Date().toLocaleDateString('sv-SE');
+const yesterday=()=>new Date(Date.now()-864e5).toLocaleDateString('sv-SE');
+const qTier=()=>Math.max(1,Math.floor(Math.log10(Math.max(10,g.lifetime)))-1);
+const qReward=()=>Math.round(Math.max(1000,g.cps()*1800)*(1+0.2*tl('quest1')));
+const streakNow=()=>(g.lastWin===today()||g.lastWin===yesterday())?g.streak:0;
+function genQuests(){
+  const t=qTier(),pool=[...QDEFS].sort(()=>Math.random()-0.5).slice(0,3);
+  g.q={day:today(),won:false,list:pool.map(d=>({id:d.id,target:Math.ceil(d.tgt(t)),start:d.cnt(),done:false,claimed:false}))};
+}
+function renderQuests(){
+  if(!g.q){ $('quests').innerHTML='<p class="hint">Les quêtes apparaissent dès que ton entreprise est créée.</p>'; return; }
+  $('quests').innerHTML=g.q.list.map((q,i)=>`<div class="item" data-q="${i}"><div class="info"><div class="name">${qDef(q.id).txt(q.target)}</div><div class="bar"><i></i></div><div class="desc"></div></div><button></button></div>`).join('');
+  updateQuests();
+}
+function updateQuests(){
+  $('q-streak').textContent='🔥 Série : '+streakNow()+' jour(s)';
+  if(!g.q)return;
+  document.querySelectorAll('#quests [data-q]').forEach(el=>{
+    const q=g.q.list[+el.dataset.q]; if(!q)return;
+    const v=Math.min(q.target,qDef(q.id).cnt()-q.start),b=el.querySelector('button');
+    el.querySelector('.bar i').style.width=Math.min(100,v/q.target*100)+'%';
+    el.querySelector('.desc').textContent=(q.id==='earn'?fmt(v)+' / '+fmt(q.target):Math.floor(v)+' / '+q.target);
+    b.disabled=!q.done||q.claimed; b.textContent=q.claimed?'Récupérée ✓':q.done?'Récupérer · +'+fmt(qReward()):'En cours';
+  });
+}
+function claimQuest(i){
+  const q=g.q&&g.q.list[i]; if(!q||!q.done||q.claimed)return;
+  const r=qReward(); g.cash+=r; q.claimed=true; g.questsDone++; Sound.buy(); log(`📅 Quête récupérée : +${fmt(r)}`);
+  if(!g.q.won&&g.q.list.every(x=>x.claimed)){
+    g.q.won=true; g.streak=(g.lastWin===yesterday())?g.streak+1:1; g.lastWin=today(); g.rep+=1;
+    log(`🔥 Les 3 quêtes du jour sont terminées ! +1 ⭐ · série de ${g.streak} jour(s)`);
+    if(g.streak%7===0){ g.legacy+=1; toast({head:'🔥 Série',name:g.streak+' jours d\'affilée !',desc:'+1 point d\'héritage ✦'}); }
+  }
+  updateQuests(); render();
+}
+function checkQuests(){
+  if(!g.company)return;
+  if(!g.q||g.q.day!==today()){ genQuests(); if(tab==='quetes')renderQuests(); }
+  g.q.list.forEach(q=>{ const d=qDef(q.id); if(!q.done&&d.cnt()-q.start>=q.target){ q.done=true; Sound.rank(); toast({head:'📅',name:'Quête accomplie',desc:d.txt(q.target)+' : récompense à récupérer'}); } });
+  if(tab==='quetes')updateQuests();
+}
+
 const RANKS = [
   [0,'Auto-entrepreneur'],[500,'TPE'],[5000,'PME'],[50000,'Grosse PME'],[500000,'ETI'],[5000000,'Grand groupe']
 ];
@@ -234,10 +424,11 @@ const EVENTS = [
 const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
   legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
+  talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
   owned:{}, bought:{}, mkt:{}, pf:{}, last:Date.now(),
-  cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0),0)*this.cpsMult*(1+this.rep*0.01)*legacyMult()*cycleMult(); },
-  click(){ return this.clickBonus*this.clickMult*(1+this.rep*0.01)*legacyMult(); },
+  cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0)*Math.pow(TIER_MULT,this.tiers[b.sec]||0),0)*this.cpsMult*repMult()*legacyMult()*cycleMult()*cfx('cps')*(1+0.05*tl('prod1'))*(1+0.01*tl('synergy1')*this.sectors.length); },
+  click(){ return this.clickBonus*this.clickMult*repMult()*legacyMult()*cfx('click')*(1+0.1*tl('click1')); },
 };
 
 
@@ -261,10 +452,11 @@ const Sound={ctx:null,on:true,
 const $ = id => document.getElementById(id);
 function fmt(n){
   if(n<1000) return (n<10?n.toFixed(1):Math.floor(n))+' €';
-  const u=['k','M','Md','Bn']; let i=-1; while(n>=1000&&i<u.length-1){n/=1000;i++;}
+  const u=['k','M','Md','Bn','Brd','Tn','Qd','Qt']; let i=-1; while(n>=1000&&i<u.length-1){n/=1000;i++;}
   return n.toFixed(2)+' '+u[i]+' €';
 }
-const cost = b => Math.ceil(b.base*Math.pow(1.15,g.owned[b.id]||0));
+const cost = b => Math.ceil(b.base*Math.pow(1.15,g.owned[b.id]||0)*cfx('teamCost')*Math.pow(0.98,tl('cost1')));
+const ucost = u => Math.ceil(u.cost*cfx('upCost'));
 function log(msg){ const p=document.createElement('p'); p.textContent=msg; $('log').prepend(p); while($('log').children.length>30)$('log').lastChild.remove(); }
 function floatText(txt,x,y){const e=document.createElement('div');e.className='float';e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1000);}
 function drawScene(){  $('scene').innerHTML=BUILDINGS.filter(b=>b.sec===tab).map(b=>Array.from({length:Math.min(g.owned[b.id]||0,8)},(_,i)=>`<span style="animation-delay:${i*.2}s">${b.icon}</span>`).join('')).join('');}
@@ -274,17 +466,18 @@ function gain(x){ g.cash+=x; g.total+=x; g.lifetime+=x; }
 let tab='';
 const isSector=t=>g.sectors.includes(t);
 function renderTabs(){
-  const fixed=[['filiales','🏢 Filiales'],['bourse','📈 Bourse'],['prestige','👑 Prestige'],['classement','🏅 Classement'],['succes','🏆 Succès']];
+  const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Talents'],['prestige','👑 Prestige'],['classement','🏅 Classement'],['succes','🏆 Succès']];
   $('tabs').innerHTML=g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'<span class="sep"></span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('');
 }
 function setTab(t){
   tab=t; renderTabs();
   document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('off',!(el.dataset.tab==='sector'?isSector(tab):el.dataset.tab===tab)));
   if(!isSector(tab)){ $('buildings').innerHTML=''; $('scene').innerHTML=''; }
-  if(isSector(tab)){ build(); drawScene(); $('worklbl').textContent=sector(tab).icon+' '+sector(tab).work; }
+  if(tab==='talents')renderTalents(); if(tab==='pays')renderCountries(); if(tab==='quetes')renderQuests();
+  if(isSector(tab)){ build(); buildTiers(); drawScene(); $('worklbl').textContent=sector(tab).icon+' '+sector(tab).work; }
   render();
 }
-function sectorPrice(){ return PRICES[g.sectors.length]; }
+function sectorPrice(){ return Math.ceil(PRICES[g.sectors.length]*cfx('secPrice')*Math.pow(0.95,tl('sec1'))); }
 function buildSectors(){
   $('sectors').innerHTML=SECTORS.map(s=>{
     const own=g.sectors.includes(s.id);
@@ -300,7 +493,7 @@ function buildSectors(){
 }
 function applyNames(){
   $('company').textContent=g.company||'Mon Entreprise';
-  $('boss').textContent=g.boss?'Dirigée par '+g.boss+(g.sectors[0]?' · '+sector(g.sectors[0]).name:''):'';
+  $('boss').textContent=g.boss?'Dirigée par '+g.boss+(g.sectors[0]?' · '+sector(g.sectors[0]).name:'')+(g.countries.length?' · '+g.countries.map(id=>COUNTRIES.find(c=>c.id===id).flag).join(' '):''):'';
   $('title').textContent=g.company?'✦ '+titleName()+' ✦':'';
   document.title=(g.company||'Mon Entreprise')+' – Jeu de gestion';
 }
@@ -312,7 +505,7 @@ function tickMarket(){
   STOCKS.forEach(s=>{
     const m=g.mkt[s.id];
     const z=(Math.random()+Math.random()+Math.random()-1.5)*2;
-    const cy=CYCLES[g.regime.type],r=z*s.vol*cy.vol+cy.drift+(s.base-m.price)/s.base*0.003;
+    const cy=CYCLES[g.regime.type],r=z*s.vol*cy.vol+cy.drift+0.0001*tl('mkt1')+(s.base-m.price)/s.base*0.003;
     m.price=Math.max(1,m.price*Math.exp(r));
     m.hist.push(m.price); if(m.hist.length>60)m.hist.shift();
   });
@@ -327,16 +520,16 @@ function marketNews(){
 function qtyFor(s,side){
   const m=g.mkt[s.id],own=g.pf[s.id].qty;
   if(side==='sell') return qtyMode==='max'?own:Math.min(+qtyMode,own);
-  const max=Math.floor(g.cash/(m.price*(1+FEE)));
+  const max=Math.floor(g.cash/(m.price*(1+feeNow())));
   return qtyMode==='max'?max:(+qtyMode<=max?+qtyMode:0);
 }
 function trade(id,side){
   const s=STOCKS.find(x=>x.id===id), m=g.mkt[id], p=g.pf[id], q=qtyFor(s,side);
   if(q<=0)return;
   if(side==='buy'){
-    const c=m.price*q*(1+FEE); g.cash-=c; p.avg=(p.avg*p.qty+m.price*q)/(p.qty+q); p.qty+=q; g.trades++; Sound.buy();
+    const c=m.price*q*(1+feeNow()); g.cash-=c; p.avg=(p.avg*p.qty+m.price*q)/(p.qty+q); p.qty+=q; g.trades++; Sound.buy();
   } else {
-    const p0=p.avg,v=m.price*q*(1-FEE); g.cash+=v; p.qty-=q; if(!p.qty)p.avg=0; Sound.click();
+    const p0=p.avg,v=m.price*q*(1-feeNow()); g.cash+=v; p.qty-=q; if(!p.qty)p.avg=0; Sound.click();
     const pl=(m.price-p0)*q; g.realized+=pl; log(`Vente ${q} × ${s.tick} : ${pl>=0?'plus-value':'moins-value'} de ${fmtSigned(pl)}`);
   }
   updateStocks(false); render();
@@ -374,6 +567,8 @@ function updateStocks(draw){
   $('pf').textContent=fmt(pv);
 }
 function render(){
+  document.querySelectorAll('[data-co] button').forEach(b=>{ b.textContent='S\'implanter · '+fmt(countryPrice()); b.disabled=g.cash<countryPrice(); });
+  document.querySelectorAll('[data-tier]').forEach(el=>{ const k=+el.dataset.tier,lv=g.tiers[tab]||0,c=tierCost(tab,k),b=el.querySelector('button'); b.textContent=fmt(c); b.disabled=k!==lv||g.cash<c; });
   if(tab==='prestige')updatePrestige();
   document.querySelectorAll('[data-sec] button').forEach(b=>{ b.textContent='Débloquer · '+fmt(sectorPrice()); b.disabled=g.cash<sectorPrice(); });
   $('cash').textContent=fmt(g.cash);
@@ -392,37 +587,38 @@ function render(){
   document.querySelectorAll('[data-u]').forEach(el=>{
     const u=UPGRADES.find(x=>x.id===el.dataset.u);
     el.style.display=g.bought[u.id]?'none':'flex';
-    el.querySelector('button').disabled=g.cash<u.cost;
+    el.querySelector('button').disabled=g.cash<ucost(u); el.querySelector('button').textContent=fmt(ucost(u));
   });
 }
 
 function build(){
   $('buildings').innerHTML=[tab].map(sid=>BUILDINGS.filter(b=>b.sec===sid).map(b=>`<div class="item" data-b="${b.id}"><div class="info"><div class="name">${b.name} <span class="owned"></span></div><div class="desc">${b.desc} (+${fmt(b.cps)}/s)</div></div><button></button></div>`).join('')).join('');
-  $('upgrades').innerHTML=UPGRADES.map(u=>`<div class="item" data-u="${u.id}"><div class="info"><div class="name">${u.name}</div><div class="desc">${u.desc}</div></div><button>${fmt(u.cost)}</button></div>`).join('');
+  $('upgrades').innerHTML=UPGRADES.map(u=>`<div class="item" data-u="${u.id}"><div class="info"><div class="name">${u.name}</div><div class="desc">${u.desc}</div></div><button>${fmt(ucost(u))}</button></div>`).join('');
   $('buildings').onclick=e=>{
     const el=e.target.closest('[data-b]'); if(!el||!e.target.closest('button'))return;
     const b=BUILDINGS.find(x=>x.id===el.dataset.b), c=cost(b);
-    if(g.cash>=c){g.cash-=c;g.owned[b.id]=(g.owned[b.id]||0)+1;Sound.buy();el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),300);drawScene();render();}
+    if(g.cash>=c){g.cash-=c;g.owned[b.id]=(g.owned[b.id]||0)+1;g.teamsBought++;Sound.buy();el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),300);drawScene();render();}
   };
   $('upgrades').onclick=e=>{
     const el=e.target.closest('[data-u]'); if(!el||!e.target.closest('button'))return;
     const u=UPGRADES.find(x=>x.id===el.dataset.u);
-    if(g.cash>=u.cost&&!g.bought[u.id]){g.cash-=u.cost;g.bought[u.id]=true;u.apply(g);Sound.buy();log('Amélioration : '+u.name);render();}
+    if(g.cash>=ucost(u)&&!g.bought[u.id]){g.cash-=ucost(u);g.bought[u.id]=true;u.apply(g);Sound.buy();log('Amélioration : '+u.name);render();}
   };
 }
 
 function save(){
-  const {legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
+  const {talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
 }
 function load(){
   try{
     const s=JSON.parse(localStorage.getItem(SAVE_KEY)); if(!s)return;
     Object.assign(g,s);
     if(g.company&&!(g.sectors&&g.sectors.length))g.sectors=['conseil'];
+    if(g.company&&!(g.countries&&g.countries.length))g.countries=['fr'];
     refreshBuildings();
-    const away=Math.min((Date.now()-s.last)/1000,7200);
-    if(away>10&&g.cps()>0){const x=g.cps()*away*0.5; gain(x); log(`Pendant ton absence (${Math.round(away/60)} min), l'entreprise a rapporté ${fmt(x)}.`);}
+    const away=Math.min((Date.now()-s.last)/1000,7200+3600*tl('off1')),fac=Math.min(1.5,(0.5+0.1*tl('off1'))*cfx('offline'));
+    if(away>10&&g.cps()>0){const x=g.cps()*away*fac; gain(x); log(`Pendant ton absence (${Math.round(away/60)} min), l'entreprise a rapporté ${fmt(x)}.`);}
   }catch(e){}
 }
 
@@ -451,10 +647,16 @@ function bindExtras(){
   $('cf-no').onclick=()=>$('confirm').classList.add('hidden');
   $('cf-ok').onclick=()=>{ $('confirm').classList.add('hidden'); const f=cfCb; cfCb=null; if(f)f(); };
   $('prestige-btn').onclick=onPrestige;
+  $('talents').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-tl]'); if(b&&el)buyTalent(el.dataset.tl); };
+  $('tl-reset').onclick=()=>askConfirm('Réinitialiser l\'arbre ?','Tous les points d\'héritage dépensés te sont remboursés.','Réinitialiser',()=>{ g.talents={}; renderTalents(); render(); });
+  $('countries').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-co]'); if(b&&el)buyCountry(el.dataset.co); };
+  $('tiers').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-tier]'); if(b&&el)buyTier(+el.dataset.tier); };
+  $('quests').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-q]'); if(b&&el)claimQuest(+el.dataset.q); };
 }
 bindExtras(); tickRegime();
 function startIntro(chapter){
-  $('sector-pick').innerHTML=SECTORS.map((s,i)=>`<label><input type="radio" name="sector" value="${s.id}" ${i?'':'checked'}><span class="opt"><b>${s.icon}</b>${s.name}<small>${s.desc}</small></span></label>`).join('');
+  $('country-pick').innerHTML=COUNTRIES.map((c,i)=>`<label><input type="radio" name="country" value="${c.id}" ${i?'':'checked'}><span class="opt"><b>${c.flag}</b>${c.name}<small>${c.desc}</small></span></label>`).join('');
+  $('sector-pick').innerHTML=SECTORS.filter(s=>s.starter).map((s,i)=>`<label><input type="radio" name="sector" value="${s.id}" ${i?'':'checked'}><span class="opt"><b>${s.icon}</b>${s.name}<small>${s.desc}</small></span></label>`).join('');
   $('intro-h').textContent=chapter?'Nouveau chapitre':'Fondez votre empire';
   if(chapter){ $('in-company').value=g.company; $('in-boss').value=g.boss; }
   setTab('filiales');
@@ -462,7 +664,7 @@ function startIntro(chapter){
   $('intro-form').onsubmit=e=>{
     e.preventDefault();
     g.company=$('in-company').value.trim(); g.boss=$('in-boss').value.trim();
-    g.sectors=[document.querySelector('input[name=sector]:checked').value]; refreshBuildings(); buildSectors(); setTab(g.sectors[0]);
+    g.sectors=[document.querySelector('input[name=sector]:checked').value]; g.countries=[document.querySelector('input[name=country]:checked').value]; g.tiers={}; refreshBuildings(); buildSectors(); setTab(g.sectors[0]);
     $('intro').classList.add('hidden'); Sound.rank(); applyNames(); save(); pushBoard();
     log(chapter?`Nouveau chapitre pour ${g.company} ! Bonus d'héritage : +${g.legacy*10} % de revenus.`:`Bienvenue ${g.boss} ! ${g.company} ouvre ses portes. Traitez des dossiers pour lancer l'activité.`);
   };
@@ -473,6 +675,6 @@ setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); rende
 setInterval(save,15000);
 scheduleEvent();
 setInterval(tickMarket,1000);
-const slow=()=>{ checkAch(); checkTitles(); const nw=g.cash+pfValue(); if(nw>g.best)g.best=nw; };
+const slow=()=>{ checkAch(); checkTitles(); checkQuests(); const nw=g.cash+pfValue(); if(nw>g.best)g.best=nw; };
 slow(); setInterval(slow,700); initBoard();
 (function news(){ setTimeout(()=>{ marketNews(); news(); },(20+Math.random()*25)*1000); })();

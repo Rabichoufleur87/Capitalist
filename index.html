@@ -38,7 +38,10 @@
   </section>
 
   <section class="panel" data-tab="sector">
-    <h2>Améliorations</h2>
+    <h2>Paliers &amp; améliorations</h2>
+    <div class="label tier-t">Paliers de l'entreprise</div>
+    <div id="tiers"></div>
+    <div class="label tier-t">Améliorations générales</div>
     <div id="upgrades"></div>
   </section>
 
@@ -57,7 +60,7 @@
       </div>
     </div>
     <div id="stocks"></div>
-    <p class="hint">Cours fictifs simulés en temps réel. Frais de courtage : 0,3 % par ordre. En vrai, la bourse comporte un risque de perte en capital.</p>
+    <p class="hint">Cours fictifs simulés en temps réel. Frais de courtage : 0,3 % par ordre (réductibles avec les talents et la Suisse). En vrai, la bourse comporte un risque de perte en capital.</p>
   </section>
   <section class="panel wide" data-tab="succes">
     <h2>Titres</h2>
@@ -65,6 +68,27 @@
     <h2 style="margin-top:22px">Succès <span id="ach-count" class="live" style="color:var(--gold)"></span></h2>
     <div id="ach" class="ach-grid"></div>
   </section>
+  <section class="panel wide" data-tab="pays">
+    <h2>Implantations <span class="live" style="color:var(--gold)">International</span></h2>
+    <div id="countries" class="ach-grid"></div>
+    <p class="hint">Chaque pays ajoute un bonus permanent qui se cumule avec les autres. Chaque nouvelle implantation coûte beaucoup plus cher que la précédente.</p>
+  </section>
+
+  <section class="panel wide" data-tab="talents">
+    <div class="bourse-head">
+      <h2>Arbre de talents <span id="tl-pts" class="live" style="color:var(--gold)"></span></h2>
+      <button id="tl-reset" class="ghost">Réinitialiser l'arbre</button>
+    </div>
+    <p class="hint">Dépense tes points d'héritage ✦ (gagnés en revendant ton entreprise) dans des bonus permanents. Le coût augmente à chaque niveau. Réinitialiser rembourse tous les points.</p>
+    <div id="talents" class="tl-grid"></div>
+  </section>
+
+  <section class="panel wide" data-tab="quetes">
+    <h2>Quêtes du jour <span id="q-streak" class="live" style="color:var(--gold)"></span></h2>
+    <div id="quests"></div>
+    <p class="hint">3 nouvelles quêtes chaque jour. Termine les 3 pour un bonus (+1 ⭐) et prolonge ta série : tous les 7 jours d'affilée, tu gagnes 1 point d'héritage ✦.</p>
+  </section>
+
   <section class="panel wide" data-tab="prestige">
     <h2>Prestige <span class="live" style="color:var(--gold)">Héritage</span></h2>
     <div class="pr-grid">
@@ -98,6 +122,8 @@
     <p>Choisissez votre secteur, le nom de l'entreprise et celui de son dirigeant.</p>
     <div class="label" style="margin-top:14px">Type d'entreprise</div>
     <div id="sector-pick" class="sector-pick"></div>
+    <div class="label" style="margin-top:14px">Pays d'implantation (bonus permanent)</div>
+    <div id="country-pick" class="sector-pick"></div>
     <label>Nom de l'entreprise<input id="in-company" maxlength="28" placeholder="Ex : Valadon Conseil" required></label>
     <label>Nom du patron<input id="in-boss" maxlength="24" placeholder="Ex : Matéo" required></label>
     <button type="submit" class="gold">Lancer l'activité</button>

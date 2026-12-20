@@ -144,3 +144,20 @@ footer .danger{color:#e8a0a0}
 .lb-row .hr{text-align:right;color:var(--mute);font-size:.78rem}
 @media(max-width:700px){.lb-row{grid-template-columns:44px 1fr 90px}.lb-row .tt,.lb-row .hr{display:none}}
 #confirm .card{max-width:420px}
+
+.tier-t{display:block;margin:4px 0 8px}
+.tier-sum{font-size:.8rem;color:var(--mute);margin-bottom:8px}
+.tier-sum b{color:var(--gold2)}
+.item.locked{opacity:.45}
+#intro .card{max-height:92vh;overflow:auto}
+.tl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.tl-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;margin-bottom:8px;border-radius:10px;background:#0006;border:1px solid #ffffff12}
+.tl-item.max{border-color:var(--gold);background:linear-gradient(160deg,#d4af3722,#0006)}
+.tl-item .name{font-weight:600;font-size:.88rem}.tl-item .desc{font-size:.74rem;color:var(--mute)}
+.tl-item button{padding:7px 12px;border:1px solid var(--gold);border-radius:9px;background:transparent;color:var(--gold2);font:600 .8rem Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.tl-item button:hover:not(:disabled){background:var(--gold);color:#1a1405}
+.tl-item button:disabled{border-color:#ffffff1a;color:#ffffff40;cursor:not-allowed}
+.ghost{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font:500 .8rem Inter,sans-serif;cursor:pointer}
+.ghost:hover{border-color:#f87171;color:#fecaca}
+#quests .item .info{min-width:0}
+#quests .bar{margin:6px 0 4px}
