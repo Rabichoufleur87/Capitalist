@@ -228,7 +228,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.4'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.5'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -963,12 +963,14 @@ function updateStocks(draw){
   });
   $('pf').textContent=fmt(pv+levValue());
 }
+const setTx=(el,v)=>{ if(el.textContent!==v)el.textContent=v; };
+const setHt=(el,v)=>{ if(el.dataset.h!==v){ el.dataset.h=v; el.innerHTML=v; } };
 function render(){
   drawBoost();  if(tab==='holding')updateHolding();
-  document.querySelectorAll('[data-co] button').forEach(b=>{ b.textContent='S\'implanter · '+fmt(countryPrice()); b.disabled=g.cash<countryPrice(); });
-  document.querySelectorAll('[data-tier]').forEach(el=>{ const k=+el.dataset.tier,lv=g.tiers[tab]||0,c=tierCost(tab,k),b=el.querySelector('button'); b.textContent=fmt(c); b.disabled=k!==lv||g.cash<c; });
+  document.querySelectorAll('[data-co] button').forEach(b=>{ setTx(b,'S\'implanter · '+fmt(countryPrice())); b.disabled=g.cash<countryPrice(); });
+  document.querySelectorAll('[data-tier]').forEach(el=>{ const k=+el.dataset.tier,lv=g.tiers[tab]||0,c=tierCost(tab,k),b=el.querySelector('button'); setTx(b,fmt(c)); b.disabled=k!==lv||g.cash<c; });
   if(tab==='prestige')updatePrestige();
-  document.querySelectorAll('[data-sec] button').forEach(b=>{ const p=sectorPrice(b.closest('[data-sec]').dataset.sec); b.textContent='Débloquer · '+fmt(p); b.disabled=g.cash<p; });
+  document.querySelectorAll('[data-sec] button').forEach(b=>{ const p=sectorPrice(b.closest('[data-sec]').dataset.sec); setTx(b,'Débloquer · '+fmt(p)); b.disabled=g.cash<p; });
   $('cash').textContent=fmt(g.cash);
   $('cps').textContent=fmt(g.cps());
   if(typeof updateStocks==='function'&&document.querySelector('[data-s]'))updateStocks(false);
@@ -979,15 +981,15 @@ function render(){
   document.querySelectorAll('[data-b]').forEach(el=>{
     const b=BUILDINGS.find(x=>x.id===el.dataset.b); if(!b)return;
     const {n,c}=bulk(b),btn=el.querySelector('button'),own=g.owned[b.id]||0,u=unitProd(b);
-    btn.disabled=g.cash<c; btn.innerHTML=`<small>Recruter ×${n}</small>${fmt(c)}`;
-    el.querySelector('.owned').textContent='×'+own;
-    el.querySelector('.prod').textContent=`+${fmt(u)}/s chacun`+(own?` · ${fmt(u*own)}/s au total`:'');
+    btn.disabled=g.cash<c; setHt(btn,`<small>Recruter ×${n}</small>${fmt(c)}`);
+    setTx(el.querySelector('.owned'),'×'+own);
+    setTx(el.querySelector('.prod'),`+${fmt(u)}/s chacun`+(own?` · ${fmt(u*own)}/s au total`:''));
     el.querySelector('.bar i').style.width=Math.min(100,g.cash/c*100)+'%';
   });
   document.querySelectorAll('[data-u]').forEach(el=>{
     const u=UPGRADES.find(x=>x.id===el.dataset.u);
     el.style.display=g.bought[u.id]?'none':'flex';
-    el.querySelector('button').disabled=g.cash<ucost(u); el.querySelector('button').textContent=fmt(ucost(u));
+    el.querySelector('button').disabled=g.cash<ucost(u); setTx(el.querySelector('button'),fmt(ucost(u)));
   });
 }
 
@@ -1110,6 +1112,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.5',items:['Correction : des clics (recruter, améliorations, pays…) pouvaient être « avalés » car les boutons étaient redessinés 10 fois par seconde. Ils ne sont plus modifiés que quand leur contenu change vraiment.','Meilleure réactivité des boutons sur téléphone (plus de zoom au double-tap).']},
   {v:'0.3.4',items:['Les défis éclair « X clics en Y secondes » sont remplacés par de vraies décisions de direction 📋 : une icône apparaît de temps en temps, avec un choix à faire pour l\'un de tes secteurs (marketing, grève, investissement risqué, prix, qualité, partenariat…).','Chaque option a un coût et des conséquences réelles : un bonus ou un malus de production sur CE secteur pendant plusieurs minutes, parfois avec du hasard ou un contrecoup. Les effets en cours s\'affichent en haut de l\'écran.','La compétence « Réflexes » devient « Sens des affaires » : +15 % de durée sur les effets positifs par niveau.']},
   {v:'0.3.3',items:['Équilibrage : les filiales de fin de partie (Laboratoire de santé, Énergie, Maison de luxe et surtout Conquête spatiale) coûtent beaucoup plus cher, pour compenser la force de l\'arbre de compétences.']},
   {v:'0.3.2',items:['Dans l\'arbre de compétences, le prix augmente aussi à chaque achat dans la même section : plus tu investis dans une branche, plus ses compétences coûtent cher.']},
