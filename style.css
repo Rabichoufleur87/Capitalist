@@ -343,3 +343,4 @@ body.exiled .stats>div:nth-child(-n+3),body.exiled #cycle{display:none}
 [data-tab="planet"] .label{display:block;margin:14px 0 8px}
 .pl-actions button.on{background:var(--gold);color:#1a1405}
 .pl-actions button.on{background:var(--gold);color:#1a1405}
+.ach-sec{grid-column:1/-1;font:600 1.05rem Cormorant Garamond,Georgia,serif;color:var(--gold2);margin:10px 0 2px}

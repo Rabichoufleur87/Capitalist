@@ -78,7 +78,7 @@ function plSell(id,kind,frac,fac,dry){
   const V=amt*(kind==='raw'?1:5)*st.unit,rev=s.mk*st.depth*(1-Math.exp(-V/st.depth))*(fac||1); if(dry)return rev;
   if(s.mk>=1.5&&rev>0)g.plPeak=1;
   s.mk=Math.max(0.3,s.mk*Math.exp(-V/st.depth)); if(kind==='raw')s.raw-=amt; else s.rf-=amt;
-  earnP(id,rev); g.sells=(g.sells||0)+1; return rev;
+  earnP(id,rev); g.sells=(g.sells||0)+1; g.pact=(g.pact||0)+1; return rev;
 }
 function plTick(id,dt,off){
   const s=pst(id),st=pstat(id);
@@ -88,7 +88,7 @@ function plTick(id,dt,off){
   s.t+=dt;
   s.mk+=(1-s.mk)*0.03*dt+(Math.random()-0.5)*0.07*Math.sqrt(dt); s.mk=Math.min(2.2,Math.max(0.3,s.mk));
   if(Math.floor(s.t/3)!==Math.floor((s.t-dt)/3)){ s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>30)s.hist.shift(); }
-  if(s.ev&&s.t>=s.ev.until){ if(s.ev.bad)g.plEv=(g.plEv||0)+1; s.ev=null; }
+  if(s.ev&&s.t>=s.ev.until){ g.evCount++; if(s.ev.bad){ g.plEv=(g.plEv||0)+1; g.crises++; } s.ev=null; }
   if(!s.ev&&s.t>=s.evAt){
     const sp=s.m.sp,good=Math.random()<Math.min(0.7,0.35*(id==='europe'?1+0.1*sp:1)*(1+0.06*pt('pluck')));
     if(good){ const e=PEVG[Math.floor(Math.random()*PEVG.length)]; s.ev={bad:false,n:e.n,d:e.d,fx:e.fx,until:s.t+50}; }
@@ -101,7 +101,7 @@ function plTick(id,dt,off){
   if(id==='lune'&&s.m.sp>0){ s.au+=dt; if(s.au>=40/(1+s.m.sp)){ s.au=0; plSell(id,'raw',0.4,0.9); plSell(id,'rf',0.4,0.9); } }
 }
 function plDeliver(id,cid){ const s=pst(id),c=(s.con||[]).find(x=>x.id===cid); if(!c||s.t>=c.until)return false; if((c.k==='raw'?s.raw:s.rf)<c.q)return false;
-  if(c.k==='raw')s.raw-=c.q; else s.rf-=c.q; s.con=s.con.filter(x=>x!==c); earnP(id,c.v); g.plCon=(g.plCon||0)+1; return true; }
+  if(c.k==='raw')s.raw-=c.q; else s.rf-=c.q; s.con=s.con.filter(x=>x!==c); earnP(id,c.v); g.plCon=(g.plCon||0)+1; g.goldens++; g.pact=(g.pact||0)+1; return true; }
 const plMods=id=>{ const m=pst(id).m; return m.ext+m.gen+m.ref+m.sto+m.sp; };
 const planetGoal=id=>{ const i=PLANETS.findIndex(p=>p.id===id),prev=i>0?PLANETS[i-1]:null; // [gagné, objectif, format, nom de la source]
   return prev?[(g.curTot||{})[prev.id]||0,PNEED[id],n=>fmtS(prev.id,n),prev.name]:[g.lifetime,PNEED[id],n=>fmt(n),'la Terre']; };
@@ -142,12 +142,18 @@ const NEWS=[
 ];
 let qtyMode='1';
 
-const owned_n=()=>Object.values(g.owned).reduce((a,b)=>a+b,0);
+const owned_n=()=>Object.values(g.owned).reduce((a,b)=>a+b,0)+(exiled()?PLANETS.reduce((a,p)=>a+(g.pl&&g.pl[p.id]?plMods(p.id):0),0):0);
+// Équivalents coloniaux : les succès de la Terre continuent de progresser une fois parti
+const clkEq=()=>g.clicks+50*(g.pact||0),trd=()=>g.trades+(g.sells||0),rlz=()=>g.realized+(exiled()?plScore()*100:0),pfv=()=>pfValue()+(exiled()?plScore()*0.2:0);
+const colN=()=>PLANETS.filter(p=>g.sectors.includes(p.id)).length;
+const ctn=()=>g.countries.length+colN()+PLANETS.filter(p=>g.pl&&g.pl[p.id]&&g.pl[p.id].m.sp>0).length;
+const tmax=()=>Math.max(0,...Object.values(g.tiers),...PLANETS.map(p=>g.pl&&g.pl[p.id]?g.pl[p.id].m.sp:0));
+const tsum=()=>Object.values(g.tiers).reduce((a,b)=>a+b,0)+Math.floor(PLANETS.reduce((a,p)=>a+(g.pl&&g.pl[p.id]?plMods(p.id):0),0)/5);
 const pfValue=()=>STOCKS.reduce((s,x)=>s+g.pf[x.id].qty*g.mkt[x.id].price,0);
 const ACH=[
-  {id:'c1',   icon:'📂',name:'Premier pas',          desc:'Travaille 1 fois',            prog:()=>[g.clicks,1],        reward:{cash:10}},
-  {id:'c100', icon:'🗂️',name:'Bête de travail',      desc:'Travaille 100 fois',          prog:()=>[g.clicks,100],      reward:{cash:100}},
-  {id:'c1000',icon:'🏋️',name:'Machine infatigable', desc:'Travaille 1 000 fois',        prog:()=>[g.clicks,1000],     reward:{rep:1}},
+  {id:'c1',   icon:'📂',name:'Premier pas',          desc:'Travaille 1 fois',            prog:()=>[clkEq(),1],        reward:{cash:10}},
+  {id:'c100', icon:'🗂️',name:'Bête de travail',      desc:'Travaille 100 fois',          prog:()=>[clkEq(),100],      reward:{cash:100}},
+  {id:'c1000',icon:'🏋️',name:'Machine infatigable', desc:'Travaille 1 000 fois',        prog:()=>[clkEq(),1000],     reward:{rep:1}},
   {id:'e1',   icon:'🎓',name:'Premier recrutement',  desc:'Embauche ton 1er employé ou outil',prog:()=>[owned_n(),1],  reward:{cash:50}},
   {id:'e10',  icon:'👥',name:'Petite équipe',        desc:'Possède 10 employés/outils',  prog:()=>[owned_n(),10],      reward:{rep:1}},
   {id:'e50',  icon:'🏛️',name:'Grande maison',        desc:'Possède 50 employés/outils',  prog:()=>[owned_n(),50],      reward:{rep:3}},
@@ -161,31 +167,31 @@ const ACH=[
   {id:'s2',  icon:'🏢',name:'Diversification',      desc:'Rachète une 2e activité',     prog:()=>[nBase(),2],reward:{rep:2}},
   {id:'s5',  icon:'🌍',name:'Conglomérat',          desc:'Possède les 5 secteurs',      prog:()=>[nBase(),5],reward:{rep:5}},
   {id:'ev5',  icon:'📞',name:'Gestionnaire de crise',desc:'Résous 5 événements',         prog:()=>[g.evCount,5],       reward:{rep:1}},
-  {id:'b1',   icon:'📈',name:'Premier ordre',        desc:'Achète une action en bourse', prog:()=>[g.trades,1],        reward:{cash:50}},
-  {id:'b10k', icon:'🏦',name:'Portefeuille garni',   desc:'Détiens 10 000 € d\'actions', prog:()=>[pfValue(),10000],  reward:{rep:2}},
-  {id:'bp',   icon:'🦈',name:'Requin de la bourse',  desc:'Réalise 1 000 € de plus-values',prog:()=>[g.realized,1000], reward:{rep:3}},
-  {id:'c10k', icon:'⚙️',name:'Infatigable',          desc:'Travaille 10 000 fois',       prog:()=>[g.clicks,10000],    reward:{rep:3}},
+  {id:'b1',   icon:'📈',name:'Premier ordre',        desc:'Achète une action en bourse', prog:()=>[trd(),1],        reward:{cash:50}},
+  {id:'b10k', icon:'🏦',name:'Portefeuille garni',   desc:'Détiens 10 000 € d\'actions', prog:()=>[pfv(),10000],  reward:{rep:2}},
+  {id:'bp',   icon:'🦈',name:'Requin de la bourse',  desc:'Réalise 1 000 € de plus-values',prog:()=>[rlz(),1000], reward:{rep:3}},
+  {id:'c10k', icon:'⚙️',name:'Infatigable',          desc:'Travaille 10 000 fois',       prog:()=>[clkEq(),10000],    reward:{rep:3}},
   {id:'e100', icon:'🏰',name:'Empire du personnel',  desc:'Possède 100 employés/outils', prog:()=>[owned_n(),100],     reward:{rep:5}},
   {id:'t10m', icon:'💎',name:'Dix millions',         desc:'Gagne 10 M€ au total',        prog:()=>[g.lifetime,1e7],    reward:{rep:5}},
   {id:'t1b',  icon:'👑',name:'Milliardaire',         desc:'Gagne 1 Md€ au total',        prog:()=>[g.lifetime,1e9],    reward:{rep:10}},
   {id:'r25',  icon:'🌠',name:'Icône du business',    desc:'Atteins 25 de réputation',    prog:()=>[g.rep,25],          reward:{cash:100000}},
   {id:'s3',   icon:'🏬',name:'Groupe en croissance', desc:'Possède 3 secteurs',          prog:()=>[nBase(),3],reward:{rep:3}},
   {id:'ev25', icon:'🧯',name:'Pompier de service',   desc:'Résous 25 événements',        prog:()=>[g.evCount,25],      reward:{rep:3}},
-  {id:'b50',  icon:'💹',name:'Trader',               desc:'Passe 50 ordres en bourse',   prog:()=>[g.trades,50],       reward:{rep:2}},
+  {id:'b50',  icon:'💹',name:'Trader',               desc:'Passe 50 ordres en bourse',   prog:()=>[trd(),50],       reward:{rep:2}},
   {id:'cr1',  icon:'⛈️',name:'Premier orage',        desc:'Traverse une crise économique',prog:()=>[g.crises,1],       reward:{cash:5000}},
   {id:'cr5',  icon:'🛡️',name:'Increvable',           desc:'Traverse 5 crises économiques',prog:()=>[g.crises,5],       reward:{rep:5}},
   {id:'t1t',  icon:'🏦',name:'Billionnaire',          desc:'Gagne 1 Bn€ au total',          prog:()=>[g.lifetime,1e12],   reward:{rep:3}},
   {id:'t1q',  icon:'🌋',name:'Puissance économique',  desc:'Gagne 1 Brd€ au total',         prog:()=>[g.lifetime,1e15],   reward:{rep:9}},
   {id:'t1x',  icon:'🌌',name:'Maître de l\'univers', desc:'Gagne 1 Tn€ au total',          prog:()=>[g.lifetime,1e18],   reward:{rep:30}},
-  {id:'c100k',icon:'🦾',name:'Bras bionique',         desc:'Travaille 25 000 fois',         prog:()=>[g.clicks,25000],    reward:{rep:5}},
-  {id:'c1m',  icon:'🤖',name:'Cyborg du travail',    desc:'Travaille 100 000 fois',        prog:()=>[g.clicks,1e5],      reward:{rep:6}},
+  {id:'c100k',icon:'🦾',name:'Bras bionique',         desc:'Travaille 25 000 fois',         prog:()=>[clkEq(),25000],    reward:{rep:5}},
+  {id:'c1m',  icon:'🤖',name:'Cyborg du travail',    desc:'Travaille 100 000 fois',        prog:()=>[clkEq(),1e5],      reward:{rep:6}},
   {id:'e500', icon:'🏙️',name:'Ville entreprise',      desc:'Possède 500 employés/outils',   prog:()=>[owned_n(),500],     reward:{rep:10}},
   {id:'e2000',icon:'🌆',name:'Mégalopole',            desc:'Possède 2 000 employés/outils', prog:()=>[owned_n(),2000],    reward:{rep:9}},
   {id:'s10',  icon:'🪐',name:'Omniprésent',           desc:'Possède les 10 secteurs',       prog:()=>[nBase(),10],reward:{rep:15}},
-  {id:'co3',  icon:'✈️',name:'Premiers pas à l\'étranger',desc:'Implante-toi dans 3 pays', prog:()=>[g.countries.length,3],reward:{rep:3}},
-  {id:'co8',  icon:'🌐',name:'Multinationale',        desc:'Implante-toi dans les 8 pays',  prog:()=>[g.countries.length,8],reward:{rep:15}},
-  {id:'ti10', icon:'🔝',name:'Sommet',                desc:'Atteins le palier 10 d\'une entreprise',prog:()=>[Math.max(0,...Object.values(g.tiers)),10],reward:{rep:5}},
-  {id:'ti100',icon:'🗻',name:'Tous les sommets',      desc:'Atteins 100 paliers (10 × 10)', prog:()=>[Object.values(g.tiers).reduce((a,b)=>a+b,0),100],reward:{rep:30}},
+  {id:'co3',  icon:'✈️',name:'Premiers pas à l\'étranger',desc:'Implante-toi dans 3 pays', prog:()=>[ctn(),3],reward:{rep:3}},
+  {id:'co8',  icon:'🌐',name:'Multinationale',        desc:'Implante-toi dans les 8 pays',  prog:()=>[ctn(),8],reward:{rep:15}},
+  {id:'ti10', icon:'🔝',name:'Sommet',                desc:'Atteins le palier 10 d\'une entreprise',prog:()=>[tmax(),10],reward:{rep:5}},
+  {id:'ti100',icon:'🗻',name:'Tous les sommets',      desc:'Atteins 100 paliers (10 × 10)', prog:()=>[tsum(),100],reward:{rep:30}},
   {id:'q10',  icon:'📅',name:'Régulier',              desc:'Récupère 10 quêtes',            prog:()=>[g.questsDone,10],   reward:{rep:3}},
   {id:'q100', icon:'🗓️',name:'Assidu',                desc:'Récupère 100 quêtes',           prog:()=>[g.questsDone,100],  reward:{rep:6}},
   {id:'q500', icon:'📆',name:'Pilier de l\'entreprise',desc:'Récupère 500 quêtes',          prog:()=>[g.questsDone,500],  reward:{rep:30}},
@@ -194,8 +200,8 @@ const ACH=[
   {id:'cr100',icon:'🏔️',name:'Inébranlable',          desc:'Traverse 100 crises',           prog:()=>[g.crises,100],      reward:{rep:15}},
   {id:'r100', icon:'👑',name:'Légende vivante',       desc:'Atteins 100 de réputation',     prog:()=>[g.rep,100],         reward:{rep:9}},
   {id:'ev200',icon:'🚒',name:'Cellule de crise',      desc:'Résous 200 événements',         prog:()=>[g.evCount,200],     reward:{rep:10}},
-  {id:'b500', icon:'📊',name:'Loup de Wall Street',   desc:'Passe 500 ordres en bourse',    prog:()=>[g.trades,500],      reward:{rep:5}},
-  {id:'bp1b', icon:'🐋',name:'Baleine de la bourse',  desc:'Réalise 1 Md€ de plus-values',  prog:()=>[g.realized,1e9],    reward:{rep:9}},
+  {id:'b500', icon:'📊',name:'Loup de Wall Street',   desc:'Passe 500 ordres en bourse',    prog:()=>[trd(),500],      reward:{rep:5}},
+  {id:'bp1b', icon:'🐋',name:'Baleine de la bourse',  desc:'Réalise 1 Md€ de plus-values',  prog:()=>[rlz(),1e9],    reward:{rep:9}},
   {id:'sk1',  icon:'🌱',name:'Première compétence',   desc:'Achète une compétence',         prog:()=>[tlLevels(),1],      reward:{cash:1000}},
   {id:'sk40', icon:'🌳',name:'Esprit affûté',         desc:'Monte 40 niveaux de compétences',prog:()=>[tlLevels(),40],    reward:{rep:3}},
   {id:'ch1',  icon:'📋',name:'Premier choix',        desc:'Prends une décision de direction',        prog:()=>[g.challenges||0,1],  reward:{cash:500}},
@@ -205,8 +211,8 @@ const ACH=[
   {id:'gold50',icon:'🍀',name:'Chasseur de contrats',  desc:'Attrape 50 contrats en or',     prog:()=>[g.goldens,50],      reward:{rep:10}},
   {id:'gold500',icon:'🌈',name:'Main d\'or',           desc:'Attrape 500 contrats en or',    prog:()=>[g.goldens,500],     reward:{rep:15}},
   {id:'pl100',icon:'⌛',name:'Passionné',             desc:'Joue 100 heures',               prog:()=>[g.played/3600,100], reward:{rep:15}},
-  {id:'c5k',icon:'🖱️',name:'Doigts agiles',desc:'Travaille 5 000 fois',prog:()=>[g.clicks,5000],reward:{rep:2}},
-  {id:'c500k',icon:'🕹️',name:'Main infatigable',desc:'Travaille 50 000 fois',prog:()=>[g.clicks,50000],reward:{rep:6}},
+  {id:'c5k',icon:'🖱️',name:'Doigts agiles',desc:'Travaille 5 000 fois',prog:()=>[clkEq(),5000],reward:{rep:2}},
+  {id:'c500k',icon:'🕹️',name:'Main infatigable',desc:'Travaille 50 000 fois',prog:()=>[clkEq(),50000],reward:{rep:6}},
   {id:'e25',icon:'🧑‍🤝‍🧑',name:'Équipe soudée',desc:'Possède 25 employés/outils',prog:()=>[owned_n(),25],reward:{rep:1}},
   {id:'e250',icon:'🏢',name:'Siège social',desc:'Possède 250 employés/outils',prog:()=>[owned_n(),250],reward:{rep:5}},
   {id:'e1000',icon:'🏙️',name:'Cité du travail',desc:'Possède 1 000 employés/outils',prog:()=>[owned_n(),1000],reward:{rep:7}},
@@ -227,8 +233,8 @@ const ACH=[
   {id:'r200',icon:'🌞',name:'Mythe vivant',desc:'Atteins 200 de réputation',prog:()=>[g.rep,200],reward:{rep:12}},
   {id:'s4',icon:'🏬',name:'Quatre activités',desc:'Possède 4 secteurs',prog:()=>[nBase(),4],reward:{rep:2}},
   {id:'s7',icon:'🏗️',name:'Sept activités',desc:'Possède 7 secteurs',prog:()=>[nBase(),7],reward:{rep:6}},
-  {id:'co5',icon:'🧳',name:'Globe-trotteur',desc:'Implante-toi dans 5 pays',prog:()=>[g.countries.length,5],reward:{rep:5}},
-  {id:'ti50',icon:'🧗',name:'Alpiniste',desc:'Atteins 50 paliers au total',prog:()=>[Object.values(g.tiers).reduce((a,b)=>a+b,0),50],reward:{rep:10}},
+  {id:'co5',icon:'🧳',name:'Globe-trotteur',desc:'Implante-toi dans 5 pays',prog:()=>[ctn(),5],reward:{rep:5}},
+  {id:'ti50',icon:'🧗',name:'Alpiniste',desc:'Atteins 50 paliers au total',prog:()=>[tsum(),50],reward:{rep:10}},
   {id:'q1',icon:'📌',name:'Première quête',desc:'Récupère 1 quête',prog:()=>[g.questsDone,1],reward:{cash:100}},
   {id:'q50',icon:'📋',name:'Employé du mois',desc:'Récupère 50 quêtes',prog:()=>[g.questsDone,50],reward:{rep:4}},
   {id:'q250',icon:'🗒️',name:'Employé exemplaire',desc:'Récupère 250 quêtes',prog:()=>[g.questsDone,250],reward:{rep:12}},
@@ -236,10 +242,10 @@ const ACH=[
   {id:'st100',icon:'🔥',name:'Cent jours de feu',desc:'Enchaîne 100 jours de quêtes',prog:()=>[g.streak,100],reward:{rep:25}},
   {id:'ev50',icon:'📞',name:'Standardiste',desc:'Résous 50 événements',prog:()=>[g.evCount,50],reward:{rep:3}},
   {id:'ev500',icon:'🚨',name:'Maître des imprévus',desc:'Résous 500 événements',prog:()=>[g.evCount,500],reward:{rep:12}},
-  {id:'b5',icon:'📉',name:'Apprenti trader',desc:'Passe 5 ordres en bourse',prog:()=>[g.trades,5],reward:{cash:100}},
-  {id:'b100',icon:'📊',name:'Trader aguerri',desc:'Passe 100 ordres en bourse',prog:()=>[g.trades,100],reward:{rep:3}},
-  {id:'bp100k',icon:'🐬',name:'Dauphin de la bourse',desc:'Réalise 100 k€ de plus-values',prog:()=>[g.realized,1e5],reward:{rep:3}},
-  {id:'pf1m',icon:'🏦',name:'Portefeuille en or',desc:'Détiens 1 M€ d\'actions',prog:()=>[pfValue(),1e6],reward:{rep:4}},
+  {id:'b5',icon:'📉',name:'Apprenti trader',desc:'Passe 5 ordres en bourse',prog:()=>[trd(),5],reward:{cash:100}},
+  {id:'b100',icon:'📊',name:'Trader aguerri',desc:'Passe 100 ordres en bourse',prog:()=>[trd(),100],reward:{rep:3}},
+  {id:'bp100k',icon:'🐬',name:'Dauphin de la bourse',desc:'Réalise 100 k€ de plus-values',prog:()=>[rlz(),1e5],reward:{rep:3}},
+  {id:'pf1m',icon:'🏦',name:'Portefeuille en or',desc:'Détiens 1 M€ d\'actions',prog:()=>[pfv(),1e6],reward:{rep:4}},
   {id:'cr10',icon:'🌩️',name:'Habitué des tempêtes',desc:'Traverse 10 crises',prog:()=>[g.crises,10],reward:{rep:6}},
   {id:'sk20',icon:'🌿',name:'Arbre en croissance',desc:'Monte 20 niveaux de compétences',prog:()=>[tlLevels(),20],reward:{rep:3}},
   {id:'ch10',icon:'🧠',name:'Décideur',desc:'Prends 10 décisions',prog:()=>[g.challenges||0,10],reward:{rep:2}},
@@ -268,6 +274,8 @@ function toast(a){
   while(box.children.length>3)box.firstChild.remove();
   setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),450); },4500);
 }
+const PA_IDS=['topsecret','pcol1','pcol2','pcol3','pcol4','pcol5','pcol6','psell1','ppeak','pstorm','pmod50','pspec','pcon','pall'];
+ACH.forEach(a=>{ a.type=PA_IDS.includes(a.id)?'p':a.id==='perf'?'g':'t'; });
 function checkAch(){
   ACH.forEach(a=>{
     if(g.ach[a.id])return;
@@ -275,11 +283,16 @@ function checkAch(){
     if(c>=t){ g.ach[a.id]=true; if(a.reward.cash)g.cash+=a.reward.cash; if(a.reward.rep)g.rep+=a.reward.rep; if(a.reward.legacy)g.legacy+=a.reward.legacy; Sound.rank(); toast(a); log('🏆 Succès : '+a.name); }
   });
   $('ach-count').textContent=Object.keys(g.ach).length+' / '+ACH.filter(a=>!a.secret||g.ach[a.id]).length;
-  $('ach').innerHTML=ACH.map(a=>{
+  const card=a=>{
     const done=g.ach[a.id],[c,t]=a.prog(),pct=Math.min(100,c/t*100);
     if(a.secret&&!done)return `<div class="ach-card"><div class="t">🔒 ???</div><div class="d">Succès secret</div><div class="r">Récompense : ???</div></div>`;
     return `<div class="ach-card ${done?'done':''}"><div class="t">${a.icon} ${a.name} ${done?'✓':''}</div><div class="d">${a.desc}</div>`+
       (done?'':`<div class="bar"><i style="width:${pct}%"></i></div>`)+`<div class="r">Récompense : ${rewardTxt(a.reward)}</div></div>`;
+  };
+  $('ach').innerHTML=[['t','🌍 Succès de la Terre'],['p','🪐 Succès des colonies'],['g','🎖️ Succès ultime']].map(([ty,lbl])=>{
+    const L=ACH.filter(a=>a.type===ty),vis=L.filter(a=>!a.secret||g.ach[a.id]),dn=L.filter(a=>g.ach[a.id]).length;
+    if(ty==='p'&&!(g.sectors.includes('espace')||exiled())&&!dn)return '';
+    return `<div class="ach-sec">${lbl} <span class="live">${dn} / ${vis.length}${L.length>vis.length?' <small>(+ secrets)</small>':''}</span></div>`+L.map(card).join('');
   }).join('');
   const next=ACH.filter(a=>!g.ach[a.id]&&!a.secret).map(a=>{const [c,t]=a.prog();return {a,c,t,r:c/t};}).sort((x,y)=>y.r-x.r).slice(0,3);
   $('goals').innerHTML=next.map(n=>`<div class="goal"><div class="row"><span>${n.a.icon} ${n.a.desc}</span><span>${n.c>=1000?fmt(n.c).replace(' €',''):Math.floor(n.c)} / ${n.t>=1000?fmt(n.t).replace(' €',''):n.t}</span></div><div class="bar"><i style="width:${Math.min(100,n.r*100)}%"></i></div></div>`).join('')||'<p class="hint">Tous les succès sont débloqués, bravo patron !</p>';
@@ -718,7 +731,7 @@ function bulk(b){
   return {n,c:Math.ceil(c0*(Math.pow(1.15,n)-1)/0.15)};
 }
 function resetRun(){
-  g.total=0; g.cur={}; g.curTot={}; g.pl={}; g.sells=0; g.plPeak=0; g.plEv=0; g.plCon=0; g.rep=0; g.clickBonus=1; g.clickMult=1; g.cpsMult=1; g.owned={}; g.bought={}; g.sectors=[]; g.tiers={}; g.countries=[];
+  g.total=0; g.cur={}; g.curTot={}; g.pl={}; g.sells=0; g.plPeak=0; g.plEv=0; g.plCon=0; g.pact=0; g.rep=0; g.clickBonus=1; g.clickMult=1; g.cpsMult=1; g.owned={}; g.bought={}; g.sectors=[]; g.tiers={}; g.countries=[];
   g.cash=startCash(); refreshBuildings(); buildSectors(); save(); Sound.rank();
 }
 function startCash(){ let c=100*g.legacy+startBonus(); if(g.perks.capital)c=Math.max(c*1000,1e6); return c; }
@@ -1050,7 +1063,7 @@ const EVENTS = [
 
 const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
-  pid:'', cur:{}, curTot:{}, pl:{}, sells:0, plPeak:0, plEv:0, plCon:0, ptal:{}, ptlPaid:0, susReg:0, susOver:0, dec:[], tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
+  pid:'', cur:{}, curTot:{}, pl:{}, sells:0, plPeak:0, plEv:0, plCon:0, pact:0, ptal:{}, ptlPaid:0, susReg:0, susOver:0, dec:[], tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
   shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
@@ -1144,7 +1157,7 @@ function updatePlanet(){
   document.querySelectorAll('[data-pm]').forEach(el=>{ const k=el.dataset.pm,lv=s.m[k],max=k==='sp'?10:9999,c=pmCost(id,k,lv),b=el.querySelector('button'); setTx(el.querySelector('.owned'),'niv. '+lv+(k==='sp'?' / 10':'')); setTx(b,lv>=max?'Max':fmtS(id,c)); b.disabled=lv>=max||bal(id)<c; });
 }
 function wipeEarth(){
-  g.cash=0; g.owned={}; g.tiers={}; g.bought={}; g.countries=[]; g.dec=[]; g.lev=null; g.regime=null;
+  g.cash=0; g.owned={}; g.dec=[]; // on garde paliers, améliorations et pays en archive (succès) g.lev=null; g.regime=null;
   STOCKS.forEach(x=>{ g.pf[x.id]={qty:0,avg:0}; });
   g.sectors=g.sectors.filter(isPl); refreshBuildings();
 }
@@ -1349,8 +1362,8 @@ function build(){
 }
 
 function save(){
-  const {pl,sells,plPeak,plEv,plCon,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({pl,sells,plPeak,plEv,plCon,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
+  const {pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function sanitizeSave(s){
   if(!s||typeof s!=='object'||Array.isArray(s))return null;
@@ -1371,7 +1384,7 @@ function sanitizeSave(s){
   if(isObj(s.tiers))Object.keys(s.tiers).forEach(i=>{ s.tiers[i]=Math.min(10,s.tiers[i]); });
   if(isObj(s.ptal)){ Object.keys(s.ptal).forEach(i=>{ const t=PT_ALL.find(x=>x.id===i),n=s.ptal[i]; if(!t||typeof n!=='number'||!isFinite(n)||n<0)delete s.ptal[i]; else s.ptal[i]=Math.min(t.max,Math.floor(n)); }); } else delete s.ptal;
   if(typeof s.ptlPaid!=='number'||!isFinite(s.ptlPaid)||s.ptlPaid<0)delete s.ptlPaid;
-  ['sells','plPeak','plEv','plCon'].forEach(k=>{ if(typeof s[k]!=='number'||!isFinite(s[k])||s[k]<0)delete s[k]; else s[k]=Math.floor(s[k]); });
+  ['sells','plPeak','plEv','plCon','pact'].forEach(k=>{ if(typeof s[k]!=='number'||!isFinite(s[k])||s[k]<0)delete s[k]; else s[k]=Math.floor(s[k]); });
   if(isObj(s.pl)){ const ok=(n,lo,hi)=>typeof n==='number'&&isFinite(n)&&n>=lo&&n<=hi, out={};
     Object.keys(s.pl).forEach(i=>{ const p=s.pl[i]; if(!isPl(i)||!isObj(p)||!isObj(p.m))return; const m={};
       ['ext','gen','ref','sto','sp'].forEach(k=>{ m[k]=ok(p.m[k],0,9999)?Math.floor(p.m[k]):0; }); m.sp=Math.min(10,m.sp);
@@ -1591,11 +1604,11 @@ setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); g.sec
 
 document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   const id=tab,b=e.target.closest('button'); if(!b||!isPl(id)||!isSector(id))return; const s=pst(id);
-  const dc=b.closest('[data-doc]'); if(dc&&!s.d){ s.d=dc.dataset.doc; Sound.rank(); buildPlanetTab(); render(); return; }
+  const dc=b.closest('[data-doc]'); if(dc&&!s.d){ s.d=dc.dataset.doc; g.pact=(g.pact||0)+1; Sound.rank(); buildPlanetTab(); render(); return; }
   if(b.dataset.sell){ const [k,f]=b.dataset.sell.split(':'); if(plSell(id,k,+f)){ Sound.buy(); render(); } return; }
-  if('care' in b.dataset){ const c=plCare(id); if(s.ev&&s.ev.bad&&bal(id)>=c){ spend(id,c); s.ev=null; $('pl-ev').dataset.k='x'; Sound.buy(); render(); } return; }
+  if('care' in b.dataset){ const c=plCare(id); if(s.ev&&s.ev.bad&&bal(id)>=c){ spend(id,c); s.ev=null; g.challenges=(g.challenges||0)+1; g.pact=(g.pact||0)+1; $('pl-ev').dataset.k='x'; Sound.buy(); render(); } return; }
   const ce=b.closest('[data-cid]'); if(ce){ if(plDeliver(id,+ce.dataset.cid)){ Sound.rank(); render(); } return; }
-  const el=b.closest('[data-pm]'); if(el){ const k=el.dataset.pm,lv=s.m[k],c=pmCost(id,k,lv); if(lv<(k==='sp'?10:9999)&&bal(id)>=c){ spend(id,c); s.m[k]++; Sound.buy(); el.classList.add('pop'); setTimeout(()=>el.classList.remove('pop'),300); render(); } }
+  const el=b.closest('[data-pm]'); if(el){ const k=el.dataset.pm,lv=s.m[k],c=pmCost(id,k,lv); if(lv<(k==='sp'?10:9999)&&bal(id)>=c){ spend(id,c); s.m[k]++; g.pact=(g.pact||0)+1; Sound.buy(); el.classList.add('pop'); setTimeout(()=>el.classList.remove('pop'),300); render(); } }
 });
 setInterval(save,15000);
 scheduleEvent(); scheduleGolden(); scheduleChallenge(); setInterval(drawChallenge,150);
