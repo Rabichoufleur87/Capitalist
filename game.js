@@ -259,7 +259,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.11'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.12'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -288,7 +288,7 @@ function renderBoard(snap){
   $('lb-status').textContent=snap.empty?'Aucun joueur pour le moment : sois le premier !':'';
   snap.docs.forEach((d,i)=>{
     const v=d.data()||{},row=document.createElement('div'); row.className='lb-row'+(d.id===LB.id?' me':'');
-    [['rk',(['🥇','🥈','🥉'][i]||'#'+(i+1))],['nm',String(v.name||'Anonyme').slice(0,40)],['tt',String(v.title||'')],['fo',fmt(Number(v.best)||0)],['hr',v.st?'⭐ '+(Number(v.st.rep)||0):'']].forEach(([c,t])=>{
+    [['rk',(['🥇','🥈','🥉'][i]||'#'+(i+1))],['nm',String(v.name||'Anonyme').slice(0,60)],['tt',String(v.title||'')],['fo',fmt(Number(v.best)||0)],['hr',v.st?'⭐ '+(Number(v.st.rep)||0):'']].forEach(([c,t])=>{
       const s=document.createElement('span'); s.className=c; s.textContent=t; row.appendChild(s); });
     row.title='Voir les statistiques'; row.style.cursor='pointer'; row.onclick=()=>showProfile(v,d.id===LB.id); box.appendChild(row);
   });
@@ -296,7 +296,7 @@ function renderBoard(snap){
 const T_play=()=>{ const m=Math.floor(g.played/60); return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'; };
 function showProfile(v,me){
   const n=x=>fmt(Number(x)||0), cnt=x=>Math.floor(Number(x)||0).toLocaleString('fr-FR'), st=v.st, box=$('prof-body'); box.textContent='';
-  $('prof-name').textContent=String(v.name||'Anonyme').slice(0,40)+(me?' (toi)':'');
+  $('prof-name').textContent=String(v.name||'Anonyme').slice(0,60)+(me?' (toi)':'');
   $('prof-title').textContent=v.title?'✦ '+String(v.title).slice(0,40)+' ✦':'';
   if(!st){ box.textContent='Ce joueur n\'a pas encore partagé ses statistiques (ancienne version du jeu).'; }
   else{
@@ -305,7 +305,7 @@ function showProfile(v,me){
     const T=s=>{ s=Math.floor(Number(s)||0); return Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min'; };
     [['💎','Record de fortune',n(v.best)],['💶','Argent gagné au total',n(st.life)],['📈','Revenu / seconde',n(st.cps)],['⭐','Réputation',cnt(st.rep)],
      ['⏱️','Temps de jeu',T(st.pl)],['👥','Équipes possédées',cnt(st.own)],['🏆','Succès débloqués',cnt(st.ach)+' / '+ACH.length],['🎖️','Titres',cnt(st.tt)],
-     ['🖱️','Actions effectuées',cnt(st.cl)],['📊','Ordres de bourse',cnt(st.tr)],['💰','Plus-values réalisées',fmtSigned(Number(st.rz)||0)],['🎯','Décisions prises',N(g.challenges||0)],['🌈','Contrats en or',cnt(st.gd)],['📉','Crises traversées',cnt(st.cr)]]
+     ['🖱️','Actions effectuées',cnt(st.cl)],['📊','Ordres de bourse',cnt(st.tr)],['💰','Plus-values réalisées',fmtSigned(Number(st.rz)||0)],['📋','Décisions prises',cnt(st.dc)],['🌈','Contrats en or',cnt(st.gd)],['📉','Crises traversées',cnt(st.cr)]]
     .forEach(([i,l,val])=>{ const d=document.createElement('div'); d.className='stat'; const a=document.createElement('span'); a.textContent=i+' '+l; const b=document.createElement('b'); b.textContent=val; d.append(a,b); box.appendChild(d); });
     [['🏢 Secteurs',secs],['🌍 Pays',cos]].forEach(([l,val])=>{ const d=document.createElement('div'); d.className='stat wide2'; const a=document.createElement('span'); a.textContent=l; const b=document.createElement('b'); b.textContent=val; d.append(a,b); box.appendChild(d); });
   }
@@ -324,7 +324,7 @@ async function loadInbox(){
 }
 async function pushBoard(){
   if(!LB.db||!g.company||LB.busy)return;
-  const st={sec:g.sectors.slice(),co:g.countries.slice(),pl:Math.round(g.played),rep:g.rep,ach:Object.keys(g.ach).length,cl:g.clicks,tr:g.trades,rz:Math.round(g.realized),cps:Math.round(g.cps()),gd:g.goldens,cr:g.crises,life:Math.round(g.lifetime),own:owned_n(),tt:Object.keys(g.titles).length};
+  const st={dc:g.challenges||0,sec:g.sectors.slice(),co:g.countries.slice(),pl:Math.round(g.played),rep:g.rep,ach:Object.keys(g.ach).length,cl:g.clicks,tr:g.trades,rz:Math.round(g.realized),cps:Math.round(g.cps()),gd:g.goldens,cr:g.crises,life:Math.round(g.lifetime),own:owned_n(),tt:Object.keys(g.titles).length};
   const doc={name:g.company+' · '+g.boss,best:Math.round(g.best),legacy:0,title:titleName(),st},key=JSON.stringify(doc);
   if(key===LB.last)return;
   if(LB.remote&&(LB.remote[LB.id]||0)>doc.best)return; // un autre appareil a déjà un meilleur score
@@ -1177,6 +1177,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.12',items:['Correction : la fiche de statistiques d\'un joueur s\'ouvre de nouveau quand on clique sur sa ligne du classement.','Correction : les noms longs ne sont plus coupés d\'une lettre dans le classement.']},
   {v:'0.3.11',items:['Les effets des décisions et événements sont beaucoup plus courts : 2 minutes maximum pour un petit effet, jusqu\'à 30 secondes pour un effet très fort (×2 ou ×0,5). Moins d\'effets empilés en même temps.']},
   {v:'0.3.10',items:['Les effets en cours (décisions et événements) ont leur propre bandeau lisible sous l\'en-tête, sans masquer tes chiffres : secteur, cause, bonus ▲ en vert ou malus ▼ en rouge, et temps restant.']},
   {v:'0.3.9',items:['Les événements aléatoires sont maintenant de vrais dilemmes : chaque choix a un coût, un risque ou un contrecoup (plus de choix « gratuit et évident »).','10 situations : client mécontent, contrôle, gros contrat, atelier d\'équipe, rachat d\'un concurrent, fournisseur, bad buzz, interview, investisseur, panne informatique.','Certains choix donnent un bonus ou un malus de production sur un secteur pendant quelques minutes (affiché en haut de l\'écran).']},
