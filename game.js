@@ -68,7 +68,7 @@ const pEvFx=(s,k)=>(s.ev&&s.t<s.ev.until&&s.ev.fx[k])||1;
 const plCare=id=>Math.ceil(120*PSC[id]*(1-0.1*pt('pcare')));
 function pstat(id){
   const s=pst(id),m=s.m,sp=m.sp,ter=id==='mars'?1+0.06*sp:1,prb=id==='europe'?1+0.1*sp:1;
-  const dd=s.d,cap=Math.floor((200+100*m.sto)*ter*(dd==='res'?1.2:1)*(1+0.08*pt('psto'))),supply=3*m.gen*pEvFx(s,'gen')*(1+0.05*pt('pgen')),demand=m.ext+2*m.ref,eta=demand>0?Math.min(1,supply/demand):1;
+  const dd=s.d,cap=Math.floor((200+100*m.sto)*ter*(dd==='res'?1.2:1)*(1+0.08*pt('psto'))),supply=2+3*m.gen*pEvFx(s,'gen')*(1+0.05*pt('pgen')),demand=m.ext+2*m.ref,eta=demand>0?Math.min(1,supply/demand):1;
   return {cap,supply,demand,eta,extR:m.ext*eta*ter*prb*pEvFx(s,'ext')*(dd==='ind'?1.25:dd==='com'?0.9:1)*(1+0.06*pt('pext')),refR:m.ref*0.8*eta*(1+0.05*pt('pref')),ratio:id==='titan'?Math.max(1,2/(1+0.1*sp)):2,
     depth:300*PSC[id]*(1+0.15*m.sto)*(id==='proxima'?1+0.2*sp:1)*(dd==='com'?1.3:1)*(1+0.08*pt('pdep')),unit:PSC[id]*(id==='proxima'?1+0.1*sp:1)*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)*(1+0.03*pt('pprc'))};
 }
@@ -82,7 +82,7 @@ function plSell(id,kind,frac,fac,dry){
 }
 function plTick(id,dt,off){
   const s=pst(id),st=pstat(id);
-  s.raw=Math.min(st.cap,s.raw+st.extR*dt);
+  s.raw=Math.min(st.cap,s.raw+(st.extR+0.3)*dt); // +0,3/s : ramassage à la main, jamais bloqué
   const use=Math.min(st.refR*dt,s.raw),out=Math.min(use/st.ratio,Math.max(0,st.cap-s.rf)); s.raw-=out*st.ratio; s.rf+=out;
   if(off)return;
   s.t+=dt;
@@ -1127,6 +1127,7 @@ function setTab(t){
 function sectorPrice(id){ return Math.ceil((SPRICE[id]||6e4)*cfx('secPrice')*Math.pow(0.95,tl('sec1'))); }
 
 const nextPlanet=()=>(g.sectors.includes('espace')||exiled())?PLANETS.find(p=>!g.sectors.includes(p.id)):null;
+const sparkSvg=h=>{ if(h.length<2)return ''; const w=110,hh=22,pts=h.map((v,i)=>(i/(h.length-1)*w).toFixed(1)+','+(hh-Math.max(0,Math.min(1,(v-0.3)/1.9))*hh).toFixed(1)).join(' '); return `<svg class="spk" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`; };
 const spark=h=>{ if(!h.length)return '—'; const L='▁▂▃▄▅▆▇█'; return h.map(v=>L[Math.max(0,Math.min(7,Math.round((v-0.4)/1.4*7)))]).join(''); };
 function buildPlanetTab(){
   const id=tab,P=sector(id); if(!P||!P.planet)return; const s=pst(id);
@@ -1134,7 +1135,7 @@ function buildPlanetTab(){
   $('pl-doc').classList.toggle('hidden',!!s.d); $('pl-main').classList.toggle('hidden',!s.d);
   $('pl-doc').innerHTML='<div class="label">Choisis la doctrine de cette colonie (définitif)</div><div class="pl-docs">'+Object.keys(PDOC).map(k=>`<div class="item" data-doc="${k}"><div class="ic">${PDOC[k].i}</div><div class="info"><div class="name">${PDOC[k].n}</div><div class="desc">${PDOC[k].d}</div></div><button>Choisir</button></div>`).join('')+'</div>';
   $('pl-mods').innerHTML=['ext','gen','ref','sto','sp'].map(k=>{ const d=k==='sp'?{n:PSPEC[id][1],i:PSPEC[id][0],d:PSPEC[id][2]}:PMOD[k]; return `<div class="item team" data-pm="${k}"><div class="ic">${d.i}</div><div class="info"><div class="name">${d.n} <span class="owned"></span></div><div class="desc">${d.d}</div></div><button></button></div>`; }).join('');
-  $('pl-con').innerHTML=''; delete $('pl-con').dataset.ids; $('pl-ev').dataset.k=''; $('pl-ev').innerHTML='';
+  $('pl-con').innerHTML=''; delete $('pl-con').dataset.ids; $('pl-ev').dataset.k='init'; $('pl-ev').innerHTML=''; $('pl-spk').dataset.k='';
 }
 function updatePlanet(){
   const id=tab,s=pst(id),st=pstat(id),r1=n=>Math.round(n*10)/10;
@@ -1143,12 +1144,22 @@ function updatePlanet(){
   $('pl-en').parentNode.parentNode.classList.toggle('bad',st.eta<1);
   setTx($('pl-raw'),Math.floor(s.raw)+' / '+st.cap+(st.extR?' · +'+r1(st.extR)+'/s':'')); setTx($('pl-rf'),Math.floor(s.rf)+' / '+st.cap+(st.refR?' · +'+r1(st.refR/st.ratio)+'/s':''));
   const tr=s.hist.length>1?(s.mk>s.hist[s.hist.length-2]+0.005?'↗':s.mk<s.hist[s.hist.length-2]-0.005?'↘':'→'):'→';
-  setTx($('pl-mk'),'×'+s.mk.toFixed(2)+' '+tr+'  '+spark(s.hist));
+  setTx($('pl-mk'),'×'+s.mk.toFixed(2)+' '+tr); { const sp=$('pl-spk'),k=s.hist.length+':'+s.hist[s.hist.length-1]; if(sp.dataset.k!==k){ sp.dataset.k=k; sp.innerHTML=sparkSvg(s.hist); } }
   // incident : la structure ne change que quand l'incident change (sinon les clics seraient perdus)
   const ev=$('pl-ev'),act=s.ev&&s.t<s.ev.until,k=act?s.ev.n+s.ev.until:'';
   if(ev.dataset.k!==k){ ev.dataset.k=k; ev.className='plev '+(act?(s.ev.bad?'bad':'good'):'');
     ev.innerHTML=act?`<b>${s.ev.bad?'⚠️':'✨'} ${s.ev.n}</b> · ${s.ev.d} <small class="ev-left"></small>`+(s.ev.bad?` <button data-care></button>`:''):'<span class="hint">Tout est calme sur la colonie.</span>'; }
   if(act){ setTx(ev.querySelector('.ev-left'),'('+Math.ceil(s.ev.until-s.t)+' s)'); const cb=ev.querySelector('[data-care]'); if(cb){ setTx(cb,'Intervention d\'urgence · '+fmtS(id,plCare(id))); cb.disabled=bal(id)<plCare(id); } }
+  { const m=s.m; let tip;
+    if(m.gen===0&&m.ext+m.ref>=2)tip='⚡ Tes machines manquent d\'énergie : construis un <b>Générateur</b> (🔋).';
+    else if(st.eta<0.999)tip='⚡ Énergie insuffisante : ajoute un <b>Générateur</b> pour que tout tourne à plein régime.';
+    else if(m.ext===0)tip='⛏️ Construis ton premier <b>Extracteur</b> pour produire du minerai.';
+    else if(s.raw>=st.cap*0.9||s.rf>=st.cap*0.9)tip='📦 Stock presque plein : vends, ou construis un <b>Entrepôt</b>.';
+    else if(m.ref===0&&s.raw>=40)tip='🏭 Une <b>Raffinerie</b> transforme ton minerai en alliage qui se vend 5 fois plus cher.';
+    else if(s.mk>1.15)tip='💹 Le cours est haut : bon moment pour vendre.';
+    else if(s.mk<0.75)tip='💹 Le cours est bas : attends qu\'il remonte avant de vendre.';
+    else tip='🎯 Alterne : produire, vendre au bon moment, livrer des contrats et améliorer tes installations.';
+    setHt($('pl-tip'),tip); }
   document.querySelectorAll('[data-sell]').forEach(b=>{ const [k2,f]=b.dataset.sell.split(':'),q=plSell(id,k2,+f,1,true); setTx(b,(k2==='raw'?'Vendre minerai ':'Vendre alliage ')+(+f===1?'(tout)':Math.round(f*100)+' %')+(q?' · +'+fmtS(id,q):'')); b.disabled=!q; });
   // contrats : lignes créées/supprimées seulement quand la liste change
   const box=$('pl-con'),ids=(s.con||[]).map(c=>c.id).join();

@@ -344,3 +344,5 @@ body.exiled .stats>div:nth-child(-n+4),body.exiled #cycle{display:none}
 .pl-actions button.on{background:var(--gold);color:#1a1405}
 .pl-actions button.on{background:var(--gold);color:#1a1405}
 .ach-sec{grid-column:1/-1;font:600 1.05rem Cormorant Garamond,Georgia,serif;color:var(--gold2);margin:10px 0 2px}
+.pl-tip{margin:0 0 10px;padding:10px 14px;border-radius:10px;border:1px dashed var(--gold);background:#d4af3710;font-size:.9rem}
+.spk-box{display:inline-block;vertical-align:middle;color:var(--gold2)}.spk{display:block}
