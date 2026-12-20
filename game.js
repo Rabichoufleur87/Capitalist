@@ -118,6 +118,8 @@ const ACH=[
   {id:'ev200',icon:'🚒',name:'Cellule de crise',      desc:'Résous 200 événements',         prog:()=>[g.evCount,200],     reward:{rep:10}},
   {id:'b500', icon:'📊',name:'Loup de Wall Street',   desc:'Passe 500 ordres en bourse',    prog:()=>[g.trades,500],      reward:{rep:5}},
   {id:'bp1b', icon:'🐋',name:'Baleine de la bourse',  desc:'Réalise 1 Md€ de plus-values',  prog:()=>[g.realized,1e9],    reward:{rep:9}},
+  {id:'sk1',  icon:'🌱',name:'Première compétence',   desc:'Achète une compétence',         prog:()=>[tlLevels(),1],      reward:{cash:1000}},
+  {id:'sk40', icon:'🌳',name:'Esprit affûté',         desc:'Monte 40 niveaux de compétences',prog:()=>[tlLevels(),40],    reward:{rep:3}},
   {id:'ch1',  icon:'🎯',name:'Relève le défi',        desc:'Réussis un défi éclair',        prog:()=>[g.challenges||0,1],  reward:{cash:500}},
   {id:'ch25', icon:'🏹',name:'Tireur d\'élite',      desc:'Réussis 25 défis éclair',       prog:()=>[g.challenges||0,25], reward:{rep:3}},
   {id:'ch100',icon:'⚡',name:'Foudre de guerre',      desc:'Réussis 100 défis éclair',      prog:()=>[g.challenges||0,100],reward:{rep:8}},
@@ -226,7 +228,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.0'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.4.0'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -330,7 +332,6 @@ const TALENTS=[
     {id:'prod1',   icon:'📊',name:'Rigueur',                 desc:'+5 % de revenus automatiques par niveau',        max:10,c0:1,c1:1},
     {id:'click1',  icon:'🖱️',name:'Main de fer',             desc:'+10 % de gains par clic par niveau',             max:10,c0:1,c1:1},
     {id:'cost1',   icon:'🤝',name:'Négociation fournisseurs',desc:'−2 % sur le prix des équipes par niveau',        max:10,c0:1,c1:1},
-    {id:'start1',  icon:'💼',name:'Capital de départ',       desc:'Bien plus de trésorerie après chaque revente',   max:6, c0:2,c1:2},
     {id:'synergy1',icon:'🔗',name:'Synergies',               desc:'+1 % de revenus par secteur possédé, par niveau',max:5, c0:3,c1:3}]},
   {br:'📈 Finance',items:[
     {id:'fee1',    icon:'🧾',name:'Courtier privé',          desc:'−10 % de frais de courtage par niveau',          max:3, c0:2,c1:2},
@@ -342,25 +343,27 @@ const TALENTS=[
     {id:'ctry1',   icon:'🛂',name:'Diplomatie',              desc:'−5 % sur le prix des implantations par niveau',  max:10,c0:2,c1:2},
     {id:'tier1',   icon:'🛠️',name:'Ingénierie',              desc:'−3 % sur le prix des paliers par niveau',        max:10,c0:2,c1:1},
     {id:'rep1',    icon:'🌟',name:'Charisme',                desc:'Chaque ⭐ rapporte +0,2 % de plus par niveau',   max:5, c0:3,c1:3}]},
-  {br:'🧬 Héritage',items:[
-    {id:'legacy1', icon:'🧬',name:'Héritage renforcé',       desc:'Chaque ✦ rapporte +1 % de plus par niveau',      max:5, c0:5,c1:5},
+  {br:'🎮 Gestion & défis',items:[
     {id:'off1',    icon:'⏳',name:'Direction déléguée',      desc:'Gains hors-ligne +10 pts et +1 h par niveau',    max:5, c0:2,c1:2},
-    {id:'quest1',  icon:'📅',name:'Planning optimisé',       desc:'+20 % de récompenses de quêtes par niveau',      max:5, c0:2,c1:2}]},
+    {id:'quest1',  icon:'📅',name:'Planning optimisé',       desc:'+20 % de récompenses de quêtes par niveau',      max:5, c0:2,c1:2},
+    {id:'chal1',   icon:'🎯',name:'Réflexes',                desc:'+1 seconde sur chaque défi éclair par niveau',   max:5, c0:2,c1:2},
+    {id:'gold1',   icon:'💼',name:'Flair commercial',        desc:'Contrats en or +10 % plus fréquents par niveau', max:5, c0:2,c1:2},
+    {id:'lev1',    icon:'🛟',name:'Assurance levier',        desc:'Récupère 10 % de ta mise si tu es liquidé, par niveau',max:5,c0:2,c1:2}]},
 ];
 const TL_ALL=TALENTS.flatMap(b=>b.items);
 const tl=id=>(g.talents&&g.talents[id])||0;
 const tlCost=t=>t.c0+t.c1*tl(t.id);
 const tlSpent=()=>TL_ALL.reduce((s,t)=>{let x=0;for(let i=0;i<tl(t.id);i++)x+=t.c0+t.c1*i;return s+x;},0);
-const tlFree=()=>g.legacy-tlSpent();
+const tlFree=()=>Math.max(0,(g.repMax||0)-tlSpent());
 const tlLevels=()=>TL_ALL.reduce((s,t)=>s+tl(t.id),0);
 const tlMax=()=>TL_ALL.reduce((s,t)=>s+t.max,0);
 const startBonus=()=>tl('start1')?10000*(Math.pow(3,tl('start1'))-1)/2:0;
 function renderTalents(){
-  $('tl-pts').textContent=tlFree()+' ✦ disponible(s)';
+  $('tl-pts').textContent=tlFree()+' ⭐ à dépenser';
   $('talents').innerHTML=TALENTS.map(b=>`<div><div class="sec-h">${b.br}</div>`+b.items.map(t=>{
     const l=tl(t.id),maxed=l>=t.max;
     return `<div class="tl-item ${maxed?'max':''}" data-tl="${t.id}"><div class="info"><div class="name">${t.icon} ${t.name} <span class="owned">${l}/${t.max}</span></div><div class="desc">${t.desc}</div></div>`+
-      (maxed?'<span class="hint">MAX</span>':`<button ${tlFree()>=tlCost(t)?'':'disabled'}>${tlCost(t)} ✦</button>`)+`</div>`;
+      (maxed?'<span class="hint">MAX</span>':`<button ${tlFree()>=tlCost(t)?'':'disabled'}>${tlCost(t)} ⭐</button>`)+`</div>`;
   }).join('')+`</div>`).join('');
 }
 function buyTalent(id){
@@ -486,7 +489,7 @@ let boost=null,goldTO=null;
 const boostOn=()=>boost&&boost.until>Date.now();
 const boostMult=()=>boostOn()?boost.cps:1;
 const clickBoost=()=>boostOn()?boost.click:1;
-function scheduleGolden(){ setTimeout(spawnGolden,(90+Math.random()*90)*1000/(g.perks.golden?2:1)); }
+function scheduleGolden(){ setTimeout(spawnGolden,(90+Math.random()*90)*1000/((g.perks.golden?2:1)*(1+0.1*tl('gold1')))); }
 function spawnGolden(){
   const el=$('golden');
   if(!g.company||document.querySelector('.modal:not(.hidden)')){ scheduleGolden(); return; }
@@ -521,7 +524,7 @@ function spawnChallenge(){
 }
 function startChallenge(){
   if(!chalOffer)return; $('chal-offer').classList.add('hidden'); clearTimeout(chalTO);
-  chal={...chalOffer,start:g.clicks,until:Date.now()+chalOffer.t*1000}; chalOffer=null; Sound.rank(); drawChallenge();
+  chal={...chalOffer,start:g.clicks,until:Date.now()+(chalOffer.t+tl('chal1'))*1000}; chalOffer=null; Sound.rank(); drawChallenge();
 }
 function drawChallenge(){
   const el=$('chal'); if(!el)return;
@@ -644,7 +647,7 @@ const INFO={
   titles:['Titres','Un titre s\'affiche sous le nom de ton entreprise. Chacun se débloque avec un objectif précis ; clique sur un titre débloqué pour l\'afficher.'],
   ach:['Succès','Des défis de plus en plus longs, des quelques minutes jusqu\'à plusieurs semaines de jeu. Les plus difficiles rapportent des points d\'héritage.'],
   pays:['Implantations','Chaque pays donne un bonus permanent (clics, coûts, revenus, bourse…). Les bonus se cumulent. Le prix de chaque nouvelle implantation est bien plus élevé que celui de la précédente.'],
-  talents:['Arbre de talents','Dépense tes points d\'héritage ✦ dans des bonus permanents qui survivent aux reventes. Le coût augmente à chaque niveau. Tu peux tout réinitialiser et être remboursé.'],
+  talents:['Arbre de compétences','Chaque ⭐ de réputation que tu gagnes est un point à dépenser dans des bonus permanents. Dépenser des points ne fait pas baisser ta réputation : tes ⭐ continuent de booster tes revenus. Le coût augmente à chaque niveau, et tu peux tout réinitialiser pour être remboursé.'],
   quetes:['Quêtes du jour','5 nouvelles quêtes chaque jour. Chaque récompense vaut 1 % de l\'argent gagné sur ta partie en cours : plus tu es avancé, plus elle est grosse. Enchaîne les jours pour faire grandir ta série : 7 jours d\'affilée = 1 point d\'héritage.'],
   prestige:['Prestige','Quand tu as gagné au moins 1 M€ sur la partie en cours, tu peux revendre ton entreprise : tu repars de zéro mais tu gagnes des points d\'héritage (+10 % de revenus chacun, pour toujours).'],
   holding:['Holding','Le niveau ultime, presque inaccessible : 1 Tn€ gagné et les 10 secteurs possédés. Elle efface tout (même l\'héritage) mais donne des parts ◆ (+100 % de revenus chacune) et des privilèges comme les clics automatiques.'],
@@ -732,7 +735,7 @@ const EVENTS = [
 
 const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
-  pid:'', challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
+  pid:'', repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
   shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
@@ -776,7 +779,7 @@ function gain(x){ g.cash+=x; g.total+=x; g.lifetime+=x; }
 let tab='';
 const isSector=t=>g.sectors.includes(t);
 function renderTabs(){
-  const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['classement','🏅 Classement'],['succes','🏆 Succès'],['params','⚙️ Paramètres']];
+  const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Compétences'],['classement','🏅 Classement'],['succes','🏆 Succès'],['params','⚙️ Paramètres']];
   $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span>'+g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'</div>'+
     '<div class="tabrow menu"><span class="tabcap">Gestion</span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('')+'</div>';
 }
@@ -854,7 +857,7 @@ const levEns=()=>{ if(!g.lev)g.lev={offer:null,pos:null,next:Date.now()+90000}; 
 const levValue=()=>{ const l=levEns(); if(!l.pos)return 0; const p=l.pos,m=g.mkt[p.id]; return Math.max(0,p.stake*(1+p.L*p.dir*(m.price/p.p0-1))); };
 function levTick(){
   if(!g.company)return; const l=levEns(), now=Date.now();
-  if(l.pos&&levValue()<=0){ log(`💥 Liquidation ! Ta position ×${l.pos.L} sur ${STOCKS.find(x=>x.id===l.pos.id).tick} est perdue (${fmt(l.pos.stake)}).`); toast({head:'💥',name:'Liquidation',desc:'Ta mise a été entièrement perdue.'}); l.pos=null; l.next=now+(180+Math.random()*180)*1000; }
+  if(l.pos&&levValue()<=0){ log(`💥 Liquidation ! Ta position ×${l.pos.L} sur ${STOCKS.find(x=>x.id===l.pos.id).tick} est perdue (${fmt(l.pos.stake)}).`); { const back=Math.floor(l.pos.stake*0.1*tl('lev1')); if(back>0){ g.cash+=back; log('🛟 Assurance levier : '+fmt(back)+' récupérés.'); } toast({head:'💥',name:'Liquidation',desc:back>0?'Mise perdue, '+fmt(back)+' récupérés par ton assurance.':'Ta mise a été entièrement perdue.'}); } l.pos=null; l.next=now+(180+Math.random()*180)*1000; }
   if(!l.pos&&l.offer&&now>l.offer.until){ l.offer=null; l.next=now+(120+Math.random()*120)*1000; }
   if(!l.pos&&!l.offer&&now>=l.next){
     const L=[10,10,20,20,50,100][Math.floor(Math.random()*6)], s=STOCKS[Math.floor(Math.random()*STOCKS.length)];
@@ -959,8 +962,8 @@ function build(){
 }
 
 function save(){
-  const {pid,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({pid,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
+  const {pid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({pid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function load(){
   try{
@@ -1034,7 +1037,7 @@ function bindExtras(){
   $('bqty').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; bqty=b.dataset.bq; $('bqty').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); render(); };
   $('golden').onclick=clickGolden;
   $('talents').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-tl]'); if(b&&el)buyTalent(el.dataset.tl); };
-  $('tl-reset').onclick=()=>askConfirm('Réinitialiser l\'arbre ?','Tous les points d\'héritage dépensés te sont remboursés.','Réinitialiser',()=>{ g.talents={}; renderTalents(); render(); });
+  $('tl-reset').onclick=()=>askConfirm('Réinitialiser l\'arbre ?','Tous les points dépensés te sont remboursés.','Réinitialiser',()=>{ g.talents={}; renderTalents(); render(); });
   $('countries').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-co]'); if(b&&el)buyCountry(el.dataset.co); };
   $('tiers').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-tier]'); if(b&&el)buyTier(+el.dataset.tier); };
   $('quests').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-q]'); if(b&&el)claimQuest(+el.dataset.q); };
@@ -1062,6 +1065,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.4.0',items:['Nouveau : l\'arbre de compétences 🌳 ! Chaque ⭐ de réputation gagnée est un point à dépenser dans des bonus permanents (revenus, clics, prix réduits, bourse, défis…).','Dépenser des points ne baisse pas ta réputation : tes ⭐ boostent toujours tes revenus.','Plusieurs compétences liées aux défis éclair, aux contrats en or et à l\'effet de levier.','2 nouveaux succès.']},
   {v:'0.3.0',items:['Nouveau : les défis éclair ! De temps en temps, une icône 🎯 apparaît : clique dessus puis fais le nombre de clics demandé avant la fin du chrono.','Trois niveaux de difficulté, avec des récompenses en argent (et une étoile pour le plus dur).','3 nouveaux succès liés aux défis.']},
   {v:'0.2.3',items:['Les repères de « prix réels » ont été retirés : c\'est un jeu, pas un simulateur.','Correctif : cette fenêtre « Quoi de neuf ? » s\'affiche maintenant de façon fiable après chaque mise à jour.']},
   {v:'0.2.2',items:['Cette fenêtre « Quoi de neuf ? » t\'explique ce que chaque mise à jour a changé.']},
@@ -1088,6 +1092,6 @@ setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); g.pla
 setInterval(save,15000);
 scheduleEvent(); scheduleGolden(); scheduleChallenge(); setInterval(drawChallenge,150);
 setInterval(tickMarket,1000);
-const slow=()=>{ autoRun(); checkAch(); checkTitles(); checkQuests(); updateBadges(); if(tab==='succes')renderStats(); levTick(); const nw=g.cash+pfValue()+levValue(); if(nw>g.best)g.best=nw; };
+const slow=()=>{ autoRun(); checkAch(); checkTitles(); checkQuests(); updateBadges(); if(tab==='succes')renderStats(); levTick(); if(g.rep>(g.repMax||0))g.repMax=g.rep; const nw=g.cash+pfValue()+levValue(); if(nw>g.best)g.best=nw; };
 slow(); setInterval(slow,700); initBoard();
 (function news(){ setTimeout(()=>{ marketNews(); news(); },(20+Math.random()*25)*1000); })();
