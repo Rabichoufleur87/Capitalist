@@ -228,7 +228,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.1'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.2'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -352,8 +352,11 @@ const TALENTS=[
 ];
 const TL_ALL=TALENTS.flatMap(b=>b.items);
 const tl=id=>(g.talents&&g.talents[id])||0;
-const tlCost=t=>t.c0+t.c1*tl(t.id);
-const tlSpent=()=>TL_ALL.reduce((s,t)=>{let x=0;for(let i=0;i<tl(t.id);i++)x+=t.c0+t.c1*i;return s+x;},0);
+const tlBranch=t=>TALENTS.find(b=>b.items.some(x=>x.id===t.id));
+const branchLevels=t=>tlBranch(t).items.reduce((n,x)=>n+tl(x.id),0);
+// le prix monte avec le niveau de la compétence ET avec le nombre de niveaux déjà achetés dans la même section
+const tlCost=t=>Math.ceil((t.c0+t.c1*tl(t.id))*(1+0.1*branchLevels(t)));
+const tlSpent=()=>{ if(g.tlPaid==null)g.tlPaid=TL_ALL.reduce((s,t)=>{let x=0;for(let i=0;i<tl(t.id);i++)x+=t.c0+t.c1*i;return s+x;},0); return g.tlPaid; };
 const tlFree=()=>Math.max(0,(g.repMax||0)-tlSpent());
 const tlLevels=()=>TL_ALL.reduce((s,t)=>s+tl(t.id),0);
 const tlMax=()=>TL_ALL.reduce((s,t)=>s+t.max,0);
@@ -368,7 +371,7 @@ function renderTalents(){
 }
 function buyTalent(id){
   const t=TL_ALL.find(x=>x.id===id); if(!t||tl(id)>=t.max||tlFree()<tlCost(t))return;
-  g.talents[id]=tl(id)+1; Sound.buy(); log(`🌳 Talent : ${t.name} niveau ${tl(id)}`); renderTalents(); render();
+  const c=tlCost(t); tlSpent(); g.tlPaid+=c; g.talents[id]=tl(id)+1; Sound.buy(); log(`🌳 Talent : ${t.name} niveau ${tl(id)}`); renderTalents(); render();
 }
 
 // ---- Pays (implantations) ----
@@ -647,7 +650,7 @@ const INFO={
   titles:['Titres','Un titre s\'affiche sous le nom de ton entreprise. Chacun se débloque avec un objectif précis ; clique sur un titre débloqué pour l\'afficher.'],
   ach:['Succès','Des défis de plus en plus longs, des quelques minutes jusqu\'à plusieurs semaines de jeu. Les plus difficiles rapportent des points d\'héritage.'],
   pays:['Implantations','Chaque pays donne un bonus permanent (clics, coûts, revenus, bourse…). Les bonus se cumulent. Le prix de chaque nouvelle implantation est bien plus élevé que celui de la précédente.'],
-  talents:['Arbre de compétences','Chaque ⭐ de réputation que tu gagnes est un point à dépenser dans des bonus permanents. Dépenser des points ne fait pas baisser ta réputation : tes ⭐ continuent de booster tes revenus. Le coût augmente à chaque niveau, et tu peux tout réinitialiser pour être remboursé.'],
+  talents:['Arbre de compétences','Chaque ⭐ de réputation que tu gagnes est un point à dépenser dans des bonus permanents. Dépenser des points ne fait pas baisser ta réputation : tes ⭐ continuent de booster tes revenus. Le coût augmente à chaque niveau et à chaque achat dans la même section, et tu peux tout réinitialiser pour être remboursé.'],
   quetes:['Quêtes du jour','5 nouvelles quêtes chaque jour. Chaque récompense vaut 1 % de l\'argent gagné sur ta partie en cours : plus tu es avancé, plus elle est grosse. Enchaîne les jours pour faire grandir ta série : 7 jours d\'affilée = 1 point d\'héritage.'],
   prestige:['Prestige','Quand tu as gagné au moins 1 M€ sur la partie en cours, tu peux revendre ton entreprise : tu repars de zéro mais tu gagnes des points d\'héritage (+10 % de revenus chacun, pour toujours).'],
   holding:['Holding','Le niveau ultime, presque inaccessible : 1 Tn€ gagné et les 10 secteurs possédés. Elle efface tout (même l\'héritage) mais donne des parts ◆ (+100 % de revenus chacune) et des privilèges comme les clics automatiques.'],
@@ -735,7 +738,7 @@ const EVENTS = [
 
 const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
-  pid:'', repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
+  pid:'', tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
   shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
@@ -962,8 +965,8 @@ function build(){
 }
 
 function save(){
-  const {pid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({pid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
+  const {pid,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({pid,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function load(){
   try{
@@ -1037,7 +1040,7 @@ function bindExtras(){
   $('bqty').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; bqty=b.dataset.bq; $('bqty').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); render(); };
   $('golden').onclick=clickGolden;
   $('talents').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-tl]'); if(b&&el)buyTalent(el.dataset.tl); };
-  $('tl-reset').onclick=()=>askConfirm('Réinitialiser l\'arbre ?','Tous les points dépensés te sont remboursés.','Réinitialiser',()=>{ g.talents={}; renderTalents(); render(); });
+  $('tl-reset').onclick=()=>askConfirm('Réinitialiser l\'arbre ?','Tous les points dépensés te sont remboursés.','Réinitialiser',()=>{ g.talents={}; g.tlPaid=0; renderTalents(); render(); });
   $('countries').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-co]'); if(b&&el)buyCountry(el.dataset.co); };
   $('tiers').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-tier]'); if(b&&el)buyTier(+el.dataset.tier); };
   $('quests').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-q]'); if(b&&el)claimQuest(+el.dataset.q); };
@@ -1065,6 +1068,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.2',items:['Dans l\'arbre de compétences, le prix augmente aussi à chaque achat dans la même section : plus tu investis dans une branche, plus ses compétences coûtent cher.']},
   {v:'0.3.1',items:['Nouveau : l\'arbre de compétences 🌳 ! Chaque ⭐ de réputation gagnée est un point à dépenser dans des bonus permanents (revenus, clics, prix réduits, bourse, défis…).','Dépenser des points ne baisse pas ta réputation : tes ⭐ boostent toujours tes revenus.','Plusieurs compétences liées aux défis éclair, aux contrats en or et à l\'effet de levier.','2 nouveaux succès.']},
   {v:'0.3.0',items:['Nouveau : les défis éclair ! De temps en temps, une icône 🎯 apparaît : clique dessus puis fais le nombre de clics demandé avant la fin du chrono.','Trois niveaux de difficulté, avec des récompenses en argent (et une étoile pour le plus dur).','3 nouveaux succès liés aux défis.']},
   {v:'0.2.3',items:['Les repères de « prix réels » ont été retirés : c\'est un jeu, pas un simulateur.','Correctif : cette fenêtre « Quoi de neuf ? » s\'affiche maintenant de façon fiable après chaque mise à jour.']},
