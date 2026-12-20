@@ -29,7 +29,7 @@ SECTORS.push(
    buildings:mk('x',[['🧑‍🚀','Astronaute','Missions en orbite'],['🛰️','Satellites','Internet spatial'],['🚀','Fusées réutilisables','Lancements low-cost'],['🌕','Base lunaire','Exploitation minière'],['🪐','Colonie martienne','Une nouvelle planète'],['🌌','Flotte interstellaire','Au-delà du système solaire']])}
 );
 SECTORS.forEach(s=>s.starter=['mode','conseil','resto'].includes(s.id));
-const PROD=0.12; // vitesse de production globale (plus petit = jeu plus long)
+const PROD=0.08; // vitesse de production globale (plus petit = jeu plus long)
 const M=[1,20,300,5000,80000,1.5e6,4e7,1e9,3e10,1e12]; // multiplicateur de revenu selon l'ordre de déblocage
 const SPRICE={mode:6e4,conseil:6e4,resto:6e4,tech:1e6,immo:1e7,hotel:3e8,sante:3e10,energie:5e12,luxe:4e15,espace:6e18}; // prix par filiale
 const PRICES_OLD=[0,6e4,6e5,6e6,6e7,2e9,1e11,8e12,6e14,5e16]; // prix des filiales (exorbitants à la fin)
@@ -228,7 +228,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.5'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.6'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -431,7 +431,7 @@ const qDef=id=>QDEFS.find(d=>d.id===id);
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const yesterday=()=>new Date(Date.now()-864e5).toLocaleDateString('sv-SE');
 const qTier=()=>Math.max(1,Math.floor(Math.log10(Math.max(10,g.lifetime)))-1);
-const qReward=()=>Math.round(Math.max(100,g.total*0.01)*(1+0.2*tl('quest1'))); // 1 % de l'argent gagné sur la partie en cours
+const qReward=()=>Math.round(Math.max(100,g.total*0.006)*(1+0.2*tl('quest1'))); // 1 % de l'argent gagné sur la partie en cours
 const streakNow=()=>(g.lastWin===today()||g.lastWin===yesterday())?g.streak:0;
 function genQuests(){
   const t=qTier(),pool=[...QDEFS].sort(()=>Math.random()-0.5).slice(0,5);
@@ -503,7 +503,7 @@ function spawnGolden(){
 function clickGolden(){
   $('golden').classList.add('hidden'); clearTimeout(goldTO); g.goldens++; Sound.rank();
   const r=Math.random(); let m;
-  if(r<0.55){ const x=Math.max(50,(g.cps()/boostMult())*20,g.click()*20); gain(x); m=['Contrat en or','+'+fmt(x)+' encaissés']; }
+  if(r<0.55){ const x=Math.max(50,(g.cps()/boostMult())*15,g.click()*15); gain(x); m=['Contrat en or','+'+fmt(x)+' encaissés']; }
   else if(r<0.85){ boost={cps:3,click:1,until:Date.now()+20000,label:'Frénésie commerciale : revenus ×3'}; m=['Frénésie commerciale','Revenus ×3 pendant 20 s']; }
   else { boost={cps:1,click:10,until:Date.now()+10000,label:'Frénésie de clics : clics ×10'}; m=['Frénésie de clics','Clics ×10 pendant 10 s']; }
   toast({head:'💼',name:m[0],desc:m[1]}); log('💼 '+m[0]+' : '+m[1]); scheduleGolden(); render();
@@ -693,7 +693,7 @@ const INFO={
   ach:['Succès','Des défis de plus en plus longs, des quelques minutes jusqu\'à plusieurs semaines de jeu. Les plus difficiles rapportent des points d\'héritage.'],
   pays:['Implantations','Chaque pays donne un bonus permanent (clics, coûts, revenus, bourse…). Les bonus se cumulent. Le prix de chaque nouvelle implantation est bien plus élevé que celui de la précédente.'],
   talents:['Arbre de compétences','Chaque ⭐ de réputation que tu gagnes est un point à dépenser dans des bonus permanents. Dépenser des points ne fait pas baisser ta réputation : tes ⭐ continuent de booster tes revenus. Le coût augmente à chaque niveau et à chaque achat dans la même section, et tu peux tout réinitialiser pour être remboursé.'],
-  quetes:['Quêtes du jour','5 nouvelles quêtes chaque jour. Chaque récompense vaut 1 % de l\'argent gagné sur ta partie en cours : plus tu es avancé, plus elle est grosse. Enchaîne les jours pour faire grandir ta série : 7 jours d\'affilée = 1 point d\'héritage.'],
+  quetes:['Quêtes du jour','5 nouvelles quêtes chaque jour. Chaque récompense vaut 0,6 % de l\'argent gagné sur ta partie en cours : plus tu es avancé, plus elle est grosse. Enchaîne les jours pour faire grandir ta série : 7 jours d\'affilée = 1 point d\'héritage.'],
   prestige:['Prestige','Quand tu as gagné au moins 1 M€ sur la partie en cours, tu peux revendre ton entreprise : tu repars de zéro mais tu gagnes des points d\'héritage (+10 % de revenus chacun, pour toujours).'],
   holding:['Holding','Le niveau ultime, presque inaccessible : 1 Tn€ gagné et les 10 secteurs possédés. Elle efface tout (même l\'héritage) mais donne des parts ◆ (+100 % de revenus chacune) et des privilèges comme les clics automatiques.'],
   perks:['Privilèges','Achetés avec tes parts ◆ de holding, ils sont conservés pour toujours. Les privilèges automatiques peuvent être activés ou désactivés d\'un clic.'],
@@ -770,8 +770,8 @@ const EVENTS = [
       { label:'Payer un expert-comptable (-2 % )', run:g=>{g.cash*=0.98;return 'L\'expert a tout validé.';} } ] },
   { title:'🎁 Gros contrat', text:'Une entreprise te propose un contrat exceptionnel.',
     choices:[
-      { label:'Accepter (+ 60 s de revenu)', run:g=>{const x=Math.max(50,g.cps()*60);g.cash+=x;g.total+=x;return `+${fmt(x)} encaissés !`;} },
-      { label:'Négocier (50 % de chances de x2)', run:g=>{ if(Math.random()<.5){const x=Math.max(100,g.cps()*120);g.cash+=x;g.total+=x;return `Négociation réussie : +${fmt(x)} !`;} return 'Le client a refusé… rien gagné.'; } } ] },
+      { label:'Accepter (+ 45 s de revenu)', run:g=>{const x=Math.max(50,g.cps()*45);g.cash+=x;g.total+=x;return `+${fmt(x)} encaissés !`;} },
+      { label:'Négocier (50 % de chances de x2)', run:g=>{ if(Math.random()<.5){const x=Math.max(100,g.cps()*90);g.cash+=x;g.total+=x;return `Négociation réussie : +${fmt(x)} !`;} return 'Le client a refusé… rien gagné.'; } } ] },
   { title:'💡 Idée d\'équipe', text:'Ton équipe propose d\'organiser une réunion d\'amélioration.',
     choices:[
       { label:'Organiser la réunion (+1 réputation)', run:g=>{g.rep+=1;return 'Bonne ambiance, +1 réputation.';} },
@@ -1112,6 +1112,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.6',items:['Le jeu dure environ 50 % plus longtemps : les équipes produisent moins vite (-33 %).','Récompenses rééquilibrées pour suivre : quêtes à 0,6 % de l\'argent gagné (au lieu de 1 %), contrats en or à 15 s de revenus, gros contrat à 45 s / 90 s.']},
   {v:'0.3.5',items:['Correction : des clics (recruter, améliorations, pays…) pouvaient être « avalés » car les boutons étaient redessinés 10 fois par seconde. Ils ne sont plus modifiés que quand leur contenu change vraiment.','Meilleure réactivité des boutons sur téléphone (plus de zoom au double-tap).']},
   {v:'0.3.4',items:['Les défis éclair « X clics en Y secondes » sont remplacés par de vraies décisions de direction 📋 : une icône apparaît de temps en temps, avec un choix à faire pour l\'un de tes secteurs (marketing, grève, investissement risqué, prix, qualité, partenariat…).','Chaque option a un coût et des conséquences réelles : un bonus ou un malus de production sur CE secteur pendant plusieurs minutes, parfois avec du hasard ou un contrecoup. Les effets en cours s\'affichent en haut de l\'écran.','La compétence « Réflexes » devient « Sens des affaires » : +15 % de durée sur les effets positifs par niveau.']},
   {v:'0.3.3',items:['Équilibrage : les filiales de fin de partie (Laboratoire de santé, Énergie, Maison de luxe et surtout Conquête spatiale) coûtent beaucoup plus cher, pour compenser la force de l\'arbre de compétences.']},
