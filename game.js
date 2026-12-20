@@ -1184,7 +1184,7 @@ function sectorPrice(id){ return Math.ceil((SPRICE[id]||6e4)*cfx('secPrice')*Mat
 
 const nextPlanet=()=>(g.sectors.includes('espace')||exiled())?PLANETS.find(p=>!g.sectors.includes(p.id)):null;
 const sparkSvg=h=>{ if(h.length<2)return ''; const w=110,hh=22,pts=h.map((v,i)=>(i/(h.length-1)*w).toFixed(1)+','+(hh-Math.max(0,Math.min(1,(v-0.3)/1.9))*hh).toFixed(1)).join(' '); return `<svg class="spk" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`; };
-let plSel=-1;
+let plSel=-1,plLastId=null;
 const TIC={plain:'',ore:'⛏️',ice:'🧊',geo:'🌋',sun:'☀️'},TNAME={plain:'Terrain plat',ore:'Gisement de minerai',ice:'Champ de glace',geo:'Faille géothermique',sun:'Dune ensoleillée'};
 function buildPlanetTab(){
   const id=tab,P=sector(id); if(!P||!P.planet)return; const s=pst(id); plSel=-1;
@@ -1426,9 +1426,14 @@ function render(){
   if(tab==='prestige')updatePrestige();
   document.querySelectorAll('[data-sec] button').forEach(b=>{ const id=b.closest('[data-sec]').dataset.sec; if(isPl(id)){ setTx(b,'Coloniser'); const q=planetGoal(id); b.disabled=q[0]<q[1]; return; } const p=sectorPrice(id); setTx(b,'Débloquer · '+fmt(p)); b.disabled=g.cash<p; });
   document.querySelectorAll('[data-goal]').forEach(el=>{ const id=el.dataset.goal,q=planetGoal(id),t='Objectif : gagner '+q[2](q[1])+' au total ('+q[3]+') · '+q[2](Math.min(q[0],q[1]))+' / '+q[2](q[1]); setTx(el,t); const i=document.querySelector('[data-gb="'+id+'"]'); if(i)i.style.width=Math.min(100,q[0]/q[1]*100)+'%'; });
-  { const pb=$('pcur'); if(pb){ if(isPl(tab)){ const sc=sector(tab); pb.classList.remove('hidden'); const v=sc.icon+' '+sc.cur.name+' : '+fmtS(tab,bal(tab)); if(pb.textContent!==v)pb.textContent=v; } else pb.classList.add('hidden'); } }
-  $('cash').textContent=fmt(g.cash);
-  $('cps').textContent=fmt(g.cps());
+  { const pb=$('pcur'); if(pb){ if(false){ const sc=sector(tab); pb.classList.remove('hidden'); const v=sc.icon+' '+sc.cur.name+' : '+fmtS(tab,bal(tab)); if(pb.textContent!==v)pb.textContent=v; } else pb.classList.add('hidden'); } }
+  if(exiled()){
+    const pid=isPl(tab)&&isSector(tab)?tab:(plLastId&&g.sectors.includes(plLastId)?plLastId:g.sectors.find(isPl)),sc=sector(pid),st=pstat(pid),lb=document.querySelectorAll('.stats .label');
+    plLastId=pid;
+    const t1=sc.cur.name,t2='Production / seconde',n1=lb[0].firstChild,n2=lb[1].firstChild; if(n1&&n1.nodeType===3&&n1.textContent!==t1+' ')n1.textContent=t1+' '; if(n2&&n2.nodeType===3&&n2.textContent!==t2+' ')n2.textContent=t2+' ';
+    setTx($('cash'),sc.icon+' '+fmtS(pid,bal(pid)));
+    setTx($('cps'),fmtS(pid,(st.mineR+0.3-st.refR)*st.unit+st.refR/st.ratio*5*st.unit));
+  } else { $('cash').textContent=fmt(g.cash); $('cps').textContent=fmt(g.cps()); }
   if(typeof updateStocks==='function'&&document.querySelector('[data-s]'))updateStocks(false);
   $('rep').textContent='⭐ '+g.rep;
   if(isPl(tab)&&isSector(tab))updatePlanet(); else $('clickval').textContent='+'+fmt(g.click());
