@@ -238,7 +238,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.2.1'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.2.2'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1037,6 +1037,27 @@ function startIntro(chapter){
   };
 }
 if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`);
+// ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
+// À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
+const CHANGELOG=[
+  {v:'0.2.2',items:['Cette fenêtre « Quoi de neuf ? » t\'explique ce que chaque mise à jour a changé.']},
+  {v:'0.2.1',items:['Le numéro de version est affiché tout en bas de la page.']},
+  {v:'0.2.0',items:['Classement commun à tous les joueurs : clique sur un joueur pour voir ses statistiques.','Repères de prix réels (salaires, coûts de création) sur les recrutements et les filiales.','Bouton « Envoyer mon avis » dans ⚙️ Paramètres pour remonter bugs et idées.','5 quêtes par jour, sauvegarde par code, effet de levier en bourse.']}
+];
+const vNum=v=>v.split('.').reduce((a,n)=>a*1000+(+n||0),0);
+function showNews(){
+  const seenKey=SAVE_KEY+'-seen',seen=localStorage.getItem(seenKey);
+  if(!g.company){ localStorage.setItem(seenKey,APP_VERSION); return; } // nouveau joueur : rien à annoncer
+  if(seen===APP_VERSION)return;
+  const list=CHANGELOG.filter(c=>!seen||vNum(c.v)>vNum(seen)).slice(0,4);
+  localStorage.setItem(seenKey,APP_VERSION);
+  if(!list.length)return;
+  const box=$('news-body'); box.textContent='';
+  list.forEach(c=>{ const h=document.createElement('b'); h.textContent='Version '+c.v; const ul=document.createElement('ul'); c.items.forEach(t=>{ const li=document.createElement('li'); li.textContent=t; ul.appendChild(li); }); box.append(h,ul); });
+  $('news-ok').onclick=()=>$('news').classList.add('hidden');
+  setTimeout(()=>$('news').classList.remove('hidden'),700);
+}
+showNews();
 let t=Date.now();
 setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); g.played+=dt; if(perkOn('autoclick')&&g.company)gain(g.click()*10*dt); render(); },100);
 setInterval(save,15000);

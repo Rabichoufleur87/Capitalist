@@ -301,3 +301,10 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:5px;font:600 .72r
 
 .foot{text-align:center;padding:18px 16px 28px;color:#b8ad86;font:500 .8rem Inter,sans-serif;border-top:1px solid var(--line);margin-top:24px}
 .foot .ver{position:static;opacity:1;color:#b8ad86;font-size:.8rem;pointer-events:auto}
+
+.card.news{max-width:460px;width:90vw;max-height:80vh;overflow:auto;text-align:left}
+.card.news h3{text-align:center}
+.card.news b{color:var(--gold2)}
+.card.news ul{margin:6px 0 14px;padding-left:20px;color:var(--txt)}
+.card.news li{margin:4px 0}
+.card.news .gold{display:block;margin:6px auto 0}
