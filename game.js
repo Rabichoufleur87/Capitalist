@@ -28,11 +28,29 @@ SECTORS.push(
   {id:'espace',icon:'🚀',name:'Conquête spatiale',desc:'Fusées, satellites et colonies',work:'Lancer une mission',
    buildings:mk('x',[['🧑‍🚀','Astronaute','Missions en orbite'],['🛰️','Satellites','Internet spatial'],['🚀','Fusées réutilisables','Lancements low-cost'],['🌕','Base lunaire','Exploitation minière'],['🪐','Colonie martienne','Une nouvelle planète'],['🌌','Flotte interstellaire','Au-delà du système solaire']])}
 );
+
+// ---- Planètes (débloquées après la Conquête spatiale) ----
+SECTORS.push(
+  {id:'lune',icon:'🌕',name:'Colonie lunaire',planet:true,desc:'Mines d\'hélium-3 et villes sous dôme',work:'Exporter une cargaison',
+   buildings:mk('pl',[['⛏️','Mineur lunaire','Extrait l\'hélium-3'],['🏠','Dôme résidentiel','Loge les colons'],['🏭','Usine sous dôme','Fabrique sur place'],['🛰️','Relais de lancement','Exporte vers la Terre'],['🎢','Parc en apesanteur','Tourisme lunaire'],['🌆','Capitale lunaire','Métropole sous cloche']])},
+  {id:'mars',icon:'🔴',name:'Mars Industries',planet:true,desc:'Terraformation et villes rouges',work:'Lancer un chantier',
+   buildings:mk('pm',[['🤖','Robot foreur','Creuse le sol martien'],['💧','Extracteur d\'eau','Eau des calottes polaires'],['🌱','Serre géante','Premières cultures'],['🏗️','Atelier de terraformation','Épaissit l\'atmosphère'],['🚄','Hyperloop martien','Relie les cités'],['🏙️','Cité Olympus','Capitale martienne']])},
+  {id:'venus',icon:'🟡',name:'Cités de Vénus',planet:true,desc:'Villes flottantes dans les nuages',work:'Vendre une suite flottante',
+   buildings:mk('pv',[['🎈','Ballon-station','Plateforme dans les nuages'],['⚗️','Collecteur d\'acide','Ressource chimique'],['🏨','Hôtel nuage','Séjours au-dessus des nuages'],['🔬','Laboratoire atmosphérique','Recherches uniques'],['⚡','Centrale thermique','Énergie du sol brûlant'],['🏛️','Cité-nuage','Métropole flottante']])},
+  {id:'europe',icon:'🧊',name:'Europe · Lune de Jupiter',planet:true,desc:'Océans sous la glace',work:'Forer la glace',
+   buildings:mk('pe',[['🧊','Foreuse de glace','Perce la banquise'],['🐙','Base sous-marine','Explore l\'océan caché'],['🧪','Labo biologique','Cherche la vie'],['💎','Mine de glace','Eau pure exportée'],['🚢','Flotte abyssale','Transport sous-marin'],['🌊','Capitale des abysses','Cité sous la glace']])},
+  {id:'titan',icon:'🟠',name:'Titan Énergie',planet:true,desc:'Lacs de méthane et carburant',work:'Pomper du méthane',
+   buildings:mk('pt',[['🛢️','Pompe à méthane','Remplit les réservoirs'],['⛽','Raffinerie orbitale','Carburant de fusée'],['🪁','Drone d\'exploration','Cartographie Titan'],['🏭','Usine cryogénique','Produits à -180 °C'],['🚀','Port de ravitaillement','Plaque tournante du système'],['🌌','Station Saturne','Base de l\'anneau']])},
+  {id:'proxima',icon:'⭐',name:'Proxima b · Autre étoile',planet:true,desc:'Le premier monde hors du Système solaire',work:'Fonder un comptoir',
+   buildings:mk('pp',[['🛸','Vaisseau pionnier','Premiers colons'],['🔭','Observatoire stellaire','Cartographie la galaxie'],['🌍','Biosphère','Terre de remplacement'],['⚛️','Réacteur à fusion','Énergie stellaire'],['📡','Réseau interstellaire','Commerce entre étoiles'],['✨','Capitale galactique','Empire de plusieurs mondes']])},
+);
+const BASE=SECTORS.filter(s=>!s.planet),PLANETS=SECTORS.filter(s=>s.planet);
+const nBase=()=>g.sectors.filter(id=>{const x=sector(id);return x&&!x.planet;}).length;
 SECTORS.forEach(s=>s.starter=['mode','conseil','resto'].includes(s.id));
 const PROD=0.08; // vitesse de production globale (plus petit = jeu plus long)
 const M=[1,20,300,5000,80000,1.5e6,4e7,1e9,3e10,1e12]; // multiplicateur de revenu selon l'ordre de déblocage
-const SM={mode:1,conseil:1,resto:1,tech:5000,immo:8e4,hotel:1.5e6,sante:4e7,energie:1e9,luxe:3e10,espace:1e12}; // échelle de prix/revenus FIXE par secteur (indépendante de l'ordre d'achat)
-const SPRICE={mode:6e4,conseil:6e4,resto:6e4,tech:1e6,immo:1e7,hotel:3e8,sante:3e10,energie:5e12,luxe:4e15,espace:6e18}; // prix par filiale
+const SM={mode:1,conseil:1,resto:1,tech:5000,immo:8e4,hotel:1.5e6,sante:4e7,energie:1e9,luxe:3e10,espace:1e12,lune:3e12,mars:1.2e13,venus:5e13,europe:2e14,titan:8e14,proxima:3.2e15}; // échelle de prix/revenus FIXE par secteur (indépendante de l'ordre d'achat)
+const SPRICE={mode:6e4,conseil:6e4,resto:6e4,tech:1e6,immo:1e7,hotel:3e8,sante:3e10,energie:5e12,luxe:4e15,espace:6e18,lune:1.4e20,mars:1e21,venus:5.7e21,europe:3.6e22,titan:2.2e23,proxima:1.35e24}; // prix par filiale
 const PRICES_OLD=[0,6e4,6e5,6e6,6e7,2e9,1e11,8e12,6e14,5e16]; // prix des filiales (exorbitants à la fin)
 const sector=id=>SECTORS.find(s=>s.id===id);
 
@@ -81,8 +99,8 @@ const ACH=[
   {id:'t1m',  icon:'🏆',name:'Millionnaire',         desc:'Gagne 1 000 000 € au total',  prog:()=>[g.total,1000000],   reward:{rep:5}},
   {id:'r5',   icon:'⭐',name:'Bonne réputation',     desc:'Atteins 5 de réputation',     prog:()=>[g.rep,5],           reward:{cash:500}},
   {id:'r10',  icon:'🌟',name:'Référence du secteur', desc:'Atteins 10 de réputation',    prog:()=>[g.rep,10],          reward:{cash:5000}},
-  {id:'s2',  icon:'🏢',name:'Diversification',      desc:'Rachète une 2e activité',     prog:()=>[g.sectors.length,2],reward:{rep:2}},
-  {id:'s5',  icon:'🌍',name:'Conglomérat',          desc:'Possède les 5 secteurs',      prog:()=>[g.sectors.length,5],reward:{rep:5}},
+  {id:'s2',  icon:'🏢',name:'Diversification',      desc:'Rachète une 2e activité',     prog:()=>[nBase(),2],reward:{rep:2}},
+  {id:'s5',  icon:'🌍',name:'Conglomérat',          desc:'Possède les 5 secteurs',      prog:()=>[nBase(),5],reward:{rep:5}},
   {id:'ev5',  icon:'📞',name:'Gestionnaire de crise',desc:'Résous 5 événements',         prog:()=>[g.evCount,5],       reward:{rep:1}},
   {id:'b1',   icon:'📈',name:'Premier ordre',        desc:'Achète une action en bourse', prog:()=>[g.trades,1],        reward:{cash:50}},
   {id:'b10k', icon:'🏦',name:'Portefeuille garni',   desc:'Détiens 10 000 € d\'actions', prog:()=>[pfValue(),10000],  reward:{rep:2}},
@@ -92,7 +110,7 @@ const ACH=[
   {id:'t10m', icon:'💎',name:'Dix millions',         desc:'Gagne 10 M€ au total',        prog:()=>[g.lifetime,1e7],    reward:{rep:5}},
   {id:'t1b',  icon:'👑',name:'Milliardaire',         desc:'Gagne 1 Md€ au total',        prog:()=>[g.lifetime,1e9],    reward:{rep:10}},
   {id:'r25',  icon:'🌠',name:'Icône du business',    desc:'Atteins 25 de réputation',    prog:()=>[g.rep,25],          reward:{cash:100000}},
-  {id:'s3',   icon:'🏬',name:'Groupe en croissance', desc:'Possède 3 secteurs',          prog:()=>[g.sectors.length,3],reward:{rep:3}},
+  {id:'s3',   icon:'🏬',name:'Groupe en croissance', desc:'Possède 3 secteurs',          prog:()=>[nBase(),3],reward:{rep:3}},
   {id:'ev25', icon:'🧯',name:'Pompier de service',   desc:'Résous 25 événements',        prog:()=>[g.evCount,25],      reward:{rep:3}},
   {id:'b50',  icon:'💹',name:'Trader',               desc:'Passe 50 ordres en bourse',   prog:()=>[g.trades,50],       reward:{rep:2}},
   {id:'cr1',  icon:'⛈️',name:'Premier orage',        desc:'Traverse une crise économique',prog:()=>[g.crises,1],       reward:{cash:5000}},
@@ -104,7 +122,7 @@ const ACH=[
   {id:'c1m',  icon:'🤖',name:'Cyborg du travail',    desc:'Travaille 100 000 fois',        prog:()=>[g.clicks,1e5],      reward:{rep:6}},
   {id:'e500', icon:'🏙️',name:'Ville entreprise',      desc:'Possède 500 employés/outils',   prog:()=>[owned_n(),500],     reward:{rep:10}},
   {id:'e2000',icon:'🌆',name:'Mégalopole',            desc:'Possède 2 000 employés/outils', prog:()=>[owned_n(),2000],    reward:{rep:9}},
-  {id:'s10',  icon:'🪐',name:'Omniprésent',           desc:'Possède les 10 secteurs',       prog:()=>[g.sectors.length,10],reward:{rep:15}},
+  {id:'s10',  icon:'🪐',name:'Omniprésent',           desc:'Possède les 10 secteurs',       prog:()=>[nBase(),10],reward:{rep:15}},
   {id:'co3',  icon:'✈️',name:'Premiers pas à l\'étranger',desc:'Implante-toi dans 3 pays', prog:()=>[g.countries.length,3],reward:{rep:3}},
   {id:'co8',  icon:'🌐',name:'Multinationale',        desc:'Implante-toi dans les 8 pays',  prog:()=>[g.countries.length,8],reward:{rep:15}},
   {id:'ti10', icon:'🔝',name:'Sommet',                desc:'Atteins le palier 10 d\'une entreprise',prog:()=>[Math.max(0,...Object.values(g.tiers)),10],reward:{rep:5}},
@@ -148,8 +166,8 @@ const ACH=[
   {id:'cp1t',icon:'🛸',name:'Bn par seconde',desc:'Atteins 1 Bn€ de revenu par seconde',prog:()=>[g.cps(),1e12],reward:{rep:6}},
   {id:'r50',icon:'🌟',name:'Personnalité reconnue',desc:'Atteins 50 de réputation',prog:()=>[g.rep,50],reward:{rep:5}},
   {id:'r200',icon:'🌞',name:'Mythe vivant',desc:'Atteins 200 de réputation',prog:()=>[g.rep,200],reward:{rep:12}},
-  {id:'s4',icon:'🏬',name:'Quatre activités',desc:'Possède 4 secteurs',prog:()=>[g.sectors.length,4],reward:{rep:2}},
-  {id:'s7',icon:'🏗️',name:'Sept activités',desc:'Possède 7 secteurs',prog:()=>[g.sectors.length,7],reward:{rep:6}},
+  {id:'s4',icon:'🏬',name:'Quatre activités',desc:'Possède 4 secteurs',prog:()=>[nBase(),4],reward:{rep:2}},
+  {id:'s7',icon:'🏗️',name:'Sept activités',desc:'Possède 7 secteurs',prog:()=>[nBase(),7],reward:{rep:6}},
   {id:'co5',icon:'🧳',name:'Globe-trotteur',desc:'Implante-toi dans 5 pays',prog:()=>[g.countries.length,5],reward:{rep:5}},
   {id:'ti50',icon:'🧗',name:'Alpiniste',desc:'Atteins 50 paliers au total',prog:()=>[Object.values(g.tiers).reduce((a,b)=>a+b,0),50],reward:{rep:10}},
   {id:'q1',icon:'📌',name:'Première quête',desc:'Récupère 1 quête',prog:()=>[g.questsDone,1],reward:{cash:100}},
@@ -167,6 +185,7 @@ const ACH=[
   {id:'sk20',icon:'🌿',name:'Arbre en croissance',desc:'Monte 20 niveaux de compétences',prog:()=>[tlLevels(),20],reward:{rep:3}},
   {id:'ch10',icon:'🧠',name:'Décideur',desc:'Prends 10 décisions',prog:()=>[g.challenges||0,10],reward:{rep:2}},
   {id:'ch250',icon:'🎓',name:'Maître stratège',desc:'Prends 250 décisions',prog:()=>[g.challenges||0,250],reward:{rep:15}},
+  {id:'topsecret',icon:'🕵️',name:'Top secret',secret:true,desc:'Un nouveau monde s\'ouvre à toi : cherche l\'onglet 🪐.',prog:()=>[g.sectors.includes('espace')?1:0,1],reward:{rep:5}},
   {id:'perf', icon:'🎖️',name:'Perfectionniste',      desc:'Débloque tous les autres succès',prog:()=>[Object.keys(g.ach).length,ACH.length-1],reward:{rep:15}},
 ];
 const rewardTxt=r=>r.cash?'+'+fmt(r.cash):r.legacy?'+'+r.legacy+' ✦ héritage':'+'+r.rep+' ⭐';
@@ -183,13 +202,14 @@ function checkAch(){
     const [c,t]=a.prog();
     if(c>=t){ g.ach[a.id]=true; if(a.reward.cash)g.cash+=a.reward.cash; if(a.reward.rep)g.rep+=a.reward.rep; if(a.reward.legacy)g.legacy+=a.reward.legacy; Sound.rank(); toast(a); log('🏆 Succès : '+a.name); }
   });
-  $('ach-count').textContent=Object.keys(g.ach).length+' / '+ACH.length;
+  $('ach-count').textContent=Object.keys(g.ach).length+' / '+ACH.filter(a=>!a.secret||g.ach[a.id]).length;
   $('ach').innerHTML=ACH.map(a=>{
     const done=g.ach[a.id],[c,t]=a.prog(),pct=Math.min(100,c/t*100);
+    if(a.secret&&!done)return `<div class="ach-card"><div class="t">🔒 ???</div><div class="d">Succès secret</div><div class="r">Récompense : ???</div></div>`;
     return `<div class="ach-card ${done?'done':''}"><div class="t">${a.icon} ${a.name} ${done?'✓':''}</div><div class="d">${a.desc}</div>`+
       (done?'':`<div class="bar"><i style="width:${pct}%"></i></div>`)+`<div class="r">Récompense : ${rewardTxt(a.reward)}</div></div>`;
   }).join('');
-  const next=ACH.filter(a=>!g.ach[a.id]).map(a=>{const [c,t]=a.prog();return {a,c,t,r:c/t};}).sort((x,y)=>y.r-x.r).slice(0,3);
+  const next=ACH.filter(a=>!g.ach[a.id]&&!a.secret).map(a=>{const [c,t]=a.prog();return {a,c,t,r:c/t};}).sort((x,y)=>y.r-x.r).slice(0,3);
   $('goals').innerHTML=next.map(n=>`<div class="goal"><div class="row"><span>${n.a.icon} ${n.a.desc}</span><span>${n.c>=1000?fmt(n.c).replace(' €',''):Math.floor(n.c)} / ${n.t>=1000?fmt(n.t).replace(' €',''):n.t}</span></div><div class="bar"><i style="width:${Math.min(100,n.r*100)}%"></i></div></div>`).join('')||'<p class="hint">Tous les succès sont débloqués, bravo patron !</p>';
 }
 
@@ -232,12 +252,13 @@ const TITLES=[
   {id:'chef',   name:'Chef d\'entreprise',   desc:'Gagne 10 000 € au total',         ok:()=>g.lifetime>=1e4},
   {id:'invest', name:'Investisseur avisé',   desc:'Succès « Portefeuille garni »',   ok:()=>!!g.ach.b10k},
   {id:'requin', name:'Requin de la bourse',  desc:'Succès « Requin de la bourse »',  ok:()=>!!g.ach.bp},
-  {id:'annee',  name:'Patron de l\'année',   desc:'10 de réputation et 3 secteurs',  ok:()=>g.rep>=10&&g.sectors.length>=3},
+  {id:'annee',  name:'Patron de l\'année',   desc:'10 de réputation et 3 secteurs',  ok:()=>g.rep>=10&&nBase()>=3},
   {id:'magnat', name:'Magnat',               desc:'Gagne 10 M€ au total',            ok:()=>g.lifetime>=1e7},
   {id:'crise',  name:'Roi de la crise',      desc:'Traverse 3 crises économiques',   ok:()=>g.crises>=3},
   {id:'monde',  name:'Citoyen du monde',     desc:'Implante-toi dans les 8 pays',    ok:()=>g.countries.length>=8},
   {id:'titan',  name:'Titan',                desc:'Gagne 1 Bn€ au total',            ok:()=>g.lifetime>=1e12},
   {id:'chance', name:'Chasseur de contrats', desc:'Attrape 50 contrats en or',       ok:()=>g.goldens>=50},
+  {id:'secret',name:'Top secret',secret:true,desc:'Tu as percé le secret des étoiles',ok:()=>g.sectors.includes('espace')},
   {id:'stag',  name:'Stagiaire promu',      desc:'Recrute 10 équipes',              ok:()=>g.teamsBought>=10},
   {id:'rh',     name:'Directeur des RH',     desc:'Recrute 250 équipes',             ok:()=>g.teamsBought>=250},
   {id:'recr',   name:'Bâtisseur d\'équipes', desc:'Recrute 1 500 équipes',           ok:()=>g.teamsBought>=1500},
@@ -247,9 +268,9 @@ const TITLES=[
   {id:'mrd',    name:'Milliardaire',         desc:'Gagne 1 Md€ au total',            ok:()=>g.lifetime>=1e9},
   {id:'bn',     name:'Empereur des affaires',desc:'Gagne 1 000 Bn€ au total',        ok:()=>g.lifetime>=1e15},
   {id:'dieu',   name:'Maître de l\'économie',desc:'Gagne 1 Qi€ au total',            ok:()=>g.lifetime>=1e18},
-  {id:'multi',  name:'Entrepreneur en série',desc:'Possède 3 secteurs',              ok:()=>g.sectors.length>=3},
-  {id:'holdi',  name:'Patron de groupe',     desc:'Possède 6 secteurs',              ok:()=>g.sectors.length>=6},
-  {id:'tout',   name:'Empire total',         desc:'Possède les 10 secteurs',         ok:()=>g.sectors.length>=SECTORS.length},
+  {id:'multi',  name:'Entrepreneur en série',desc:'Possède 3 secteurs',              ok:()=>nBase()>=3},
+  {id:'holdi',  name:'Patron de groupe',     desc:'Possède 6 secteurs',              ok:()=>nBase()>=6},
+  {id:'tout',   name:'Empire total',         desc:'Possède les 10 secteurs',         ok:()=>nBase()>=BASE.length},
   {id:'expat',  name:'Expatrié',             desc:'Implante-toi dans 3 pays',        ok:()=>g.countries.length>=3},
   {id:'rep25',  name:'Figure respectée',     desc:'Atteins 25 de réputation',        ok:()=>g.rep>=25},
   {id:'rep75',  name:'Icône du business',    desc:'Atteins 75 de réputation',        ok:()=>g.rep>=75},
@@ -276,7 +297,7 @@ function checkTitles(){
   TITLES.forEach(t=>{ if(!g.titles[t.id]&&t.ok()){ g.titles[t.id]=true; if(t.id!=='jeune'){ Sound.rank(); toast({head:'✦ Nouveau titre',name:t.name,desc:t.desc}); log('✦ Titre débloqué : '+t.name); } } });
   const key=g.title+Object.keys(g.titles).join();
   if(key===titlesKey)return; titlesKey=key;
-  $('titles').innerHTML=TITLES.map(t=>g.titles[t.id]?`<button data-ti="${t.id}" class="${g.title===t.id?'on':''}" title="${t.desc}">${t.name}</button>`:`<button disabled title="${t.desc}">🔒 ${t.desc}</button>`).join('');
+  $('titles').innerHTML=TITLES.map(t=>g.titles[t.id]?`<button data-ti="${t.id}" class="${g.title===t.id?'on':''}" title="${t.desc}">${t.name}</button>`:`<button disabled title="${t.secret?'Titre secret':t.desc}">🔒 ${t.secret?'???':t.desc}</button>`).join('');
   applyNames();
 }
 
@@ -544,7 +565,7 @@ function checkQuests(){
 }
 
 // ---- Multiplicateur global ----
-function globalMult(){ return g.cpsMult*repMult()*legacyMult()*cycleMult()*cfx('cps')*(1+0.05*tl('prod1'))*(1+0.01*tl('synergy1')*g.sectors.length)*holdMult()*boostMult(); }
+function globalMult(){ return g.cpsMult*repMult()*legacyMult()*cycleMult()*cfx('cps')*(1+0.05*tl('prod1'))*(1+0.01*tl('synergy1')*nBase())*holdMult()*boostMult(); }
 const unitProd=b=>b.cps*Math.pow(TIER_MULT,g.tiers[b.sec]||0)*globalMult()*secFx(b.sec);
 let bqty='1';
 function bulk(b){
@@ -665,7 +686,7 @@ function drawBoost(){
 
 // ---- Holding (deuxième niveau de prestige) ----
 const HOLD_TARGET=1e18;
-const holdGain=()=>(g.total>=HOLD_TARGET&&g.sectors.length>=SECTORS.length)?Math.floor(Math.cbrt(g.total/HOLD_TARGET)):0;
+const holdGain=()=>(g.total>=HOLD_TARGET&&nBase()>=BASE.length)?Math.floor(Math.cbrt(g.total/HOLD_TARGET)):0;
 const holdMult=()=>1+g.shares;
 const PERKS=[
   {id:'autoclick',icon:'🖱️',name:'Clics automatiques',     desc:'10 clics par seconde, en permanence',               cost:1,toggle:true},
@@ -692,9 +713,9 @@ function renderHolding(){
 }
 function updateHolding(){
   $('h-sh').textContent='◆ '+g.shares; $('h-bonus').textContent='×'+holdMult(); $('h-gain').textContent='+'+holdGain();
-  const r1=Math.min(1,g.total/HOLD_TARGET),r2=g.sectors.length/SECTORS.length;
+  const r1=Math.min(1,g.total/HOLD_TARGET),r2=nBase()/BASE.length;
   $('h-req').innerHTML=`<div class="req ${r1>=1?'ok':''}"><div class="row"><span>Gagner 1 Tn€ sur la partie en cours</span><span>${fmt(g.total)} / ${fmt(HOLD_TARGET)}</span></div><div class="bar"><i style="width:${r1*100}%"></i></div></div>`+
-    `<div class="req ${r2>=1?'ok':''}"><div class="row"><span>Posséder les 10 secteurs</span><span>${g.sectors.length} / ${SECTORS.length}</span></div><div class="bar"><i style="width:${r2*100}%"></i></div></div>`;
+    `<div class="req ${r2>=1?'ok':''}"><div class="row"><span>Posséder les 10 secteurs</span><span>${nBase()} / ${BASE.length}</span></div><div class="bar"><i style="width:${r2*100}%"></i></div></div>`;
   const b=$('holding-btn'); b.disabled=holdGain()<1; b.textContent=holdGain()<1?'Conditions non remplies':'Fonder la holding (+'+holdGain()+' ◆)';
 }
 function perkAction(id){
@@ -727,8 +748,9 @@ let tabsVis='';
 function updateBadges(){
   const vis=(g.legacy>0||tlLevels()>0)+'|'+(g.prestiges>0||g.shares>0)+'|'+g.sectors.length; if(vis!==tabsVis){ tabsVis=vis; renderTabs(); }
   const c=g.cash,cond={
-    filiales:()=>SECTORS.some(x=>!g.sectors.includes(x.id)&&c>=sectorPrice(x.id)),
+    filiales:()=>BASE.some(x=>!g.sectors.includes(x.id)&&c>=sectorPrice(x.id)),
     pays:()=>g.countries.length<COUNTRIES.length&&c>=countryPrice(),
+    planetes:()=>{ const p=nextPlanet(); return !!p&&c>=sectorPrice(p.id); },
     quetes:()=>!!g.q&&g.q.list.some(q=>q.done&&!q.claimed),
     talents:()=>TL_ALL.some(t=>tl(t.id)<t.max&&tlFree()>=tlCost(t)),
     prestige:()=>prestigeGain()>=1,
@@ -915,7 +937,7 @@ const Sound={ctx:null,on:true,
 const $ = id => document.getElementById(id);
 function fmt(n){
   if(n<1000) return (n<10?n.toFixed(1):Math.floor(n))+' €';
-  const u=['k','M','Md','Bn','Brd','Tn','Qd','Qt']; let i=-1; while(n>=1000&&i<u.length-1){n/=1000;i++;}
+  const u=['k','M','Md','Bn','Brd','Tn','Qd','Qt','Sx','Sp','Oc']; let i=-1; while(n>=1000&&i<u.length-1){n/=1000;i++;}
   return n.toFixed(2)+' '+u[i]+' €';
 }
 const cost = b => Math.ceil(b.base*Math.pow(1.15,g.owned[b.id]||0)*cfx('teamCost')*Math.pow(0.98,tl('cost1')));
@@ -930,6 +952,7 @@ let tab='';
 const isSector=t=>g.sectors.includes(t);
 function renderTabs(){
   const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Compétences'],['classement','🏅 Classement'],['succes','🏆 Succès'],['params','⚙️ Paramètres']];
+  fixed.splice(1,0,['planetes',g.sectors.includes('espace')?'🪐 Planètes':'🔒 ???']);
   $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span>'+g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'</div>'+
     '<div class="tabrow menu"><span class="tabcap">Gestion</span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('')+'</div>';
 }
@@ -939,16 +962,40 @@ function setTab(t){
   if(!isSector(tab)){ $('buildings').innerHTML=''; $('scene').innerHTML=''; }
   if(tab==='params'){ $('set-name').value=g.company; loadInbox(); }
   if(tab==='holding')renderHolding(); if(tab==='succes')renderStats();
-  if(tab==='talents')renderTalents(); if(tab==='pays')renderCountries(); if(tab==='quetes')renderQuests();
+  if(tab==='talents')renderTalents(); if(tab==='pays')renderCountries(); if(tab==='quetes')renderQuests(); if(tab==='planetes')buildPlanets();
   if(isSector(tab)){ build(); buildTiers(); drawScene(); $('worklbl').textContent=sector(tab).icon+' '+sector(tab).work; }
   render();
 }
 function sectorPrice(id){ return Math.ceil((SPRICE[id]||6e4)*cfx('secPrice')*Math.pow(0.95,tl('sec1'))); }
+
+const nextPlanet=()=>g.sectors.includes('espace')?PLANETS.find(p=>!g.sectors.includes(p.id)):null;
+function buildPlanets(){
+  const box=$('planets'); if(!box)return; const nx=nextPlanet(),hasSp=g.sectors.includes('espace');
+  const ttl=document.querySelector('[data-tab="planetes"] h2'),note=document.querySelector('[data-tab="planetes"] .hint');
+  if(!hasSp){
+    if(ttl)ttl.innerHTML='🔒 <span class="live" style="color:var(--gold)">???</span>';
+    box.innerHTML='<div class="sec-card"><div class="t">🔒 ???</div><div class="d">Quelque chose se cache ici…</div><div class="hint">Seuls les plus grands bâtisseurs en connaîtront le secret.</div></div>';
+    if(note)note.textContent=''; box.onclick=null; return;
+  }
+  if(ttl)ttl.innerHTML='Colonies <span class="live" style="color:var(--gold)">Planètes</span>';
+  if(note)note.textContent='Chaque colonie ajoute un onglet avec des entreprises bien plus rentables, mais le chemin est long…';
+  box.innerHTML=PLANETS.map(p=>{
+    const own=g.sectors.includes(p.id),open=nx&&nx.id===p.id;
+    return `<div class="sec-card ${own?'own':''}" data-sec="${p.id}"><div class="t">${p.icon} ${p.name} ${own?'✓':''}</div><div class="d">${p.desc}</div>`+
+      (own?'<div class="hint">Colonie active : retrouve-la dans « Mes entreprises »</div>':(open?'<button data-lbl="Coloniser"></button>':'<div class="hint">🔒 Colonise la planète précédente d\'abord</div>'))+`</div>`;
+  }).join('');
+  box.onclick=e=>{
+    const b=e.target.closest('button'),el=e.target.closest('[data-sec]'); if(!b||!el)return;
+    const p=nextPlanet(); if(!p||p.id!==el.dataset.sec)return; const price=sectorPrice(p.id); if(g.cash<price)return;
+    g.cash-=price; g.sectors.push(p.id); g.rep+=3; refreshBuildings(); buildPlanets(); setTab(p.id); Sound.rank();
+    log(`🪐 Nouvelle colonie : ${p.name} (+3 ⭐)`); toast({head:'🪐',name:'Nouvelle colonie',desc:p.name+' · +3 ⭐'}); render();
+  };
+}
 function buildSectors(){
-  $('sectors').innerHTML=SECTORS.map(s=>{
+  $('sectors').innerHTML=BASE.map(s=>{
     const own=g.sectors.includes(s.id);
     return `<div class="sec-card ${own?'own':''}" data-sec="${s.id}"><div class="t">${s.icon} ${s.name} ${own?'✓':''}</div><div class="d">${s.desc}</div>`+
-      (own?'<div class="hint">Filiale active</div>':(g.sectors.length>=SECTORS.length?'':`<button></button>`))+`</div>`;
+      (own?'<div class="hint">Filiale active</div>':(nBase()>=BASE.length?'':`<button></button>`))+`</div>`;
   }).join('');
   $('sectors').onclick=e=>{
     const b=e.target.closest('button'),el=e.target.closest('[data-sec]'); if(!b||!el)return;
@@ -1075,7 +1122,7 @@ function render(){
   document.querySelectorAll('[data-co] button').forEach(b=>{ setTx(b,'S\'implanter · '+fmt(countryPrice())); b.disabled=g.cash<countryPrice(); });
   document.querySelectorAll('[data-tier]').forEach(el=>{ const k=+el.dataset.tier,lv=g.tiers[tab]||0,c=tierCost(tab,k),b=el.querySelector('button'); setTx(b,fmt(c)); b.disabled=k!==lv||g.cash<c; });
   if(tab==='prestige')updatePrestige();
-  document.querySelectorAll('[data-sec] button').forEach(b=>{ const p=sectorPrice(b.closest('[data-sec]').dataset.sec); setTx(b,'Débloquer · '+fmt(p)); b.disabled=g.cash<p; });
+  document.querySelectorAll('[data-sec] button').forEach(b=>{ const p=sectorPrice(b.closest('[data-sec]').dataset.sec); setTx(b,(b.dataset.lbl||'Débloquer')+' · '+fmt(p)); b.disabled=g.cash<p; });
   $('cash').textContent=fmt(g.cash);
   $('cps').textContent=fmt(g.cps());
   if(typeof updateStocks==='function'&&document.querySelector('[data-s]'))updateStocks(false);
