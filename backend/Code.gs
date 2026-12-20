@@ -19,6 +19,18 @@ function clean_(v, max) {
   if (/^[=+\-@]/.test(s)) s = "'" + s; // empêche les formules dans le tableur
   return s;
 }
+// Onglet « Bloqués » : colle ici (colonne A) l'identifiant d'un joueur à bannir (colonne « id » de l'onglet Classement).
+function banned_() {
+  const sh = sheet_('Bloqués', ['id à bloquer (colle ici les id du classement)']);
+  const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues() : [];
+  const set = {}; v.forEach(r => { const k = String(r[0]).trim(); if (k) set[k] = true; });
+  return set;
+}
+// Un vrai joueur a toujours un nom du type « Société · Patron »
+function validName_(n) {
+  const s = String(n || '').trim();
+  return s.length >= 3 && s.indexOf(' · ') > 0 && s.toLowerCase() !== 'anonyme';
+}
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -26,7 +38,8 @@ function json_(o) {
 function doGet(e) {
   const sh = sheet_('Classement', ['id', 'nom', 'record', 'titre', 'stats', 'maj']);
   const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues() : [];
-  const list = rows.map(r => {
+  const ban = banned_();
+  const list = rows.filter(r => !ban[String(r[0])] && validName_(r[1])).map(r => {
     let st = null; try { st = JSON.parse(r[4]); } catch (err) {}
     return { id: String(r[0]), name: String(r[1]), best: Number(r[2]) || 0, title: String(r[3]), st: st };
   }).sort((a, b) => b.best - a.best).slice(0, 30);
@@ -41,6 +54,7 @@ function doPost(e) {
     const id = clean_(d.id, 40);
     if (!id) return json_({ ok: false });
     if (d.action === 'score') {
+      if (banned_()[id] || !validName_(d.name)) return json_({ ok: false });
       const best = Number(d.best);
       if (!isFinite(best) || best < 0 || best > 1e30) return json_({ ok: false });
       const st = JSON.stringify(d.st || {}).slice(0, 1500);
