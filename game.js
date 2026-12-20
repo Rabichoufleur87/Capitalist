@@ -376,10 +376,10 @@ const qDef=id=>QDEFS.find(d=>d.id===id);
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const yesterday=()=>new Date(Date.now()-864e5).toLocaleDateString('sv-SE');
 const qTier=()=>Math.max(1,Math.floor(Math.log10(Math.max(10,g.lifetime)))-1);
-const qReward=()=>Math.round(Math.max(100,g.total*0.015)*(1+0.2*tl('quest1'))); // 1,5 % de l'argent gagné sur la partie en cours
+const qReward=()=>Math.round(Math.max(100,g.total*0.01)*(1+0.2*tl('quest1'))); // 1 % de l'argent gagné sur la partie en cours
 const streakNow=()=>(g.lastWin===today()||g.lastWin===yesterday())?g.streak:0;
 function genQuests(){
-  const t=qTier(),pool=[...QDEFS].sort(()=>Math.random()-0.5).slice(0,g.perks.quest4?4:3);
+  const t=qTier(),pool=[...QDEFS].sort(()=>Math.random()-0.5).slice(0,5);
   g.q={day:today(),won:false,list:pool.map(d=>({id:d.id,target:Math.ceil(d.tgt(t)),start:d.cnt(),done:false,claimed:false}))};
 }
 function renderQuests(){
@@ -403,7 +403,7 @@ function claimQuest(i){
   const r=qReward(); g.cash+=r; q.claimed=true; g.questsDone++; Sound.buy(); log(`📅 Quête récupérée : +${fmt(r)}`);
   if(!g.q.won&&g.q.list.every(x=>x.claimed)){
     g.q.won=true; g.streak=(g.lastWin===yesterday())?g.streak+1:1; g.lastWin=today(); g.rep+=1;
-    log(`🔥 Les 3 quêtes du jour sont terminées ! +1 ⭐ · série de ${g.streak} jour(s)`);
+    log(`🔥 Les 5 quêtes du jour sont terminées ! +1 ⭐ · série de ${g.streak} jour(s)`);
     if(g.streak%7===0){ g.rep+=1; toast({head:'🔥 Série',name:g.streak+' jours d\'affilée !',desc:'+1 ⭐ de réputation'}); }
   }
   updateQuests(); render();
@@ -562,7 +562,7 @@ const INFO={
   ach:['Succès','Des défis de plus en plus longs, des quelques minutes jusqu\'à plusieurs semaines de jeu. Les plus difficiles rapportent des points d\'héritage.'],
   pays:['Implantations','Chaque pays donne un bonus permanent (clics, coûts, revenus, bourse…). Les bonus se cumulent. Le prix de chaque nouvelle implantation est bien plus élevé que celui de la précédente.'],
   talents:['Arbre de talents','Dépense tes points d\'héritage ✦ dans des bonus permanents qui survivent aux reventes. Le coût augmente à chaque niveau. Tu peux tout réinitialiser et être remboursé.'],
-  quetes:['Quêtes du jour','3 nouvelles quêtes chaque jour. Chaque récompense vaut 1,5 % de l\'argent gagné sur ta partie en cours : plus tu es avancé, plus elle est grosse. Enchaîne les jours pour faire grandir ta série : 7 jours d\'affilée = 1 point d\'héritage.'],
+  quetes:['Quêtes du jour','5 nouvelles quêtes chaque jour. Chaque récompense vaut 1 % de l\'argent gagné sur ta partie en cours : plus tu es avancé, plus elle est grosse. Enchaîne les jours pour faire grandir ta série : 7 jours d\'affilée = 1 point d\'héritage.'],
   prestige:['Prestige','Quand tu as gagné au moins 1 M€ sur la partie en cours, tu peux revendre ton entreprise : tu repars de zéro mais tu gagnes des points d\'héritage (+10 % de revenus chacun, pour toujours).'],
   holding:['Holding','Le niveau ultime, presque inaccessible : 1 Tn€ gagné et les 10 secteurs possédés. Elle efface tout (même l\'héritage) mais donne des parts ◆ (+100 % de revenus chacune) et des privilèges comme les clics automatiques.'],
   perks:['Privilèges','Achetés avec tes parts ◆ de holding, ils sont conservés pour toujours. Les privilèges automatiques peuvent être activés ou désactivés d\'un clic.'],
