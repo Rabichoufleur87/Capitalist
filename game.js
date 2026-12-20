@@ -411,6 +411,7 @@ function claimQuest(i){
 function checkQuests(){
   if(!g.company)return;
   if(!g.q||g.q.day!==today()){ genQuests(); if(tab==='quetes')renderQuests(); }
+  if(g.q.list.length<QDEFS.length){ const t=qTier(); QDEFS.filter(d=>!g.q.list.some(q=>q.id===d.id)).forEach(d=>g.q.list.push({id:d.id,target:Math.ceil(d.tgt(t)),start:d.cnt(),done:false,claimed:false})); if(tab==='quetes')renderQuests(); }
   g.q.list.forEach(q=>{ const d=qDef(q.id); if(!q.done&&d.cnt()-q.start>=q.target){ q.done=true; Sound.rank(); toast({head:'📅',name:'Quête accomplie',desc:d.txt(q.target)+' : récompense à récupérer'}); } });
   if(tab==='quetes')updateQuests();
 }
