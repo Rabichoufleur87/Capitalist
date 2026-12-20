@@ -299,7 +299,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.17'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.18'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1243,15 +1243,16 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 // ---- Détection d'une nouvelle version : avertit les joueurs dont la page est restée ouverte ----
 let updShown=false;
+const UPD_URL='https://rabichoufleur87.github.io/Capitalist/game.js'; // source de vérité des versions (marche aussi depuis claude.ai)
 async function checkUpdate(){
-  if(updShown||!/^https?:/.test(location.protocol))return;
+  if(updShown||!navigator.onLine)return;
   try{
-    const r=await fetch('game.js?c='+Date.now(),{cache:'no-store'}); if(!r.ok)return;
+    const r=await fetch(UPD_URL+'?c='+Date.now(),{cache:'no-store'}); if(!r.ok)return;
     const txt=await r.text(),m=txt.match(/APP_VERSION='([\d.]+)'/); if(!m||vNum(m[1])<=vNum(APP_VERSION))return;
     updShown=true; let items=[];
     try{ const e=txt.match(/const CHANGELOG=\[\s*(\{v:'[\d.]+',items:\[[\s\S]*?\]\}),/); if(e){ const o=new Function('return '+e[1])(); if(Array.isArray(o.items))items=o.items.map(String); } }catch(x){}
     save();
-    const reload=()=>{ save(); location.href=location.pathname+'?r='+Date.now(); };
+    const reload=()=>{ save(); if(/github\.io$/.test(location.hostname))location.href=location.pathname+'?r='+Date.now(); else location.reload(); };
     const ov=document.createElement('div'); ov.className='modal'; ov.style.zIndex=100;
     const card=document.createElement('div'); card.className='card news';
     const h=document.createElement('h3'); h.textContent='🆕 Mise à jour disponible !';
@@ -1269,6 +1270,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.18',items:['La fenêtre de mise à jour fonctionne maintenant aussi depuis la version claude.ai : elle s\'affiche pendant que tu joues dès qu\'une nouvelle version est publiée.']},
   {v:'0.3.17',items:['Gains hors-ligne limités à 45 minutes maximum (la compétence « Direction déléguée » améliore seulement le rendement, plus la durée).','39 nouveaux succès : il y en a maintenant 100 au total (revenu par seconde, fortune, quêtes, bourse, crises, pays, décisions…).']},
   {v:'0.3.16',items:['Dès qu\'une mise à jour sort, une fenêtre s\'affiche au milieu de l\'écran avec ce qui change et un bouton « Recharger maintenant » (vérification toutes les 30 secondes).']},
   {v:'0.3.15',items:['Nouveau : quand une mise à jour sort pendant que tu joues, un bandeau 🆕 en haut de l\'écran te propose de recharger (ta partie est sauvegardée automatiquement).','Classement : les joueurs au nom invalide sont refusés, et le propriétaire peut bloquer un joueur.']},
