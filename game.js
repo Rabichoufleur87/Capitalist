@@ -252,6 +252,17 @@ function showProfile(v,me){
   }
   $('prof').classList.remove('hidden');
 }
+async function loadInbox(){
+  const box=$('inbox'); if(!box||!LB.db)return;
+  try{
+    const snap=await LB.db.collection('feedback').get(); const sec=$('inbox-sec'); box.textContent='';
+    const rows=[]; snap.docs.forEach(d=>{ const v=d.data()||{}; (Array.isArray(v.msgs)?v.msgs:[]).forEach(m=>rows.push({n:String(v.name||'Anonyme').slice(0,60),m})); });
+    rows.sort((a,b)=>String(b.m.ts).localeCompare(String(a.m.ts)));
+    sec.classList.remove('hidden'); $('inbox-n').textContent=rows.length;
+    if(!rows.length){ box.textContent='Aucun avis pour le moment.'; return; }
+    rows.forEach(r=>{ const d=document.createElement('div'); d.className='inbox-msg'; const h=document.createElement('b'); h.textContent=r.n+' · '+String(r.m.ts||''); const p=document.createElement('p'); p.textContent=String(r.m.t||''); const i=document.createElement('small'); i.textContent=String(r.m.info||''); d.append(h,p,i); box.appendChild(d); });
+  }catch(e){ /* pas propriétaire : section cachée */ }
+}
 async function pushBoard(){
   if(!LB.db||!g.company||LB.busy)return;
   const st={sec:g.sectors.slice(),co:g.countries.slice(),pl:Math.round(g.played),rep:g.rep,ach:Object.keys(g.ach).length,cl:g.clicks,tr:g.trades,rz:Math.round(g.realized),cps:Math.round(g.cps()),gd:g.goldens,cr:g.crises,life:Math.round(g.lifetime),own:owned_n(),tt:Object.keys(g.titles).length};
@@ -702,7 +713,7 @@ function setTab(t){
   tab=t; renderTabs();
   document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('off',!(el.dataset.tab==='sector'?isSector(tab):el.dataset.tab===tab)));
   if(!isSector(tab)){ $('buildings').innerHTML=''; $('scene').innerHTML=''; }
-  if(tab==='params')$('set-name').value=g.company;
+  if(tab==='params'){ $('set-name').value=g.company; loadInbox(); }
   if(tab==='holding')renderHolding(); if(tab==='succes')renderStats();
   if(tab==='talents')renderTalents(); if(tab==='pays')renderCountries(); if(tab==='quetes')renderQuests();
   if(isSector(tab)){ build(); buildTiers(); drawScene(); $('worklbl').textContent=sector(tab).icon+' '+sector(tab).work; }
@@ -929,7 +940,14 @@ function bindExtras(){
     let txt; try{ txt=decodeURIComponent(escape(atob(code))); const o=JSON.parse(txt); if(!o||typeof o!=='object'||!o.company||typeof o.cash!=='number')throw 0; }catch(e){ say('save-msg','❌ Code invalide.'); return; }
     askConfirm('Remplacer ta partie ?','La partie actuelle sera remplacée par celle du code. Cette action est définitive.','Charger',()=>{ localStorage.setItem(SAVE_KEY,txt); location.reload(); }); };
   $('fb-btn').onclick=async()=>{ const t=$('fb-text').value.trim(); if(!t){ say('fb-msg','Écris d\'abord ton message 🙂'); return; }
-    const info=`[${g.company} · ${g.boss}] ${T_play()} de jeu, fortune max ${fmt(g.best)}, ${g.sectors.length} secteur(s), onglet ${tab}`; const ta=$('fb-text'); const ok=await copy(t+'\n\n— '+info,ta); say('fb-msg',ok?'✅ Copié ! Colle-le dans un message à Matéo.':'Sélectionne le texte et copie-le à la main.'); };
+    const info=`${T_play()} de jeu, fortune max ${fmt(g.best)}, ${g.sectors.length} secteur(s), onglet ${tab}`, ta=$('fb-text');
+    if(LB.db&&LB.id){
+      let list=[]; try{ list=JSON.parse(localStorage.getItem(SAVE_KEY+'-fb')||'[]'); }catch(e){}
+      list.push({t:t.slice(0,1500),info,ts:new Date().toISOString().slice(0,16).replace('T',' ')}); list=list.slice(-20);
+      try{ await LB.db.doc('feedback/'+LB.id).set({name:g.company+' · '+g.boss,msgs:list}); localStorage.setItem(SAVE_KEY+'-fb',JSON.stringify(list)); ta.value=''; say('fb-msg','✅ Merci ! Ton avis a bien été envoyé à Matéo.'); return; }
+      catch(e){ say('fb-msg','Envoi impossible (accès en lecture seule ?). Message copié à la place, envoie-le à Matéo.'); }
+    }
+    const ok=await copy(t+'\n\n— ['+g.company+' · '+g.boss+'] '+info,ta); if(!LB.db)say('fb-msg',ok?'Envoi automatique indisponible ici : message copié, colle-le dans un message à Matéo.':'Sélectionne le texte et copie-le à la main.'); };
   $('prof-close').onclick=()=>$('prof').classList.add('hidden'); $('prof').onclick=e=>{ if(e.target===$('prof'))$('prof').classList.add('hidden'); };
   $('set-name').value=g.company;
   $('set-save').onclick=()=>{ const v=$('set-name').value.trim().slice(0,40); if(!v){toast({head:'⚙️',name:'Nom invalide',desc:'Le nom ne peut pas être vide.'});return;} g.company=v; applyNames(); save(); toast({head:'⚙️',name:'Société renommée',desc:v}); };

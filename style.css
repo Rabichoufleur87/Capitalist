@@ -290,3 +290,7 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:5px;font:600 .72r
 #set-name,#in-company,#in-boss{padding:10px;border-radius:10px;border:1px solid var(--line);background:#0008;color:var(--txt);font:.9rem Inter,sans-serif}#set-save{padding:9px 14px;border-radius:10px;border:0;cursor:pointer}
 .set-row .danger{color:#e8a0a0;border-color:#e8a0a055}
 .set-row button:hover{border-color:var(--gold)}
+
+#inbox-sec.hidden{display:none}
+.inbox-msg{padding:10px 12px;margin:8px 0;border-radius:10px;border:1px solid var(--line);background:#0006}
+.inbox-msg b{color:var(--gold2);font-size:.82rem}.inbox-msg p{margin:4px 0;white-space:pre-wrap}.inbox-msg small{color:var(--mute)}
