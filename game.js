@@ -46,7 +46,7 @@ SECTORS.push(
 );
 const BASE=SECTORS.filter(s=>!s.planet),PLANETS=SECTORS.filter(s=>s.planet);
 // Objectif pour coloniser une planète : GAGNER (au total) un montant dans la monnaie précédente. Rien n'est dépensé : les monnaies ne sont jamais échangées.
-const PNEED={lune:3e21,mars:7.4e5,venus:4e6,europe:4.3e7,titan:2e8,proxima:1.5e9};
+const PNEED={lune:3e21,mars:1.3e6,venus:7e6,europe:4.5e7,titan:7.9e8,proxima:9.1e8};
 const nBase=()=>g.sectors.filter(id=>{const x=sector(id);return x&&!x.planet;}).length;
 // Monnaies : chaque planète a sa propre monnaie (les entreprises d'une planète rapportent et se paient dans cette monnaie)
 const isPl=sec=>{ const x=sector(sec); return !!(x&&x.planet); };
@@ -56,21 +56,76 @@ const earnP=(sec,x)=>{ g.cur=g.cur||{}; g.cur[sec]=(g.cur[sec]||0)+x; g.curTot=g
 const fmtS=(sec,n)=>isPl(sec)?fmt(n).replace(' €',' '+sector(sec).cur.sym):fmt(n);
 // ---- Planètes : un gameplay à part (logistique coloniale), totalement indépendant de la Terre ----
 const PSC={lune:1,mars:4,venus:16,europe:64,titan:256,proxima:1000};
-const PMOD={ext:{n:'Extracteur',i:'⛏️',d:'Extrait du minerai brut · demande 1 énergie',b:15},gen:{n:'Générateur',i:'🔋',d:'Produit 3 énergie',b:40},ref:{n:'Raffinerie',i:'🏭',d:'2 brut → 1 raffiné (vaut 5×) · demande 2 énergie',b:120},sto:{n:'Entrepôt',i:'📦',d:'+100 de stockage et marché plus profond',b:80}};
+const PW=7,PH=5,PN=PW*PH,PCOLS=[3,4,5,6,7]; // carte 7×5 ; on découvre 2 colonnes de plus à chaque exploration
+const BLD={
+  sol:{n:'Centrale solaire',i:'🔋',b:30,en:4,dem:0,d:'+4 énergie (×1,5 sur une dune ☀️)'},
+  geo:{n:'Centrale géothermique',i:'♨️',b:160,dem:0,only:'geo',d:'+14 énergie · uniquement sur une faille 🌋'},
+  mine:{n:'Mine',i:'⛏️',b:40,dem:2,wk:2,only:'ore',d:'Extrait du minerai · uniquement sur un gisement ⛏️ (plus il est riche, plus ça rapporte)'},
+  ref:{n:'Raffinerie',i:'🏭',b:140,dem:4,wk:3,d:'Transforme le minerai en alliage (bien plus cher) · +15 % par mine voisine'},
+  hab:{n:'Habitat',i:'🏠',b:60,dem:1,d:'Loge 8 colons : ce sont eux qui font tourner les bâtiments'},
+  farm:{n:'Serre',i:'🌱',b:70,dem:2,wk:2,d:'Nourrit les colons · +50 % à côté de la glace 🧊'},
+  sto:{n:'Entrepôt',i:'📦',b:90,dem:0,d:'+120 de stockage et un marché plus profond'},
+  pad:{n:'Comptoir commercial',i:'🏪',b:220,dem:1,wk:2,d:'+6 % sur les prix de vente · ×2 à côté d\'un entrepôt'},
+  spc:{n:'Module spécial',i:'🛠️',b:500,dem:3,d:''}
+};
+const BORDER=['sol','geo','mine','ref','hab','farm','sto','pad','spc'];
+const bdef=(id,k)=>k==='spc'?{...BLD.spc,n:PSPEC[id][1],i:PSPEC[id][0],d:PSPEC[id][2]+' · un seul par colonie'}:BLD[k];
+const lvM=l=>1+0.4*(l-1);
+const PCFG={lune:{ore:8,ice:3,geo:2,sun:5},mars:{ore:7,ice:3,geo:2,sun:8},venus:{ore:6,ice:2,geo:5,sun:2},europe:{ore:6,ice:9,geo:2,sun:2},titan:{ore:7,ice:6,geo:3,sun:3},proxima:{ore:9,ice:4,geo:3,sun:6}};
+const PTER={};
+function pter(id){ // carte du monde : toujours la même pour une planète donnée
+  if(PTER[id])return PTER[id]; let h=2166136261; for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+  const rnd=()=>{ h=(h+0x6D2B79F5)>>>0; let t=h; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; };
+  const T=Array.from({length:PN},()=>({t:'plain',r:0})),cf=PCFG[id];
+  const put=(type,n,maxCol)=>{ for(let k=0;k<n;k++)for(let tr=0;tr<300;tr++){ const c=Math.floor(rnd()*(maxCol||PW)),r=Math.floor(rnd()*PH),i=r*PW+c; if(T[i].t==='plain'){ T[i].t=type; if(type==='ore')T[i].r=1+Math.floor(rnd()*3); break; } } };
+  put('ore',2,3); put('sun',1,3); put('ice',1,3); put('ore',cf.ore-2); put('ice',cf.ice-1); put('geo',cf.geo); put('sun',cf.sun-1);
+  return PTER[id]=T;
+}
 const PSPEC={lune:['🚀','Catapulte électromagnétique','Expédie seule une partie du stock (−10 %), de plus en plus souvent'],mars:['🌱','Terraformeur','+6 % de production et de stockage par niveau'],venus:['☁️','Stabilisateur de nuages','Moins d\'incidents, et plus courts'],europe:['📡','Sonde profonde','+10 % d\'extraction, bonnes surprises plus fréquentes'],titan:['❄️','Raffinerie cryogénique','Il faut moins de brut pour 1 raffiné'],proxima:['🛰️','Relais interstellaire','Prix de base +10 % et marché plus profond']};
 const PEVB={lune:{n:'Éclipse prolongée',d:'Les panneaux solaires ne produisent presque plus.',fx:{gen:0.35}},mars:{n:'Tempête de sable',d:'Poussière partout : énergie et extraction ralenties.',fx:{gen:0.6,ext:0.6}},venus:{n:'Pluie acide',d:'Les extracteurs rouillent à vue d\'œil.',fx:{ext:0.5}},europe:{n:'Séisme glaciaire',d:'La banquise craque : extraction très réduite.',fx:{ext:0.4}},titan:{n:'Tempête de méthane',d:'Les générateurs et les foreuses souffrent.',fx:{gen:0.5,ext:0.8}},proxima:{n:'Sursaut stellaire',d:'Énergie coupée et clients inquiets.',fx:{gen:0.4,price:0.7}}};
 const PEVG=[{n:'Filon exceptionnel',d:'Veine riche : extraction doublée.',fx:{ext:2}},{n:'Pénurie sur le marché',d:'Les acheteurs paient plus cher.',fx:{price:1.7}}];
 const PDOC={ind:{i:'🏗️',n:'Industrielle',d:'+25 % d\'extraction, mais prix de vente −10 %.'},com:{i:'💼',n:'Commerciale',d:'Prix +15 %, marché 30 % plus profond, mais extraction −10 %.'},res:{i:'🛡️',n:'Résiliente',d:'Stockage +20 %, incidents moins fréquents et 40 % plus courts.'}};
 const exiled=()=>g.sectors.includes('lune');
-const pst=id=>{ g.pl=g.pl||{}; return g.pl[id]||(g.pl[id]={m:{ext:0,gen:0,ref:0,sto:0,sp:0},raw:0,rf:0,mk:1,t:0,ev:null,evAt:90,au:0,hist:[],d:null,con:[],conAt:100,cid:0}); };
-const pmCost=(id,k,lv)=>Math.ceil((k==='sp'?600*(1-0.05*pt('pspc')):PMOD[k].b*(1-0.02*pt('pcost')))*PSC[id]*Math.pow(k==='sp'?1.5:1.15,lv));
+const pst=id=>{ g.pl=g.pl||{}; return g.pl[id]||(g.pl[id]={map:Array(PN).fill(0),ex:0,v:0,pop:6,fd:60,raw:0,rf:0,mk:1,t:0,ev:null,evAt:90,au:0,hist:[],d:null,con:[],conAt:100,cid:0}); };
+const plVis=(id,i)=>(i%PW)<PCOLS[pst(id).ex||0];
+const plAdj=i=>{ const c=i%PW,r=Math.floor(i/PW),a=[]; if(c>0)a.push(i-1); if(c<PW-1)a.push(i+1); if(r>0)a.push(i-PW); if(r<PH-1)a.push(i+PW); return a; };
+const plCnt=(s,k)=>s.map.reduce((n,x)=>n+(x&&x[0]===k?1:0),0);
+const plCost=(id,k)=>Math.ceil(BLD[k].b*PSC[id]*Math.pow(1.22,plCnt(pst(id),k)));
+const plUpCost=(id,k,l)=>Math.ceil(BLD[k].b*PSC[id]*1.5*Math.pow(1.9,l));
+const plExCost=id=>Math.ceil(300*PSC[id]*Math.pow(4,pst(id).ex||0));
+const plSp=id=>{ const s=g.pl&&g.pl[id]; if(!s)return 0; const b=s.map.find(x=>x&&x[0]==='spc'); return b?b[1]:0; };
+const plMods=id=>{ const s=g.pl&&g.pl[id]; return s?s.map.reduce((n,x)=>n+(x?x[1]:0),0):0; };
+function plBuild(id,i,k){ const s=pst(id),d=BLD[k]; if(!d||s.map[i]||!plVis(id,i)||(d.only&&pter(id)[i].t!==d.only)||(k==='spc'&&plCnt(s,'spc')))return false;
+  const c=plCost(id,k); if(bal(id)<c)return false; spend(id,c); s.map[i]=[k,1]; s.v++; g.pact=(g.pact||0)+1; return true; }
+function plUp(id,i){ const s=pst(id),x=s.map[i]; if(!x||x[1]>=10)return false; const c=plUpCost(id,x[0],x[1]); if(bal(id)<c)return false; spend(id,c); x[1]++; s.v++; g.pact=(g.pact||0)+1; return true; }
+function plDel(id,i){ const s=pst(id),x=s.map[i]; if(!x)return false; g.cur[id]=(g.cur[id]||0)+Math.floor(0.4*BLD[x[0]].b*PSC[id]*x[1]); s.map[i]=0; s.v++; return true; }
+function plExplore(id){ const s=pst(id); if((s.ex||0)>=4)return false; const c=plExCost(id); if(bal(id)<c)return false; spend(id,c); s.ex++; s.v++; g.pact=(g.pact||0)+1; return true; }
 const pEvFx=(s,k)=>(s.ev&&s.t<s.ev.until&&s.ev.fx[k])||1;
 const plCare=id=>Math.ceil(120*PSC[id]*(1-0.1*pt('pcare')));
+const PCACHE=new WeakMap();
+function pbase(id){ // totaux de la carte (recalculés seulement quand elle change)
+  const s=pst(id); let c=PCACHE.get(s); if(c&&c.v===s.v)return c; const T=pter(id);
+  c={v:s.v,en:0,dem:0,wk:0,mine:0,ref:0,hab:6,food:0,cap:150,pad:0,sto:0,sp:0,nb:0};
+  s.map.forEach((x,i)=>{ if(!x)return; const k=x[0],l=x[1],m=lvM(l); c.nb++;
+    if(k==='sol')c.en+=4*m*(T[i].t==='sun'?1.5:1); else if(k==='geo')c.en+=14*m;
+    else if(k==='mine')c.mine+=0.8*Math.max(1,T[i].r)*m;
+    else if(k==='ref'){ const am=plAdj(i).filter(j=>s.map[j]&&s.map[j][0]==='mine').length; c.ref+=1.2*m*(1+0.15*Math.min(4,am)); }
+    else if(k==='hab')c.hab+=8*m;
+    else if(k==='farm'){ const ai=plAdj(i).some(j=>T[j].t==='ice'); c.food+=3*m*(ai?1.5:1); }
+    else if(k==='sto'){ c.cap+=120*m; c.sto+=m; }
+    else if(k==='pad'){ const as=plAdj(i).some(j=>s.map[j]&&s.map[j][0]==='sto'); c.pad+=0.06*m*(as?2:1); }
+    else if(k==='spc')c.sp=l;
+    c.dem+=(BLD[k].dem||0)*(1+0.3*(l-1)); c.wk+=BLD[k].wk||0; });
+  PCACHE.set(s,c); return c;
+}
 function pstat(id){
-  const s=pst(id),m=s.m,sp=m.sp,ter=id==='mars'?1+0.06*sp:1,prb=id==='europe'?1+0.1*sp:1;
-  const dd=s.d,cap=Math.floor((200+100*m.sto)*ter*(dd==='res'?1.2:1)*(1+0.08*pt('psto'))),supply=2+3*m.gen*pEvFx(s,'gen')*(1+0.05*pt('pgen')),demand=m.ext+2*m.ref,eta=demand>0?Math.min(1,supply/demand):1;
-  return {cap,supply,demand,eta,extR:m.ext*eta*ter*prb*pEvFx(s,'ext')*(dd==='ind'?1.25:dd==='com'?0.9:1)*(1+0.06*pt('pext')),refR:m.ref*0.8*eta*(1+0.05*pt('pref')),ratio:id==='titan'?Math.max(1,2/(1+0.1*sp)):2,
-    depth:300*PSC[id]*(1+0.15*m.sto)*(id==='proxima'?1+0.2*sp:1)*(dd==='com'?1.3:1)*(1+0.08*pt('pdep')),unit:PSC[id]*(id==='proxima'?1+0.1*sp:1)*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)*(1+0.03*pt('pprc'))};
+  const s=pst(id),b=pbase(id),sp=b.sp,dd=s.d,ter=id==='mars'?1+0.06*sp:1,prb=id==='europe'?1+0.1*sp:1;
+  const supply=(2+b.en)*pEvFx(s,'gen'),demand=b.dem,eta=demand>0?Math.min(1,supply/demand):1,w=b.wk>0?Math.min(1,s.pop/b.wk):1,pw=eta*w;
+  return {cap:Math.floor(b.cap*ter*(dd==='res'?1.2:1)),supply,demand,eta,w,pw,popCap:b.hab,wk:b.wk,sp,nb:b.nb,
+    mineR:b.mine*pw*ter*prb*pEvFx(s,'ext')*(dd==='ind'?1.25:dd==='com'?0.9:1),refR:b.ref*pw,ratio:id==='titan'?Math.max(1,2/(1+0.1*sp)):2,
+    food:b.food*pw,eat:0.05*s.pop,hasRef:b.ref>0,
+    depth:300*PSC[id]*(1+0.15*b.sto)*(id==='proxima'?1+0.2*sp:1)*(dd==='com'?1.3:1),
+    unit:PSC[id]*(1+b.pad)*(id==='proxima'?1+0.1*sp:1)*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)};
 }
 // Vendre : le cours baisse à chaque vente (exp), il remonte ensuite tout seul. Vendre tout d'un coup rapporte donc moins.
 function plSell(id,kind,frac,fac,dry){
@@ -82,27 +137,28 @@ function plSell(id,kind,frac,fac,dry){
 }
 function plTick(id,dt,off){
   const s=pst(id),st=pstat(id);
-  s.raw=Math.min(st.cap,s.raw+(st.extR+0.3)*dt); // +0,3/s : ramassage à la main, jamais bloqué
+  s.raw=Math.min(st.cap,s.raw+(st.mineR+0.3)*dt); // +0,3/s : ramassage à la main, jamais bloqué
   const use=Math.min(st.refR*dt,s.raw),out=Math.min(use/st.ratio,Math.max(0,st.cap-s.rf)); s.raw-=out*st.ratio; s.rf+=out;
+  s.fd=Math.max(0,Math.min(150,s.fd+(st.food-st.eat)*dt));
+  if(s.fd<=0&&st.food<st.eat)s.pop=Math.max(3,s.pop-0.12*dt); else if(s.pop<st.popCap)s.pop=Math.min(st.popCap,s.pop+0.05*dt); else if(s.pop>st.popCap)s.pop=Math.max(st.popCap,s.pop-0.1*dt);
   if(off)return;
   s.t+=dt;
   s.mk+=(1-s.mk)*0.03*dt+(Math.random()-0.5)*0.07*Math.sqrt(dt); s.mk=Math.min(2.2,Math.max(0.3,s.mk));
   if(Math.floor(s.t/3)!==Math.floor((s.t-dt)/3)){ s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>30)s.hist.shift(); }
   if(s.ev&&s.t>=s.ev.until){ g.evCount++; if(s.ev.bad){ g.plEv=(g.plEv||0)+1; g.crises++; } s.ev=null; }
   if(!s.ev&&s.t>=s.evAt){
-    const sp=s.m.sp,good=Math.random()<Math.min(0.7,0.35*(id==='europe'?1+0.1*sp:1)*(1+0.06*pt('pluck')));
+    const sp=st.sp,good=Math.random()<Math.min(0.7,0.35*(id==='europe'?1+0.1*sp:1)*(1+0.06*pt('pluck')));
     if(good){ const e=PEVG[Math.floor(Math.random()*PEVG.length)]; s.ev={bad:false,n:e.n,d:e.d,fx:e.fx,until:s.t+50}; }
     else { const e=PEVB[id]; s.ev={bad:true,n:e.n,d:e.d,fx:e.fx,until:s.t+(45+Math.random()*30)*(id==='venus'?Math.pow(0.9,sp):1)*(s.d==='res'?0.6:1)*(1-0.08*pt('pevd'))}; }
     s.evAt=s.ev.until+(70+Math.random()*80)*(id==='venus'?1/Math.pow(0.85,sp):1)*(s.d==='res'?1.5:1);
   }
   s.con=(s.con||[]).filter(c=>s.t<c.until);
-  if(s.d&&s.con.length<2&&s.t>=s.conAt){ const rfOk=s.m.ref>0&&Math.random()<0.5,k=rfOk?'rf':'raw',q=Math.max(k==='rf'?8:15,Math.floor(st.cap*(k==='rf'?0.12+Math.random()*0.15:0.3+Math.random()*0.25))),m=2+Math.random();
+  if(s.d&&s.con.length<2&&s.t>=s.conAt){ const rfOk=st.hasRef&&Math.random()<0.5,k=rfOk?'rf':'raw',q=Math.max(k==='rf'?8:15,Math.floor(st.cap*(k==='rf'?0.12+Math.random()*0.15:0.3+Math.random()*0.25))),m=2+Math.random();
     s.con.push({id:++s.cid,k,q,v:Math.round(q*(k==='rf'?5:1)*PSC[id]*m*(1+0.1*pt('pcon'))),until:s.t+170+Math.random()*60}); s.conAt=s.t+(90+Math.random()*70)*(1-0.08*pt('pcfq')); }
-  if(id==='lune'&&s.m.sp>0){ s.au+=dt; if(s.au>=40/(1+s.m.sp)){ s.au=0; plSell(id,'raw',0.4,0.9); plSell(id,'rf',0.4,0.9); } }
+  if(id==='lune'&&st.sp>0){ s.au+=dt; if(s.au>=40/(1+st.sp)){ s.au=0; plSell(id,'raw',0.4,0.9); plSell(id,'rf',0.4,0.9); } }
 }
 function plDeliver(id,cid){ const s=pst(id),c=(s.con||[]).find(x=>x.id===cid); if(!c||s.t>=c.until)return false; if((c.k==='raw'?s.raw:s.rf)<c.q)return false;
   if(c.k==='raw')s.raw-=c.q; else s.rf-=c.q; s.con=s.con.filter(x=>x!==c); earnP(id,c.v); g.plCon=(g.plCon||0)+1; g.goldens++; g.pact=(g.pact||0)+1; return true; }
-const plMods=id=>{ const m=pst(id).m; return m.ext+m.gen+m.ref+m.sto+m.sp; };
 const planetGoal=id=>{ const i=PLANETS.findIndex(p=>p.id===id),prev=i>0?PLANETS[i-1]:null; // [gagné, objectif, format, nom de la source]
   return prev?[(g.curTot||{})[prev.id]||0,PNEED[id],n=>fmtS(prev.id,n),prev.name]:[g.lifetime,PNEED[id],n=>fmt(n),'la Terre']; };
 SECTORS.forEach(s=>s.starter=['mode','conseil','resto'].includes(s.id));
@@ -142,12 +198,12 @@ const NEWS=[
 ];
 let qtyMode='1';
 
-const owned_n=()=>Object.values(g.owned).reduce((a,b)=>a+b,0)+(exiled()?PLANETS.reduce((a,p)=>a+(g.pl&&g.pl[p.id]?plMods(p.id):0),0):0);
+const owned_n=()=>Object.values(g.owned).reduce((a,b)=>a+b,0)+(exiled()?PLANETS.reduce((a,p)=>a+(g.pl&&g.pl[p.id]?plMods(p.id)*2:0),0):0);
 // Équivalents coloniaux : les succès de la Terre continuent de progresser une fois parti
 const clkEq=()=>g.clicks+50*(g.pact||0),trd=()=>g.trades+(g.sells||0),rlz=()=>g.realized+(exiled()?plScore()*100:0),pfv=()=>pfValue()+(exiled()?plScore()*0.2:0);
 const colN=()=>PLANETS.filter(p=>g.sectors.includes(p.id)).length;
-const ctn=()=>g.countries.length+colN()+PLANETS.filter(p=>g.pl&&g.pl[p.id]&&g.pl[p.id].m.sp>0).length;
-const tmax=()=>Math.max(0,...Object.values(g.tiers),...PLANETS.map(p=>g.pl&&g.pl[p.id]?g.pl[p.id].m.sp:0));
+const ctn=()=>g.countries.length+colN()+PLANETS.filter(p=>plSp(p.id)>0).length;
+const tmax=()=>Math.max(0,...Object.values(g.tiers),...PLANETS.map(p=>plSp(p.id)));
 const tsum=()=>Object.values(g.tiers).reduce((a,b)=>a+b,0)+Math.floor(PLANETS.reduce((a,p)=>a+(g.pl&&g.pl[p.id]?plMods(p.id):0),0)/5);
 const pfValue=()=>STOCKS.reduce((s,x)=>s+g.pf[x.id].qty*g.mkt[x.id].price,0);
 const ACH=[
@@ -260,8 +316,8 @@ const ACH=[
   {id:'psell1',icon:'📦',name:'Premier chargement',secret:true,desc:'Vendre ta première cargaison coloniale.',prog:()=>[g.sells||0,1],reward:{rep:2}},
   {id:'ppeak',icon:'📈',name:'Bon flair',secret:true,desc:'Vendre quand le marché colonial est au plus haut.',prog:()=>[g.plPeak||0,1],reward:{rep:3}},
   {id:'pstorm',icon:'🌪️',name:'Sous la tempête',secret:true,desc:'Traverser 5 incidents sur les colonies.',prog:()=>[g.plEv||0,5],reward:{rep:3}},
-  {id:'pmod50',icon:'🔧',name:'Ingénieur colonial',secret:true,desc:'Posséder 50 modules sur les colonies.',prog:()=>[PLANETS.reduce((a,p)=>a+(g.pl&&g.pl[p.id]?plMods(p.id):0),0),50],reward:{rep:4}},
-  {id:'pspec',icon:'🛠️',name:'Spécialiste',secret:true,desc:'Amener un module spécial au niveau 5.',prog:()=>[Math.max(0,...PLANETS.map(p=>g.pl&&g.pl[p.id]?g.pl[p.id].m.sp:0)),5],reward:{rep:4}},
+  {id:'pmod50',icon:'🔧',name:'Ingénieur colonial',secret:true,desc:'Totaliser 50 niveaux d\'installations sur les colonies.',prog:()=>[PLANETS.reduce((a,p)=>a+(g.pl&&g.pl[p.id]?plMods(p.id):0),0),50],reward:{rep:4}},
+  {id:'pspec',icon:'🛠️',name:'Spécialiste',secret:true,desc:'Amener un module spécial au niveau 5.',prog:()=>[Math.max(0,...PLANETS.map(p=>plSp(p.id))),5],reward:{rep:4}},
   {id:'pcon',icon:'🤝',name:'Fournisseur officiel',secret:true,desc:'Livrer 10 contrats sur les colonies.',prog:()=>[g.plCon||0,10],reward:{rep:4}},
   {id:'pall',icon:'🪐',name:'Maître des mondes',secret:true,desc:'Contrôler les six colonies.',prog:()=>[PLANETS.filter(p=>g.sectors.includes(p.id)).length,6],reward:{rep:15}},
   {id:'perf', icon:'🎖️',name:'Perfectionniste',      desc:'Débloque tous les autres succès',prog:()=>[Object.keys(g.ach).length,ACH.length-1],reward:{rep:15}},
@@ -1128,44 +1184,79 @@ function sectorPrice(id){ return Math.ceil((SPRICE[id]||6e4)*cfx('secPrice')*Mat
 
 const nextPlanet=()=>(g.sectors.includes('espace')||exiled())?PLANETS.find(p=>!g.sectors.includes(p.id)):null;
 const sparkSvg=h=>{ if(h.length<2)return ''; const w=110,hh=22,pts=h.map((v,i)=>(i/(h.length-1)*w).toFixed(1)+','+(hh-Math.max(0,Math.min(1,(v-0.3)/1.9))*hh).toFixed(1)).join(' '); return `<svg class="spk" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`; };
-const spark=h=>{ if(!h.length)return '—'; const L='▁▂▃▄▅▆▇█'; return h.map(v=>L[Math.max(0,Math.min(7,Math.round((v-0.4)/1.4*7)))]).join(''); };
+let plSel=-1;
+const TIC={plain:'',ore:'⛏️',ice:'🧊',geo:'🌋',sun:'☀️'},TNAME={plain:'Terrain plat',ore:'Gisement de minerai',ice:'Champ de glace',geo:'Faille géothermique',sun:'Dune ensoleillée'};
 function buildPlanetTab(){
-  const id=tab,P=sector(id); if(!P||!P.planet)return; const s=pst(id);
+  const id=tab,P=sector(id); if(!P||!P.planet)return; const s=pst(id); plSel=-1;
   $('pl-title').textContent=P.icon+' '+P.name; $('pl-desc').textContent=P.desc+' · monnaie : '+P.cur.name+' ('+P.cur.sym+') · rien ne vient de la Terre ni des autres mondes';
+  $('pl-docb').textContent=s.d?PDOC[s.d].i+' Doctrine '+PDOC[s.d].n.toLowerCase():'';
   $('pl-doc').classList.toggle('hidden',!!s.d); $('pl-main').classList.toggle('hidden',!s.d);
   $('pl-doc').innerHTML='<div class="label">Choisis la doctrine de cette colonie (définitif)</div><div class="pl-docs">'+Object.keys(PDOC).map(k=>`<div class="item" data-doc="${k}"><div class="ic">${PDOC[k].i}</div><div class="info"><div class="name">${PDOC[k].n}</div><div class="desc">${PDOC[k].d}</div></div><button>Choisir</button></div>`).join('')+'</div>';
-  $('pl-mods').innerHTML=['ext','gen','ref','sto','sp'].map(k=>{ const d=k==='sp'?{n:PSPEC[id][1],i:PSPEC[id][0],d:PSPEC[id][2]}:PMOD[k]; return `<div class="item team" data-pm="${k}"><div class="ic">${d.i}</div><div class="info"><div class="name">${d.n} <span class="owned"></span></div><div class="desc">${d.d}</div></div><button></button></div>`; }).join('');
-  $('pl-con').innerHTML=''; delete $('pl-con').dataset.ids; $('pl-ev').dataset.k='init'; $('pl-ev').innerHTML=''; $('pl-spk').dataset.k='';
+  $('pl-map').innerHTML=Array.from({length:PN},(_,i)=>`<button class="tile" data-i="${i}"><span class="tt"></span><span class="tb"></span><span class="tl"></span></button>`).join('');
+  $('pl-side').dataset.k=''; $('pl-con').innerHTML=''; delete $('pl-con').dataset.ids; $('pl-ev').dataset.k='init'; $('pl-ev').innerHTML=''; $('pl-spk').dataset.k='';
+}
+function bStat(id,i){ // ce que produit un bâtiment, en clair
+  const s=pst(id),x=s.map[i]; if(!x)return ''; const k=x[0],m=lvM(x[1]),T=pter(id)[i],b=pbase(id),st=pstat(id),r1=n=>Math.round(n*10)/10; let t='';
+  if(k==='sol')t='⚡ +'+r1(4*m*(T.t==='sun'?1.5:1)*pEvFx(s,'gen'))+' énergie'; else if(k==='geo')t='⚡ +'+r1(14*m*pEvFx(s,'gen'))+' énergie';
+  else if(k==='mine'&&b.mine)t='⛏️ +'+r1(0.8*Math.max(1,T.r)*m/b.mine*st.mineR)+' minerai/s';
+  else if(k==='ref'){ const am=plAdj(i).filter(j=>s.map[j]&&s.map[j][0]==='mine').length; t='💠 +'+r1(b.ref?1.2*m*(1+0.15*Math.min(4,am))/b.ref*st.refR/st.ratio:0)+' alliage/s · '+am+' mine(s) voisine(s)'; }
+  else if(k==='hab')t='👥 loge '+Math.round(8*m)+' colons'; else if(k==='farm'){ const ai=plAdj(i).some(j=>pter(id)[j].t==='ice'); t='🌱 +'+r1(3*m*(ai?1.5:1)*st.pw)+' vivres/s'+(ai?' (près de la glace)':''); }
+  else if(k==='sto')t='📦 +'+Math.round(120*m)+' stockage'; else if(k==='pad'){ const as=plAdj(i).some(j=>s.map[j]&&s.map[j][0]==='sto'); t='🏪 +'+Math.round(6*m*(as?2:1))+' % sur les prix'+(as?' (entrepôt voisin)':''); }
+  else if(k==='spc')t='Niveau '+x[1]+' : effet qui grandit à chaque niveau';
+  if(BLD[k].wk&&st.pw<0.999)t+='<br>⚠️ tourne à '+Math.round(st.pw*100)+' % ('+(st.eta<0.999?'manque d\'énergie':'manque de colons')+')';
+  return t;
+}
+function renderSide(id,s){
+  const box=$('pl-side'),r1=n=>Math.round(n*10)/10;
+  if(plSel<0){ box.innerHTML='<p class="hint">👆 Clique une case de la carte pour construire ou améliorer.</p><ul class="pl-guide"><li>⛏️ Les <b>mines</b> ne se posent que sur un gisement.</li><li>🔋 Pas d\'énergie, pas de production : les <b>centrales</b> d\'abord.</li><li>🏠 Les <b>habitats</b> logent les colons qui font tourner les bâtiments, et ils mangent : prévois des 🌱 serres.</li><li>🏭 Une <b>raffinerie</b> collée à des mines produit plus.</li><li>🧭 Explore pour découvrir de nouveaux gisements.</li></ul>'; return; }
+  const T=pter(id)[plSel],x=s.map[plSel],c=plSel%PW,r=Math.floor(plSel/PW);
+  let h=`<div class="sd-h"><span class="sd-i">${TIC[T.t]||'▫️'}</span><div><b>${TNAME[T.t]}</b>${T.t==='ore'?' · richesse '+'●'.repeat(T.r)+'○'.repeat(3-T.r):''}<div class="hint">Case ${c+1}-${r+1}</div></div></div>`;
+  if(!x){ h+='<div class="label">Construire</div>'+BORDER.filter(k=>!(BLD[k].only&&T.t!==BLD[k].only)&&!(k==='spc'&&plCnt(s,'spc'))).map(k=>{ const d=bdef(id,k); return `<div class="bcard"><div class="ic">${d.i}</div><div class="info"><div class="name">${d.n}</div><div class="desc">${d.d}</div></div><button data-act="b:${k}"><span class="cc"></span></button></div>`; }).join(''); }
+  else{ const d=bdef(id,x[0]); h+=`<div class="bcard cur"><div class="ic">${d.i}</div><div class="info"><div class="name">${d.n} <span class="lvl">niv. ${x[1]} / 10</span></div><div class="desc">${d.d}</div><div class="sd-stat"></div></div></div>`+
+    (x[1]<10?`<button class="sd-btn" data-act="up">Améliorer → niv. ${x[1]+1} · <span class="cc"></span></button>`:'<p class="hint">Niveau maximum atteint.</p>')+`<button class="sd-btn ghost" data-act="del">Démolir (rend 40 %)</button>`; }
+  box.innerHTML=h;
 }
 function updatePlanet(){
   const id=tab,s=pst(id),st=pstat(id),r1=n=>Math.round(n*10)/10;
   if(!s.d)return;
-  setTx($('pl-en'),r1(st.supply)+' / '+r1(st.demand)+(st.eta<1?' · rendement '+Math.round(st.eta*100)+' %':' ✓'));
-  $('pl-en').parentNode.parentNode.classList.toggle('bad',st.eta<1);
-  setTx($('pl-raw'),Math.floor(s.raw)+' / '+st.cap+(st.extR?' · +'+r1(st.extR)+'/s':'')); setTx($('pl-rf'),Math.floor(s.rf)+' / '+st.cap+(st.refR?' · +'+r1(st.refR/st.ratio)+'/s':''));
+  setTx($('pl-en'),r1(st.supply)+' / '+r1(st.demand)); $('pl-en').closest('.pill').classList.toggle('bad',st.eta<0.999);
+  setTx($('pl-pop'),Math.floor(s.pop)+' / '+st.popCap+(st.w<0.999?' · besoin '+st.wk:'')); $('pl-pop').closest('.pill').classList.toggle('bad',st.w<0.999);
+  const net=st.food-st.eat; setTx($('pl-fd'),Math.floor(s.fd)+' · '+(net>=0?'+':'')+r1(net)+'/s'); $('pl-fd').closest('.pill').classList.toggle('bad',net<0&&s.fd<40);
+  setTx($('pl-raw'),Math.floor(s.raw)+' / '+st.cap+' · +'+r1(st.mineR+0.3)+'/s'); setTx($('pl-rf'),Math.floor(s.rf)+' / '+st.cap+(st.refR?' · +'+r1(st.refR/st.ratio)+'/s':''));
   const tr=s.hist.length>1?(s.mk>s.hist[s.hist.length-2]+0.005?'↗':s.mk<s.hist[s.hist.length-2]-0.005?'↘':'→'):'→';
   setTx($('pl-mk'),'×'+s.mk.toFixed(2)+' '+tr); { const sp=$('pl-spk'),k=s.hist.length+':'+s.hist[s.hist.length-1]; if(sp.dataset.k!==k){ sp.dataset.k=k; sp.innerHTML=sparkSvg(s.hist); } }
-  // incident : la structure ne change que quand l'incident change (sinon les clics seraient perdus)
+  // conseil du moment
+  { const nm=plCnt(s,'mine'); let tip;
+    if(st.eta<0.999)tip='⚡ <b>Manque d\'énergie</b> : construis une <b>Centrale solaire</b> (🔋), idéalement sur une dune ☀️.';
+    else if(!nm)tip='⛏️ Construis ta première <b>Mine</b> sur un gisement.';
+    else if(st.w<0.999)tip='👥 <b>Pas assez de colons</b> pour faire tourner tes bâtiments : construis un <b>Habitat</b> (🏠).';
+    else if(net<0&&s.fd<40)tip='🌱 <b>Les colons ont faim</b> : construis une <b>Serre</b>, de préférence près de la glace 🧊.';
+    else if(s.raw>=st.cap*0.9||s.rf>=st.cap*0.9)tip='📦 Stock presque plein : <b>vends</b>, ou construis un <b>Entrepôt</b>.';
+    else if(!st.hasRef&&s.raw>=60)tip='🏭 Une <b>Raffinerie</b> transforme ton minerai en alliage, bien plus cher.';
+    else if(s.mk>1.15)tip='💹 Le cours est <b>haut</b> : bon moment pour vendre.';
+    else if(s.mk<0.75)tip='💹 Le cours est <b>bas</b> : laisse le stock monter un peu.';
+    else tip='🎯 Améliore tes meilleures cases, vise les contrats, et explore pour trouver de nouveaux gisements.';
+    setHt($('pl-tip'),tip); }
+  // carte
+  const warn=st.pw<0.999;
+  document.querySelectorAll('#pl-map .tile').forEach(el=>{ const i=+el.dataset.i,T=pter(id)[i],x=s.map[i],vis=plVis(id,i),k=(vis?1:0)+'|'+(x?x[0]+x[1]:'')+'|'+(plSel===i?1:0)+'|'+(x&&warn&&BLD[x[0]].wk?1:0);
+    if(el.dataset.k===k)return; el.dataset.k=k;
+    el.className='tile '+(vis?'t-'+T.t:'fog')+(plSel===i?' sel':'')+(x&&warn&&BLD[x[0]].wk?' warn':'');
+    el.querySelector('.tt').textContent=vis?(x?'':TIC[T.t]):'?'; el.querySelector('.tb').textContent=x?bdef(id,x[0]).i:''; el.querySelector('.tl').textContent=x?x[1]:(vis&&T.t==='ore'?'●'.repeat(T.r):''); el.disabled=!vis; });
+  const ex=$('pl-explore'); if(ex){ if((s.ex||0)>=4)ex.classList.add('hidden'); else { ex.classList.remove('hidden'); setTx(ex,'🧭 Explorer plus loin · '+fmtS(id,plExCost(id))); ex.disabled=bal(id)<plExCost(id); } }
+  // panneau de la case
+  { const key=plSel+':'+s.v+':'+(plSel>=0&&s.map[plSel]?1:0),sd=$('pl-side'); if(sd.dataset.k!==key){ sd.dataset.k=key; renderSide(id,s); }
+    sd.querySelectorAll('[data-act]').forEach(b=>{ const a=b.dataset.act,cc=b.querySelector('.cc'); let c=0; if(a.startsWith('b:'))c=plCost(id,a.slice(2)); else if(a==='up'){ const x=s.map[plSel]; c=x?plUpCost(id,x[0],x[1]):0; } if(cc){ setTx(cc,fmtS(id,c)); b.disabled=bal(id)<c; } });
+    const ss=sd.querySelector('.sd-stat'); if(ss&&plSel>=0)setHt(ss,bStat(id,plSel)); }
+  // incident
   const ev=$('pl-ev'),act=s.ev&&s.t<s.ev.until,k=act?s.ev.n+s.ev.until:'';
   if(ev.dataset.k!==k){ ev.dataset.k=k; ev.className='plev '+(act?(s.ev.bad?'bad':'good'):'');
-    ev.innerHTML=act?`<b>${s.ev.bad?'⚠️':'✨'} ${s.ev.n}</b> · ${s.ev.d} <small class="ev-left"></small>`+(s.ev.bad?` <button data-care></button>`:''):'<span class="hint">Tout est calme sur la colonie.</span>'; }
+    ev.innerHTML=act?`<b>${s.ev.bad?'⚠️':'✨'} ${s.ev.n}</b><div class="hint">${s.ev.d} <span class="ev-left"></span></div>`+(s.ev.bad?` <button data-care></button>`:''):'<span class="hint">🌤️ Tout est calme sur la colonie.</span>'; }
   if(act){ setTx(ev.querySelector('.ev-left'),'('+Math.ceil(s.ev.until-s.t)+' s)'); const cb=ev.querySelector('[data-care]'); if(cb){ setTx(cb,'Intervention d\'urgence · '+fmtS(id,plCare(id))); cb.disabled=bal(id)<plCare(id); } }
-  { const m=s.m; let tip;
-    if(m.gen===0&&m.ext+m.ref>=2)tip='⚡ Tes machines manquent d\'énergie : construis un <b>Générateur</b> (🔋).';
-    else if(st.eta<0.999)tip='⚡ Énergie insuffisante : ajoute un <b>Générateur</b> pour que tout tourne à plein régime.';
-    else if(m.ext===0)tip='⛏️ Construis ton premier <b>Extracteur</b> pour produire du minerai.';
-    else if(s.raw>=st.cap*0.9||s.rf>=st.cap*0.9)tip='📦 Stock presque plein : vends, ou construis un <b>Entrepôt</b>.';
-    else if(m.ref===0&&s.raw>=40)tip='🏭 Une <b>Raffinerie</b> transforme ton minerai en alliage qui se vend 5 fois plus cher.';
-    else if(s.mk>1.15)tip='💹 Le cours est haut : bon moment pour vendre.';
-    else if(s.mk<0.75)tip='💹 Le cours est bas : attends qu\'il remonte avant de vendre.';
-    else tip='🎯 Alterne : produire, vendre au bon moment, livrer des contrats et améliorer tes installations.';
-    setHt($('pl-tip'),tip); }
-  document.querySelectorAll('[data-sell]').forEach(b=>{ const [k2,f]=b.dataset.sell.split(':'),q=plSell(id,k2,+f,1,true); setTx(b,(k2==='raw'?'Vendre minerai ':'Vendre alliage ')+(+f===1?'(tout)':Math.round(f*100)+' %')+(q?' · +'+fmtS(id,q):'')); b.disabled=!q; });
-  // contrats : lignes créées/supprimées seulement quand la liste change
+  document.querySelectorAll('[data-sell]').forEach(b=>{ const [k2,f]=b.dataset.sell.split(':'),q=plSell(id,k2,+f,1,true); setTx(b,(k2==='raw'?'Minerai ':'Alliage ')+(+f===1?'(tout)':Math.round(f*100)+' %')+(q?' · +'+fmtS(id,q):'')); b.disabled=!q; });
   const box=$('pl-con'),ids=(s.con||[]).map(c=>c.id).join();
-  if(box.dataset.ids!==ids){ box.dataset.ids=ids; box.innerHTML=(s.con||[]).length?(s.con).map(c=>`<div class="item" data-cid="${c.id}"><div class="ic">📜</div><div class="info"><div class="name">Livrer ${c.q} ${c.k==='raw'?'minerai brut':'alliage raffiné'} <span class="owned"></span></div><div class="desc">Récompense : ${fmtS(id,c.v)}</div></div><button>Livrer</button></div>`).join(''):'<p class="hint">Aucun contrat pour l\'instant : les clients reviennent régulièrement.</p>'; }
+  if(box.dataset.ids!==ids){ box.dataset.ids=ids; box.innerHTML=(s.con||[]).length?(s.con).map(c=>`<div class="item" data-cid="${c.id}"><div class="ic">📜</div><div class="info"><div class="name">Livrer ${c.q} ${c.k==='raw'?'minerai':'alliage'} <span class="owned"></span></div><div class="desc">Récompense : ${fmtS(id,c.v)}</div></div><button>Livrer</button></div>`).join(''):'<p class="hint">Aucun contrat pour l\'instant : les clients reviennent régulièrement.</p>'; }
   (s.con||[]).forEach(c=>{ const el=box.querySelector('[data-cid="'+c.id+'"]'); if(!el)return; setTx(el.querySelector('.owned'),'· '+Math.max(0,Math.ceil(c.until-s.t))+' s'); el.querySelector('button').disabled=(c.k==='raw'?s.raw:s.rf)<c.q; });
-  document.querySelectorAll('[data-pm]').forEach(el=>{ const k=el.dataset.pm,lv=s.m[k],max=k==='sp'?10:9999,c=pmCost(id,k,lv),b=el.querySelector('button'); setTx(el.querySelector('.owned'),'niv. '+lv+(k==='sp'?' / 10':'')); setTx(b,lv>=max?'Max':fmtS(id,c)); b.disabled=lv>=max||bal(id)<c; });
 }
 // En colonie, plus de réputation : les récompenses sont des crédits ajoutés à chaque colonie (sans compter dans l'objectif)
 function colBonus(n){ g.cur=g.cur||{}; PLANETS.forEach(p=>{ if(g.sectors.includes(p.id))g.cur[p.id]=(g.cur[p.id]||0)+n*60*PSC[p.id]; }); return n*60+' crédits (×échelle de chaque colonie)'; }
@@ -1175,7 +1266,7 @@ function wipeEarth(){
   g.sectors=g.sectors.filter(isPl); refreshBuildings();
 }
 function colonize(p){
-  g.sectors.push(p.id); g.cur=g.cur||{}; g.cur[p.id]=(g.cur[p.id]||0)+60*PSC[p.id]*(1+0.5*pt('pstart')); // petit capital de départ
+  g.sectors.push(p.id); g.cur=g.cur||{}; g.cur[p.id]=(g.cur[p.id]||0)+160*PSC[p.id]; // capital de départ // petit capital de départ
   if(p.id==='lune'){ wipeEarth(); g.q=null; }
   refreshBuildings(); buildPlanets(); setTab(p.id); Sound.rank();
   log(`🪐 Nouvelle colonie : ${p.name}`); toast({head:'🪐',name:'Nouvelle colonie',desc:p.name}); render();
@@ -1399,9 +1490,11 @@ function sanitizeSave(s){
   if(typeof s.ptlPaid!=='number'||!isFinite(s.ptlPaid)||s.ptlPaid<0)delete s.ptlPaid;
   ['sells','plPeak','plEv','plCon','pact'].forEach(k=>{ if(typeof s[k]!=='number'||!isFinite(s[k])||s[k]<0)delete s[k]; else s[k]=Math.floor(s[k]); });
   if(isObj(s.pl)){ const ok=(n,lo,hi)=>typeof n==='number'&&isFinite(n)&&n>=lo&&n<=hi, out={};
-    Object.keys(s.pl).forEach(i=>{ const p=s.pl[i]; if(!isPl(i)||!isObj(p)||!isObj(p.m))return; const m={};
-      ['ext','gen','ref','sto','sp'].forEach(k=>{ m[k]=ok(p.m[k],0,9999)?Math.floor(p.m[k]):0; }); m.sp=Math.min(10,m.sp);
-      out[i]={m,raw:ok(p.raw,0,1e9)?p.raw:0,rf:ok(p.rf,0,1e9)?p.rf:0,mk:ok(p.mk,0.3,2.2)?p.mk:1,t:ok(p.t,0,1e9)?p.t:0,ev:null,evAt:0,au:0,d:['ind','com','res'].includes(p.d)?p.d:null,con:[],conAt:0,cid:0,hist:Array.isArray(p.hist)?p.hist.filter(v=>ok(v,0.3,2.2)).slice(-30):[]}; out[i].evAt=out[i].t+90; out[i].conAt=out[i].t+60; });
+    Object.keys(s.pl).forEach(i=>{ const p=s.pl[i]; if(!isPl(i)||!isObj(p))return; const T=pter(i); let spc=0;
+      const map=Array.from({length:PN},(_,j)=>{ const x=Array.isArray(p.map)?p.map[j]:0; if(!Array.isArray(x)||!BLD[x[0]])return 0; const k=x[0],l=Math.min(10,Math.max(1,Math.floor(Number(x[1])||1)));
+        if(BLD[k].only&&T[j].t!==BLD[k].only)return 0; if(k==='spc'){ if(spc)return 0; spc=1; } return [k,l]; });
+      const t=ok(p.t,0,1e9)?p.t:0;
+      out[i]={map,ex:ok(p.ex,0,4)?Math.floor(p.ex):0,v:0,pop:ok(p.pop,0,1e6)?p.pop:6,fd:ok(p.fd,0,150)?p.fd:60,raw:ok(p.raw,0,1e9)?p.raw:0,rf:ok(p.rf,0,1e9)?p.rf:0,mk:ok(p.mk,0.3,2.2)?p.mk:1,t,ev:null,evAt:t+90,au:0,d:['ind','com','res'].includes(p.d)?p.d:null,con:[],conAt:t+60,cid:0,hist:Array.isArray(p.hist)?p.hist.filter(v=>ok(v,0.3,2.2)).slice(-30):[]}; });
     s.pl=out; } else delete s.pl;
   ['cur','curTot'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ const n=s[k][i]; if(!isPl(i)||typeof n!=='number'||!isFinite(n)||n<0)delete s[k][i]; }); });
   if(isObj(s.talents)&&typeof TL_ALL!=='undefined')Object.keys(s.talents).forEach(i=>{ const t=TL_ALL.find(x=>x.id===i); if(!t)delete s.talents[i]; else s.talents[i]=Math.min(t.max,s.talents[i]); });
@@ -1618,10 +1711,15 @@ setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); g.sec
 document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   const id=tab,b=e.target.closest('button'); if(!b||!isPl(id)||!isSector(id))return; const s=pst(id);
   const dc=b.closest('[data-doc]'); if(dc&&!s.d){ s.d=dc.dataset.doc; g.pact=(g.pact||0)+1; Sound.rank(); buildPlanetTab(); render(); return; }
+  if(b.classList.contains('tile')){ plSel=(plSel===+b.dataset.i)?-1:+b.dataset.i; $('pl-map').querySelectorAll('.tile').forEach(t=>t.dataset.k=''); render(); return; }
+  if(b.id==='pl-explore'){ if(plExplore(id)){ Sound.rank(); render(); } return; }
   if(b.dataset.sell){ const [k,f]=b.dataset.sell.split(':'); if(plSell(id,k,+f)){ Sound.buy(); render(); } return; }
   if('care' in b.dataset){ const c=plCare(id); if(s.ev&&s.ev.bad&&bal(id)>=c){ spend(id,c); s.ev=null; g.challenges=(g.challenges||0)+1; g.pact=(g.pact||0)+1; $('pl-ev').dataset.k='x'; Sound.buy(); render(); } return; }
   const ce=b.closest('[data-cid]'); if(ce){ if(plDeliver(id,+ce.dataset.cid)){ Sound.rank(); render(); } return; }
-  const el=b.closest('[data-pm]'); if(el){ const k=el.dataset.pm,lv=s.m[k],c=pmCost(id,k,lv); if(lv<(k==='sp'?10:9999)&&bal(id)>=c){ spend(id,c); s.m[k]++; g.pact=(g.pact||0)+1; Sound.buy(); el.classList.add('pop'); setTimeout(()=>el.classList.remove('pop'),300); render(); } }
+  const a=b.dataset.act; if(!a||plSel<0)return;
+  if(a.startsWith('b:')){ if(plBuild(id,plSel,a.slice(2))){ Sound.buy(); render(); } }
+  else if(a==='up'){ if(plUp(id,plSel)){ Sound.buy(); render(); } }
+  else if(a==='del'){ askConfirm('Démolir ce bâtiment ?','Tu récupères 40 % de sa valeur.','Démolir',()=>{ if(plDel(id,plSel)){ render(); } }); }
 });
 setInterval(save,15000);
 scheduleEvent(); scheduleGolden(); scheduleChallenge(); setInterval(drawChallenge,150);
