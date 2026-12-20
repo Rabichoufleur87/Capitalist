@@ -238,6 +238,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
+const APP_VERSION='0.2.0'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -982,6 +983,7 @@ $('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et 
 
 initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(b)setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
 function bindExtras(){
+  $('ver').textContent='v'+APP_VERSION;
   const say=(id,t)=>{ $(id).textContent=t; };
   const copy=async(txt,ta)=>{ try{ await navigator.clipboard.writeText(txt); return true; }catch(e){ if(ta){ ta.focus(); ta.select(); try{ return document.execCommand('copy'); }catch(_){} } return false; } };
   $('exp-btn').onclick=async()=>{ save(); const code=btoa(unescape(encodeURIComponent(localStorage.getItem(SAVE_KEY)||''))); $('save-code').value=code; const ok=await copy(code,$('save-code')); say('save-msg',ok?'✅ Code copié ! Garde-le dans un endroit sûr.':'Code généré : sélectionne-le et copie-le à la main.'); };
