@@ -198,6 +198,37 @@ const TITLES=[
   {id:'monde',  name:'Citoyen du monde',     desc:'Implante-toi dans les 8 pays',    ok:()=>g.countries.length>=8},
   {id:'titan',  name:'Titan',                desc:'Gagne 1 Bn€ au total',            ok:()=>g.lifetime>=1e12},
   {id:'chance', name:'Chasseur de contrats', desc:'Attrape 50 contrats en or',       ok:()=>g.goldens>=50},
+  {id:'stag',  name:'Stagiaire promu',      desc:'Recrute 10 équipes',              ok:()=>g.teamsBought>=10},
+  {id:'rh',     name:'Directeur des RH',     desc:'Recrute 250 équipes',             ok:()=>g.teamsBought>=250},
+  {id:'recr',   name:'Bâtisseur d\'équipes', desc:'Recrute 1 500 équipes',           ok:()=>g.teamsBought>=1500},
+  {id:'clic',   name:'Main de fer',          desc:'Fais 1 000 actions',              ok:()=>g.clicks>=1000},
+  {id:'clic2',  name:'Bourreau de travail',  desc:'Fais 10 000 actions',             ok:()=>g.clicks>=1e4},
+  {id:'mill',   name:'Millionnaire',         desc:'Gagne 1 M€ au total',             ok:()=>g.lifetime>=1e6},
+  {id:'mrd',    name:'Milliardaire',         desc:'Gagne 1 Md€ au total',            ok:()=>g.lifetime>=1e9},
+  {id:'bn',     name:'Empereur des affaires',desc:'Gagne 1 000 Bn€ au total',        ok:()=>g.lifetime>=1e15},
+  {id:'dieu',   name:'Maître de l\'économie',desc:'Gagne 1 Qi€ au total',            ok:()=>g.lifetime>=1e18},
+  {id:'multi',  name:'Entrepreneur en série',desc:'Possède 3 secteurs',              ok:()=>g.sectors.length>=3},
+  {id:'holdi',  name:'Patron de groupe',     desc:'Possède 6 secteurs',              ok:()=>g.sectors.length>=6},
+  {id:'tout',   name:'Empire total',         desc:'Possède les 10 secteurs',         ok:()=>g.sectors.length>=SECTORS.length},
+  {id:'expat',  name:'Expatrié',             desc:'Implante-toi dans 3 pays',        ok:()=>g.countries.length>=3},
+  {id:'rep25',  name:'Figure respectée',     desc:'Atteins 25 de réputation',        ok:()=>g.rep>=25},
+  {id:'rep75',  name:'Icône du business',    desc:'Atteins 75 de réputation',        ok:()=>g.rep>=75},
+  {id:'rep150', name:'Légende vivante',      desc:'Atteins 150 de réputation',       ok:()=>g.rep>=150},
+  {id:'trader', name:'Trader du dimanche',   desc:'Passe 25 ordres de bourse',       ok:()=>g.trades>=25},
+  {id:'wolf',   name:'Loup de Wall Street',  desc:'Passe 250 ordres de bourse',      ok:()=>g.trades>=250},
+  {id:'plus',   name:'Faiseur de plus-values',desc:'Réalise 1 M€ de plus-values',    ok:()=>g.realized>=1e6},
+  {id:'surv',   name:'Survivant des krachs', desc:'Traverse 1 crise économique',     ok:()=>g.crises>=1},
+  {id:'phenix', name:'Phénix',               desc:'Traverse 6 crises économiques',   ok:()=>g.crises>=6},
+  {id:'or',     name:'Chercheur d\'or',      desc:'Attrape 200 contrats en or',      ok:()=>g.goldens>=200},
+  {id:'quete',  name:'Employé modèle',       desc:'Termine 25 quêtes',               ok:()=>g.questsDone>=25},
+  {id:'quete2', name:'Pilier maison',        desc:'Termine 150 quêtes',            ok:()=>g.questsDone>=150},
+  {id:'decid',  name:'Décideur',             desc:'Prends 10 décisions de direction',ok:()=>(g.challenges||0)>=10},
+  {id:'ev',     name:'Gestionnaire de crise',desc:'Résous 25 événements',            ok:()=>g.evCount>=25},
+  {id:'succ',   name:'Collectionneur',       desc:'Débloque 25 succès',              ok:()=>Object.keys(g.ach).length>=25},
+  {id:'succ2',  name:'Complétiste',          desc:'Débloque 60 succès',              ok:()=>Object.keys(g.ach).length>=60},
+  {id:'arbre',  name:'Stratège accompli',    desc:'Dépense 30 points de compétences',ok:()=>tlSpent()>=30},
+  {id:'veil',   name:'Insomniaque',          desc:'Joue 10 heures',                  ok:()=>g.played>=36000},
+  {id:'vet',    name:'Vétéran',              desc:'Joue 50 heures',                  ok:()=>g.played>=180000},
 ];
 const titleName=()=>(TITLES.find(t=>t.id===g.title)||TITLES[0]).name;
 let titlesKey='';
@@ -228,7 +259,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.7'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.8'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1113,6 +1144,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.8',items:['31 nouveaux titres à débloquer (Millionnaire, Loup de Wall Street, Phénix, Empire total, Légende vivante, Vétéran…) : équipes, actions, fortune, secteurs, pays, réputation, bourse, crises, quêtes, décisions, temps de jeu.','Choisis ton titre dans l\'onglet Succès : il s\'affiche dans le classement.']},
   {v:'0.3.7',items:['Correction : quand tu recommences une partie, ton ancienne ligne disparaît du classement (avant, elle restait en « fantôme »).']},
   {v:'0.3.6',items:['Le jeu dure environ 50 % plus longtemps : les équipes produisent moins vite (-33 %).','Récompenses rééquilibrées pour suivre : quêtes à 0,6 % de l\'argent gagné (au lieu de 1 %), contrats en or à 15 s de revenus, gros contrat à 45 s / 90 s.']},
   {v:'0.3.5',items:['Correction : des clics (recruter, améliorations, pays…) pouvaient être « avalés » car les boutons étaient redessinés 10 fois par seconde. Ils ne sont plus modifiés que quand leur contenu change vraiment.','Meilleure réactivité des boutons sur téléphone (plus de zoom au double-tap).']},
