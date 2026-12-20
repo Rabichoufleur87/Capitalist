@@ -264,3 +264,14 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:5px;font:600 .72r
 .tabs .tabrow button.on{background:#d4af3722;border-color:var(--gold);color:var(--gold2);box-shadow:none}
 .tabs .tabrow.menu button{font-size:.8rem;padding:6px 12px}
 @media(max-width:760px){.tabs .tabcap{display:none}.tabs .tabrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
+
+/* ---- Effet de levier ---- */
+.lev{margin:0 0 12px;padding:14px 16px;border-radius:14px;border:1px solid var(--gold);background:linear-gradient(135deg,#d4af3722,#f8717118);box-shadow:0 0 24px #d4af3733;animation:levp 1.6s ease-in-out infinite}
+.lev.hidden{display:none}
+@keyframes levp{50%{box-shadow:0 0 34px #f8717155}}
+.lev-t{font-size:1rem;margin-bottom:4px}.lev-b{font-size:.84rem;color:var(--mute);margin-bottom:10px}
+.lev-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lev-a .sp{flex:1}
+.lev-a button{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#ffffff08;color:var(--txt);cursor:pointer}
+.lev-a button.on{border-color:var(--gold);color:var(--gold2)}
+.lev-a button.gold{background:var(--gold);color:#1a1405;font-weight:700}
+.lev-a .buy{border-color:#4ade80;color:#4ade80}.lev-a .sell{border-color:#f87171;color:#f87171}

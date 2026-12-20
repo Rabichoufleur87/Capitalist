@@ -744,6 +744,41 @@ function trade(id,side){
   }
   updateStocks(false); render();
 }
+
+// ---- Effet de levier (opportunités ponctuelles) ----
+let levStake=0.1;
+const levEns=()=>{ if(!g.lev)g.lev={offer:null,pos:null,next:Date.now()+90000}; return g.lev; };
+const levValue=()=>{ const l=levEns(); if(!l.pos)return 0; const p=l.pos,m=g.mkt[p.id]; return Math.max(0,p.stake*(1+p.L*p.dir*(m.price/p.p0-1))); };
+function levTick(){
+  if(!g.company)return; const l=levEns(), now=Date.now();
+  if(l.pos&&levValue()<=0){ log(`💥 Liquidation ! Ta position ×${l.pos.L} sur ${STOCKS.find(x=>x.id===l.pos.id).tick} est perdue (${fmt(l.pos.stake)}).`); toast({head:'💥',name:'Liquidation',desc:'Ta mise a été entièrement perdue.'}); l.pos=null; l.next=now+(180+Math.random()*180)*1000; }
+  if(!l.pos&&l.offer&&now>l.offer.until){ l.offer=null; l.next=now+(120+Math.random()*120)*1000; }
+  if(!l.pos&&!l.offer&&now>=l.next){
+    const L=[10,10,20,20,50,100][Math.floor(Math.random()*6)], s=STOCKS[Math.floor(Math.random()*STOCKS.length)];
+    l.offer={id:s.id,L,until:now+60000}; Sound.rank(); toast({head:'⚡',name:'Effet de levier ×'+L,desc:s.name+' · offre valable 60 s (onglet Bourse)'}); log(`⚡ Offre d'effet de levier ×${L} sur ${s.name} pendant 60 s.`);
+  }
+  levRender();
+}
+function levRender(){
+  const box=$('lev'); if(!box)return; const l=levEns(), now=Date.now(); let h='';
+  if(l.pos){
+    const p=l.pos,s=STOCKS.find(x=>x.id===p.id),v=levValue(),pl=v-p.stake;
+    h=`<div class="lev-t">⚡ Position ×${p.L} ${p.dir>0?'📈 Long':'📉 Short'} sur <b>${s.name}</b></div><div class="lev-b">Mise ${fmt(p.stake)} · Valeur <b>${fmt(v)}</b> · <span class="${pl>=0?'up':'down'}">${fmtSigned(pl)} (${(pl/p.stake*100).toFixed(0)} %)</span></div><div class="lev-a"><button class="gold" data-lv="close">Clôturer et encaisser</button></div>`;
+  } else if(l.offer){
+    const o=l.offer,s=STOCKS.find(x=>x.id===o.id),left=Math.max(0,Math.ceil((o.until-now)/1000));
+    h=`<div class="lev-t">⚡ Offre d'effet de levier <b>×${o.L}</b> sur <b>${s.name}</b> · ${left} s</div><div class="lev-b">Les gains ET les pertes sont multipliés par ${o.L}. Une variation de ${(100/o.L).toFixed(1)} % contre toi efface toute ta mise.</div>
+    <div class="lev-a">Mise : ${[0.1,0.5,1].map(x=>`<button data-lv="st" data-v="${x}" class="${levStake===x?'on':''}">${x*100} %</button>`).join('')} de ta trésorerie <span class="sp"></span><button class="buy" data-lv="open" data-d="1">📈 Long</button><button class="sell" data-lv="open" data-d="-1">📉 Short</button></div>`;
+  }
+  if(box.dataset.h!==h){ box.dataset.h=h; box.innerHTML=h; } box.classList.toggle('hidden',!h);
+}
+function levBind(){
+  $('lev').onclick=e=>{
+    const b=e.target.closest('button'); if(!b)return; const l=levEns(), a=b.dataset.lv;
+    if(a==='st'){ levStake=+b.dataset.v; levRender(); }
+    else if(a==='open'&&l.offer&&!l.pos){ const stake=Math.floor(g.cash*levStake); if(stake<1)return; g.cash-=stake; l.pos={id:l.offer.id,L:l.offer.L,dir:+b.dataset.d,stake,p0:g.mkt[l.offer.id].price}; l.offer=null; Sound.buy(); levRender(); render(); }
+    else if(a==='close'&&l.pos){ const v=levValue(); g.cash+=v; g.realized+=v-l.pos.stake; log(`⚡ Position clôturée : ${fmtSigned(v-l.pos.stake)}`); l.pos=null; l.next=Date.now()+(180+Math.random()*180)*1000; Sound.click(); levRender(); render(); }
+  };
+}
 function fmtSigned(n){return (n>=0?'+':'-')+fmt(Math.abs(n));}
 const fmtP=n=>n.toFixed(2).replace('.',',')+' €';
 function buildStocks(){
@@ -754,6 +789,7 @@ function buildStocks(){
     <div class="pos"></div>
     <div class="trade"><button class="buy">Acheter</button><button class="sell">Vendre</button></div></div>`).join('');
   $('stocks').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-s]'); if(!b||!el)return; trade(el.dataset.s,b.classList.contains('buy')?'buy':'sell'); };
+  levBind();
   $('qty').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; qtyMode=b.dataset.q; $('qty').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); updateStocks(false); };
 }
 function updateStocks(draw){
@@ -774,7 +810,7 @@ function updateStocks(draw){
       h.forEach((v,i)=>{const px=i/(h.length-1)*W,py=H-6-(v-mn)/((mx-mn)||1)*(H-12); i?x.lineTo(px,py):x.moveTo(px,py);}); x.stroke();
     }
   });
-  $('pf').textContent=fmt(pv);
+  $('pf').textContent=fmt(pv+levValue());
 }
 function render(){
   drawBoost();  if(tab==='holding')updateHolding();
@@ -820,8 +856,8 @@ function build(){
 }
 
 function save(){
-  const {tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
+  const {tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function load(){
   try{
@@ -907,6 +943,6 @@ setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); g.pla
 setInterval(save,15000);
 scheduleEvent(); scheduleGolden();
 setInterval(tickMarket,1000);
-const slow=()=>{ autoRun(); checkAch(); checkTitles(); checkQuests(); updateBadges(); if(tab==='succes')renderStats(); const nw=g.cash+pfValue(); if(nw>g.best)g.best=nw; };
+const slow=()=>{ autoRun(); checkAch(); checkTitles(); checkQuests(); updateBadges(); if(tab==='succes')renderStats(); levTick(); const nw=g.cash+pfValue()+levValue(); if(nw>g.best)g.best=nw; };
 slow(); setInterval(slow,700); initBoard();
 (function news(){ setTimeout(()=>{ marketNews(); news(); },(20+Math.random()*25)*1000); })();
