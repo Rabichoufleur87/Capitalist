@@ -299,7 +299,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.19'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.20'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -311,7 +311,7 @@ function httpDb(url,pid){
     doc:path=>({set:async d=>{
       const col=path.split('/')[0];
       if(col==='feedback'){ const m=(d.msgs||[])[(d.msgs||[]).length-1]||{}; await post({action:'avis',id:pid,name:d.name,text:m.t,info:m.info}); }
-      else { await post({action:'score',id:pid,name:d.name,best:d.best,title:d.title,st:d.st}); setTimeout(()=>pollFn&&pollFn(),1500); }
+      else { await post({action:'score',id:pid,name:d.name,best:d.best,title:d.title,sus:d.sus,st:d.st}); setTimeout(()=>pollFn&&pollFn(),1500); }
     }}),
     collection:c=>({
       orderBy:()=>({limit:()=>({onSnapshot:(ok,err)=>{
@@ -365,7 +365,7 @@ async function loadInbox(){
 async function pushBoard(){
   if(!LB.db||!g.company||LB.busy)return;
   const st={dc:g.challenges||0,sec:g.sectors.slice(),co:g.countries.slice(),pl:Math.round(g.played),rep:g.rep,ach:Object.keys(g.ach).length,cl:g.clicks,tr:g.trades,rz:Math.round(g.realized),cps:Math.round(g.cps()),gd:g.goldens,cr:g.crises,life:Math.round(g.lifetime),own:owned_n(),tt:Object.keys(g.titles).length};
-  const doc={name:g.company+' · '+g.boss,best:Math.round(g.best),legacy:0,title:titleName(),st},key=JSON.stringify(doc);
+  const doc={name:g.company+' · '+g.boss,best:Math.round(g.best),legacy:0,title:titleName(),sus:susScore(),st},key=JSON.stringify(doc);
   if(key===LB.last)return;
   if(LB.remote&&(LB.remote[LB.id]||0)>doc.best)return; // un autre appareil a déjà un meilleur score
   LB.busy=true;
@@ -885,7 +885,7 @@ const EVENTS = [
 
 const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
-  pid:'', dec:[], tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
+  pid:'', susReg:0, susOver:0, dec:[], tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
   shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
@@ -1114,8 +1114,8 @@ function build(){
 }
 
 function save(){
-  const {pid,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({pid,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
+  const {pid,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({pid,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function sanitizeSave(s){
   if(!s||typeof s!=='object'||Array.isArray(s))return null;
@@ -1167,7 +1167,17 @@ function showEvent(){
 }
 function scheduleEvent(){ setTimeout(showEvent,(45+Math.random()*60)*1000); }
 
-function doWork(x,y){ g.clicks++; const v=g.click(); gain(v); Sound.click(); floatText('+'+fmt(v),x-10,y-20); render(); }
+const clk=[]; let clkIv=[],clkLast=0;
+const susScore=()=>Math.min(999,(g.susReg||0)*5+Math.floor((g.susOver||0)/50));
+function allowClick(){ // limite de 12 actions/s + repérage des rythmes trop réguliers (auto-clic)
+  const n=performance.now(); while(clk.length&&n-clk[0]>1000)clk.shift();
+  if(clk.length>=12){ g.susOver=(g.susOver||0)+1; return false; }
+  clk.push(n);
+  if(clkLast&&n-clkLast<600)clkIv.push(n-clkLast); else clkIv=[]; clkLast=n;
+  if(clkIv.length>=40){ const mean=clkIv.reduce((a,b)=>a+b,0)/clkIv.length,sd=Math.sqrt(clkIv.reduce((a,b)=>a+(b-mean)*(b-mean),0)/clkIv.length); if(mean<300&&sd/mean<0.1)g.susReg=(g.susReg||0)+1; clkIv=[]; }
+  return true;
+}
+function doWork(x,y){ if(!allowClick())return; g.clicks++; const v=g.click(); gain(v); Sound.click(); floatText('+'+fmt(v),x-10,y-20); render(); }
 $('work').onclick=e=>doWork(e.clientX,e.clientY);
 document.addEventListener('keydown',e=>{
   if(e.code!=='Space'||e.repeat||!isSector(tab))return;
@@ -1286,6 +1296,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.20',items:['Les actions (clics et barre d\'espace) sont limitées à 12 par seconde, pour garder un classement équitable.']},
   {v:'0.3.19',items:['Nouveau : les annonces ! Le créateur du jeu peut afficher un message au milieu de l\'écran de tous les joueurs (maintenance, événement, nouveauté).']},
   {v:'0.3.18',items:['La fenêtre de mise à jour fonctionne maintenant aussi depuis la version claude.ai : elle s\'affiche pendant que tu joues dès qu\'une nouvelle version est publiée.']},
   {v:'0.3.17',items:['Gains hors-ligne limités à 45 minutes maximum (la compétence « Direction déléguée » améliore seulement le rendement, plus la durée).','39 nouveaux succès : il y en a maintenant 100 au total (revenu par seconde, fortune, quêtes, bourse, crises, pays, décisions…).']},

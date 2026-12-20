@@ -75,11 +75,13 @@ function doPost(e) {
       const best = Number(d.best);
       if (!isFinite(best) || best < 0 || best > 1e30) return json_({ ok: false });
       const st = JSON.stringify(d.st || {}).slice(0, 1500);
-      const row = [id, clean_(d.name, 60), Math.round(best), clean_(d.title, 40), st, new Date()];
-      const sh = sheet_('Classement', ['id', 'nom', 'record', 'titre', 'stats', 'maj']);
+      const sus = Math.max(0, Math.min(999, Math.round(Number(d.sus) || 0)));
+      const row = [id, clean_(d.name, 60), Math.round(best), clean_(d.title, 40), st, new Date(), sus];
+      const sh = sheet_('Classement', ['id', 'nom', 'record', 'titre', 'stats', 'maj', 'suspicion auto-clic']);
+      if (!sh.getRange(1, 7).getValue()) sh.getRange(1, 7).setValue('suspicion auto-clic');
       const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
       const i = ids.indexOf(id);
-      if (i >= 0) sh.getRange(i + 2, 1, 1, 6).setValues([row]);
+      if (i >= 0) sh.getRange(i + 2, 1, 1, 7).setValues([row]);
       else if (sh.getLastRow() < MAX_ROWS) sh.appendRow(row);
       return json_({ ok: true });
     }
