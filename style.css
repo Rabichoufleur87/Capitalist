@@ -321,3 +321,7 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:5px;font:600 .72r
 .chal .fx .t{opacity:.85;font-variant-numeric:tabular-nums}
 .chal.hidden{display:none}
 button,.work,#work,.item,.chal-offer{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+.upd{position:fixed;z-index:60;top:0;left:0;right:0;display:flex;gap:12px;align-items:center;justify-content:center;padding:10px 14px;background:linear-gradient(90deg,#b8902a,#f1d98a,#b8902a);color:#1a1405;font-weight:600;font-size:.9rem;box-shadow:0 4px 18px #0009}
+.upd button{padding:6px 14px;border-radius:999px;border:1px solid #1a1405;background:#1a1405;color:#f1d98a;font:600 .85rem Inter,sans-serif;cursor:pointer}
+.upd button.x{background:transparent;color:#1a1405;border-color:transparent;font-size:1rem}
