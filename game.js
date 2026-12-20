@@ -275,7 +275,7 @@ async function pushBoard(){
 }
 async function initBoard(){
   const st=$('lb-status');
-  if(typeof claude==='undefined'||!claude.use){ st.textContent='Classement indisponible ici : ouvre le jeu depuis son lien claude.ai, connecté.'; return; }
+  if(typeof claude==='undefined'||!claude.use){ st.textContent='Le classement n\'est pas disponible dans cette version publique du jeu (il demande un compte claude.ai).'; return; }
   LB.timer=setTimeout(()=>{ st.textContent='Le classement met du temps à répondre…'; },10000);
   try{
     const db=await claude.use('db'),user=await claude.use('user'),id=user&&await user.id();
