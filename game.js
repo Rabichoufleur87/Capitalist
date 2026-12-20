@@ -128,6 +128,45 @@ const ACH=[
   {id:'gold50',icon:'🍀',name:'Chasseur de contrats',  desc:'Attrape 50 contrats en or',     prog:()=>[g.goldens,50],      reward:{rep:10}},
   {id:'gold500',icon:'🌈',name:'Main d\'or',           desc:'Attrape 500 contrats en or',    prog:()=>[g.goldens,500],     reward:{rep:15}},
   {id:'pl100',icon:'⌛',name:'Passionné',             desc:'Joue 100 heures',               prog:()=>[g.played/3600,100], reward:{rep:15}},
+  {id:'c5k',icon:'🖱️',name:'Doigts agiles',desc:'Travaille 5 000 fois',prog:()=>[g.clicks,5000],reward:{rep:2}},
+  {id:'c500k',icon:'🕹️',name:'Main infatigable',desc:'Travaille 500 000 fois',prog:()=>[g.clicks,5e5],reward:{rep:6}},
+  {id:'e25',icon:'🧑‍🤝‍🧑',name:'Équipe soudée',desc:'Possède 25 employés/outils',prog:()=>[owned_n(),25],reward:{rep:1}},
+  {id:'e250',icon:'🏢',name:'Siège social',desc:'Possède 250 employés/outils',prog:()=>[owned_n(),250],reward:{rep:5}},
+  {id:'e1000',icon:'🏙️',name:'Cité du travail',desc:'Possède 1 000 employés/outils',prog:()=>[owned_n(),1000],reward:{rep:7}},
+  {id:'u3',icon:'🛠️',name:'Bien outillé',desc:'Achète 3 améliorations',prog:()=>[Object.keys(g.bought).length,3],reward:{cash:200}},
+  {id:'t10k',icon:'💶',name:'Dix mille',desc:'Gagne 10 000 € au total',prog:()=>[g.lifetime,1e4],reward:{cash:500}},
+  {id:'t100m',icon:'💵',name:'Cent millions',desc:'Gagne 100 M€ au total',prog:()=>[g.lifetime,1e8],reward:{rep:5}},
+  {id:'t10b',icon:'🏆',name:'Dix milliards',desc:'Gagne 10 Md€ au total',prog:()=>[g.lifetime,1e10],reward:{rep:5}},
+  {id:'t100b',icon:'💎',name:'Cent milliards',desc:'Gagne 100 Md€ au total',prog:()=>[g.lifetime,1e11],reward:{rep:6}},
+  {id:'t10t',icon:'🏅',name:'Dix Bn',desc:'Gagne 10 Bn€ au total',prog:()=>[g.lifetime,1e13],reward:{rep:7}},
+  {id:'t100t',icon:'👑',name:'Cent Bn',desc:'Gagne 100 Bn€ au total',prog:()=>[g.lifetime,1e14],reward:{rep:8}},
+  {id:'bw1m',icon:'💰',name:'Fortune naissante',desc:'Atteins 1 M€ de fortune (trésorerie + portefeuille)',prog:()=>[g.best,1e6],reward:{rep:2}},
+  {id:'bw1t',icon:'🏰',name:'Fortune colossale',desc:'Atteins 1 Bn€ de fortune',prog:()=>[g.best,1e12],reward:{rep:7}},
+  {id:'cp1k',icon:'⚡',name:'Mille par seconde',desc:'Atteins 1 k€ de revenu par seconde',prog:()=>[g.cps(),1e3],reward:{rep:2}},
+  {id:'cp1m',icon:'🚄',name:'Million par seconde',desc:'Atteins 1 M€ de revenu par seconde',prog:()=>[g.cps(),1e6],reward:{rep:3}},
+  {id:'cp1b',icon:'🚀',name:'Milliard par seconde',desc:'Atteins 1 Md€ de revenu par seconde',prog:()=>[g.cps(),1e9],reward:{rep:4}},
+  {id:'cp1t',icon:'🛸',name:'Bn par seconde',desc:'Atteins 1 Bn€ de revenu par seconde',prog:()=>[g.cps(),1e12],reward:{rep:6}},
+  {id:'r50',icon:'🌟',name:'Personnalité reconnue',desc:'Atteins 50 de réputation',prog:()=>[g.rep,50],reward:{rep:5}},
+  {id:'r200',icon:'🌞',name:'Mythe vivant',desc:'Atteins 200 de réputation',prog:()=>[g.rep,200],reward:{rep:12}},
+  {id:'s4',icon:'🏬',name:'Quatre activités',desc:'Possède 4 secteurs',prog:()=>[g.sectors.length,4],reward:{rep:2}},
+  {id:'s7',icon:'🏗️',name:'Sept activités',desc:'Possède 7 secteurs',prog:()=>[g.sectors.length,7],reward:{rep:6}},
+  {id:'co5',icon:'🧳',name:'Globe-trotteur',desc:'Implante-toi dans 5 pays',prog:()=>[g.countries.length,5],reward:{rep:5}},
+  {id:'ti50',icon:'🧗',name:'Alpiniste',desc:'Atteins 50 paliers au total',prog:()=>[Object.values(g.tiers).reduce((a,b)=>a+b,0),50],reward:{rep:10}},
+  {id:'q1',icon:'📌',name:'Première quête',desc:'Récupère 1 quête',prog:()=>[g.questsDone,1],reward:{cash:100}},
+  {id:'q50',icon:'📋',name:'Employé du mois',desc:'Récupère 50 quêtes',prog:()=>[g.questsDone,50],reward:{rep:4}},
+  {id:'q250',icon:'🗒️',name:'Employé exemplaire',desc:'Récupère 250 quêtes',prog:()=>[g.questsDone,250],reward:{rep:12}},
+  {id:'st7',icon:'📆',name:'Une semaine de suite',desc:'Enchaîne 7 jours de quêtes',prog:()=>[g.streak,7],reward:{rep:4}},
+  {id:'st100',icon:'🔥',name:'Cent jours de feu',desc:'Enchaîne 100 jours de quêtes',prog:()=>[g.streak,100],reward:{rep:25}},
+  {id:'ev50',icon:'📞',name:'Standardiste',desc:'Résous 50 événements',prog:()=>[g.evCount,50],reward:{rep:3}},
+  {id:'ev500',icon:'🚨',name:'Maître des imprévus',desc:'Résous 500 événements',prog:()=>[g.evCount,500],reward:{rep:12}},
+  {id:'b5',icon:'📉',name:'Apprenti trader',desc:'Passe 5 ordres en bourse',prog:()=>[g.trades,5],reward:{cash:100}},
+  {id:'b100',icon:'📊',name:'Trader aguerri',desc:'Passe 100 ordres en bourse',prog:()=>[g.trades,100],reward:{rep:3}},
+  {id:'bp100k',icon:'🐬',name:'Dauphin de la bourse',desc:'Réalise 100 k€ de plus-values',prog:()=>[g.realized,1e5],reward:{rep:3}},
+  {id:'pf1m',icon:'🏦',name:'Portefeuille en or',desc:'Détiens 1 M€ d\'actions',prog:()=>[pfValue(),1e6],reward:{rep:4}},
+  {id:'cr10',icon:'🌩️',name:'Habitué des tempêtes',desc:'Traverse 10 crises',prog:()=>[g.crises,10],reward:{rep:6}},
+  {id:'sk20',icon:'🌿',name:'Arbre en croissance',desc:'Monte 20 niveaux de compétences',prog:()=>[tlLevels(),20],reward:{rep:3}},
+  {id:'ch10',icon:'🧠',name:'Décideur',desc:'Prends 10 décisions',prog:()=>[g.challenges||0,10],reward:{rep:2}},
+  {id:'ch250',icon:'🎓',name:'Maître stratège',desc:'Prends 250 décisions',prog:()=>[g.challenges||0,250],reward:{rep:15}},
   {id:'perf', icon:'🎖️',name:'Perfectionniste',      desc:'Débloque tous les autres succès',prog:()=>[Object.keys(g.ach).length,ACH.length-1],reward:{rep:15}},
 ];
 const rewardTxt=r=>r.cash?'+'+fmt(r.cash):r.legacy?'+'+r.legacy+' ✦ héritage':'+'+r.rep+' ⭐';
@@ -260,7 +299,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.16'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.17'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -377,7 +416,7 @@ const TALENTS=[
     {id:'tier1',   icon:'🛠️',name:'Ingénierie',              desc:'−3 % sur le prix des paliers par niveau',        max:10,c0:2,c1:1},
     {id:'rep1',    icon:'🌟',name:'Charisme',                desc:'Chaque ⭐ rapporte +0,2 % de plus par niveau',   max:5, c0:3,c1:3}]},
   {br:'🎮 Gestion & défis',items:[
-    {id:'off1',    icon:'⏳',name:'Direction déléguée',      desc:'Gains hors-ligne +10 pts et +1 h par niveau',    max:5, c0:2,c1:2},
+    {id:'off1',    icon:'⏳',name:'Direction déléguée',      desc:'Gains hors-ligne : +10 points de rendement par niveau (45 min max)',    max:5, c0:2,c1:2},
     {id:'quest1',  icon:'📅',name:'Planning optimisé',       desc:'+20 % de récompenses de quêtes par niveau',      max:5, c0:2,c1:2},
     {id:'chal1',   icon:'📋',name:'Sens des affaires',         desc:'+15 % de durée sur les effets positifs des décisions par niveau',   max:5, c0:2,c1:2},
     {id:'gold1',   icon:'💼',name:'Flair commercial',        desc:'Contrats en or +10 % plus fréquents par niveau', max:5, c0:2,c1:2},
@@ -634,7 +673,7 @@ const PERKS=[
   {id:'autotier', icon:'🔝',name:'Paliers automatiques',   desc:'Achète tout seul les paliers dès que possible',     cost:2,toggle:true},
   {id:'quest4',   icon:'📅',name:'Quatrième quête',        desc:'Une quête quotidienne de plus',                    cost:1},
   {id:'capital',  icon:'💰',name:'Capital de holding',     desc:'Trésorerie de départ ×1000 (1 M€ minimum)',        cost:2},
-  {id:'offline',  icon:'🌙',name:'Gestion de nuit',        desc:'Gains hors-ligne à 100 % et jusqu\'à 12 h',         cost:2},
+  {id:'offline',  icon:'🌙',name:'Gestion de nuit',        desc:'Gains hors-ligne à 100 % (45 min max)',         cost:2},
   {id:'golden',   icon:'💼',name:'Flair commercial',       desc:'Les contrats en or apparaissent 2 fois plus souvent',cost:2},
   {id:'keepsec',  icon:'🏢',name:'Filiale offerte',        desc:'Chaque chapitre commence avec une 2e entreprise',  cost:3},
 ];
@@ -1110,7 +1149,7 @@ function load(){
     if(g.company&&!(g.sectors&&g.sectors.length))g.sectors=['conseil'];
     if(g.company&&!(g.countries&&g.countries.length))g.countries=['fr'];
     refreshBuildings();
-    const away=Math.min((Date.now()-s.last)/1000,g.perks.offline?43200:7200+3600*tl('off1')),fac=g.perks.offline?Math.max(1,(0.5+0.1*tl('off1'))*cfx('offline')):Math.min(1.5,(0.5+0.1*tl('off1'))*cfx('offline'));
+    const away=Math.min((Date.now()-s.last)/1000,2700),fac=g.perks.offline?Math.max(1,(0.5+0.1*tl('off1'))*cfx('offline')):Math.min(1.5,(0.5+0.1*tl('off1'))*cfx('offline'));
     if(away>10&&g.cps()>0){const x=g.cps()*away*fac; gain(x); log(`Pendant ton absence (${Math.round(away/60)} min), l'entreprise a rapporté ${fmt(x)}.`);}
   }catch(e){}
 }
@@ -1230,6 +1269,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.17',items:['Gains hors-ligne limités à 45 minutes maximum (la compétence « Direction déléguée » améliore seulement le rendement, plus la durée).','39 nouveaux succès : il y en a maintenant 100 au total (revenu par seconde, fortune, quêtes, bourse, crises, pays, décisions…).']},
   {v:'0.3.16',items:['Dès qu\'une mise à jour sort, une fenêtre s\'affiche au milieu de l\'écran avec ce qui change et un bouton « Recharger maintenant » (vérification toutes les 30 secondes).']},
   {v:'0.3.15',items:['Nouveau : quand une mise à jour sort pendant que tu joues, un bandeau 🆕 en haut de l\'écran te propose de recharger (ta partie est sauvegardée automatiquement).','Classement : les joueurs au nom invalide sont refusés, et le propriétaire peut bloquer un joueur.']},
   {v:'0.3.14',items:['Sécurité et fiabilité : une sauvegarde abîmée ou modifiée à la main ne peut plus bloquer le jeu (valeurs invalides, secteurs ou pays inconnus, etc.) : elle est nettoyée au chargement.']},
