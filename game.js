@@ -701,6 +701,7 @@ function setTab(t){
   tab=t; renderTabs();
   document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('off',!(el.dataset.tab==='sector'?isSector(tab):el.dataset.tab===tab)));
   if(!isSector(tab)){ $('buildings').innerHTML=''; $('scene').innerHTML=''; }
+  if(tab==='params')$('set-name').value=g.company;
   if(tab==='holding')renderHolding(); if(tab==='succes')renderStats();
   if(tab==='talents')renderTalents(); if(tab==='pays')renderCountries(); if(tab==='quetes')renderQuests();
   if(isSector(tab)){ build(); buildTiers(); drawScene(); $('worklbl').textContent=sector(tab).icon+' '+sector(tab).work; }
@@ -915,7 +916,7 @@ document.addEventListener('keydown',e=>{
 });
 $('mute').onclick=()=>{ Sound.on=!Sound.on; $('mute').textContent=Sound.on?'🔊 Son activé':'🔇 Son coupé'; localStorage.setItem(SAVE_KEY+'-mute',Sound.on?'1':'0'); };
 if(localStorage.getItem(SAVE_KEY+'-mute')==='0'){Sound.on=false;$('mute').textContent='🔇 Son coupé';}
-$('save').onclick=()=>{ save(); log('Partie sauvegardée.'); };
+$('save').onclick=()=>{ save(); log('Partie sauvegardée.'); toast({head:'💾',name:'Sauvegardé',desc:'Ta partie est enregistrée.'}); };
 $('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et tes titres seront supprimés définitivement.','Tout effacer',()=>{ localStorage.removeItem(SAVE_KEY); g.company=''; location.reload(); });
 
 initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(b)setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');

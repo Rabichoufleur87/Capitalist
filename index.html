@@ -133,8 +133,14 @@
   <section class="panel wide" data-tab="params">
     <h2>⚙️ Paramètres</h2>
     <label class="hint" for="set-name">Nom de la société</label>
-    <div style="display:flex;gap:8px;margin:6px 0"><input id="set-name" maxlength="40" style="flex:1"><button id="set-save" class="gold">Enregistrer</button></div>
+    <div style="display:flex;gap:8px;margin:6px 0"><input id="set-name" maxlength="40" style="flex:1"><button id="set-save" class="gold" style="background:var(--gold);color:#1a1405;font-weight:700">Enregistrer</button></div>
     <p class="hint">Le nouveau nom apparaît partout, y compris dans le classement.</p>
+    <h3 class="set-h">🎛️ Général</h3>
+    <div class="set-row">
+      <button id="help">❓ Aide / revoir le tuto</button>
+      <button id="mute">🔊 Son activé</button>
+      <button id="save">💾 Sauvegarder maintenant</button>
+    </div>
     <h3 class="set-h">💾 Sauvegarde</h3>
     <p class="hint">Ta partie est enregistrée dans ce navigateur. Pour la garder en sécurité ou la changer d'appareil, copie ce code puis colle-le sur l'autre appareil.</p>
     <div class="set-row"><button id="exp-btn">📤 Générer mon code de sauvegarde</button><button id="imp-btn">📥 Charger un code</button></div>
@@ -145,6 +151,9 @@
     <textarea id="fb-text" rows="3" placeholder="Ce qui m'a plu / ce qui m'a bloqué…"></textarea>
     <div class="set-row"><button id="fb-btn" class="gold">📋 Copier mon avis</button></div>
     <div id="fb-msg" class="hint"></div>
+    <h3 class="set-h">⚠️ Zone dangereuse</h3>
+    <p class="hint">Efface toute ta partie et repars de zéro. C'est définitif.</p>
+    <div class="set-row"><button id="reset" class="danger">🗑️ Recommencer</button></div>
   </section>
 </main>
 <div id="toasts" class="toasts"></div>
@@ -157,12 +166,7 @@
   <div class="tuto-btns"><button id="tuto-skip" class="ghost">Passer</button><span class="sp"></span><button id="tuto-prev" class="ghost">Précédent</button><button id="tuto-next" class="gold-s">Suivant</button></div>
 </div>
 
-<footer>
-  <button id="help">❓ Aide</button>
-  <button id="mute">🔊 Son activé</button>
-  <button id="save">💾 Sauvegarder</button>
-  <button id="reset" class="danger">🗑️ Recommencer</button>
-</footer>
+
 
 <div id="intro" class="modal intro hidden">
   <form class="card" id="intro-form">

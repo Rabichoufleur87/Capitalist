@@ -288,3 +288,5 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:5px;font:600 .72r
 .set-row button.gold{background:var(--gold);color:#1a1405;font-weight:700}
 #save-code,#fb-text{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0008;color:var(--txt);font:.82rem Inter,sans-serif;resize:vertical}
 #set-name,#in-company,#in-boss{padding:10px;border-radius:10px;border:1px solid var(--line);background:#0008;color:var(--txt);font:.9rem Inter,sans-serif}#set-save{padding:9px 14px;border-radius:10px;border:0;cursor:pointer}
+.set-row .danger{color:#e8a0a0;border-color:#e8a0a055}
+.set-row button:hover{border-color:var(--gold)}
