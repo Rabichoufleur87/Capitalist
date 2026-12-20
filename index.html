@@ -128,7 +128,7 @@
     <h2>Classement des fortunes <button class="i" data-i="classement" aria-label="Plus d'infos">i</button></h2>
     <div id="lb-status" class="hint">Chargement…</div>
     <div id="lb" class="lb"></div>
-    <p class="hint">Le classement affiche le record de fortune (trésorerie + portefeuille) de chaque joueur. Ton nom d'entreprise et ton prénom sont visibles par les autres joueurs. Pour apparaître, il faut ouvrir la page connecté avec un accès Contributeur.</p>
+    <p class="hint"><b>Clique sur un joueur</b> pour voir ses statistiques. Le classement affiche le record de fortune (trésorerie + portefeuille) de chaque joueur. Ton nom d'entreprise, ton prénom et tes statistiques de jeu sont visibles par les autres joueurs. Pour apparaître, il faut ouvrir la page connecté avec un accès Contributeur.</p>
   </section>
   <section class="panel wide" data-tab="params">
     <h2>⚙️ Paramètres</h2>
@@ -169,6 +169,14 @@
   </form>
 </div>
 
+<div id="prof" class="modal hidden">
+  <div class="card prof">
+    <h3 id="prof-name"></h3>
+    <div id="prof-title" class="hint"></div>
+    <div id="prof-body" class="stat-grid"></div>
+    <button id="prof-close" class="gold">Fermer</button>
+  </div>
+</div>
 <div id="confirm" class="modal hidden">
   <div class="card">
     <h3 id="cf-title"></h3>

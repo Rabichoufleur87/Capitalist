@@ -229,14 +229,32 @@ function renderBoard(snap){
   $('lb-status').textContent=snap.empty?'Aucun joueur pour le moment : sois le premier !':'';
   snap.docs.forEach((d,i)=>{
     const v=d.data()||{},row=document.createElement('div'); row.className='lb-row'+(d.id===LB.id?' me':'');
-    [['rk',(['🥇','🥈','🥉'][i]||'#'+(i+1))],['nm',String(v.name||'Anonyme').slice(0,40)],['tt',String(v.title||'')],['fo',fmt(Number(v.best)||0)],['hr','✦ '+(Number(v.legacy)||0)]].forEach(([c,t])=>{
+    [['rk',(['🥇','🥈','🥉'][i]||'#'+(i+1))],['nm',String(v.name||'Anonyme').slice(0,40)],['tt',String(v.title||'')],['fo',fmt(Number(v.best)||0)],['hr',v.st?'⭐ '+(Number(v.st.rep)||0):'']].forEach(([c,t])=>{
       const s=document.createElement('span'); s.className=c; s.textContent=t; row.appendChild(s); });
-    box.appendChild(row);
+    row.title='Voir les statistiques'; row.style.cursor='pointer'; row.onclick=()=>showProfile(v,d.id===LB.id); box.appendChild(row);
   });
+}
+function showProfile(v,me){
+  const n=x=>fmt(Number(x)||0), cnt=x=>Math.floor(Number(x)||0).toLocaleString('fr-FR'), st=v.st, box=$('prof-body'); box.textContent='';
+  $('prof-name').textContent=String(v.name||'Anonyme').slice(0,40)+(me?' (toi)':'');
+  $('prof-title').textContent=v.title?'✦ '+String(v.title).slice(0,40)+' ✦':'';
+  if(!st){ box.textContent='Ce joueur n\'a pas encore partagé ses statistiques (ancienne version du jeu).'; }
+  else{
+    const secs=(Array.isArray(st.sec)?st.sec:[]).map(sector).filter(Boolean).map(x=>x.icon+' '+x.name).join(', ')||'—';
+    const cos=(Array.isArray(st.co)?st.co:[]).map(id=>COUNTRIES.find(c=>c.id===id)).filter(Boolean).map(c=>c.flag).join(' ')||'—';
+    const T=s=>{ s=Math.floor(Number(s)||0); return Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min'; };
+    [['💎','Record de fortune',n(v.best)],['💶','Argent gagné au total',n(st.life)],['📈','Revenu / seconde',n(st.cps)],['⭐','Réputation',cnt(st.rep)],
+     ['⏱️','Temps de jeu',T(st.pl)],['👥','Équipes possédées',cnt(st.own)],['🏆','Succès débloqués',cnt(st.ach)+' / '+ACH.length],['🎖️','Titres',cnt(st.tt)],
+     ['🖱️','Actions effectuées',cnt(st.cl)],['📊','Ordres de bourse',cnt(st.tr)],['💰','Plus-values réalisées',fmtSigned(Number(st.rz)||0)],['🌈','Contrats en or',cnt(st.gd)],['📉','Crises traversées',cnt(st.cr)]]
+    .forEach(([i,l,val])=>{ const d=document.createElement('div'); d.className='stat'; const a=document.createElement('span'); a.textContent=i+' '+l; const b=document.createElement('b'); b.textContent=val; d.append(a,b); box.appendChild(d); });
+    [['🏢 Secteurs',secs],['🌍 Pays',cos]].forEach(([l,val])=>{ const d=document.createElement('div'); d.className='stat wide2'; const a=document.createElement('span'); a.textContent=l; const b=document.createElement('b'); b.textContent=val; d.append(a,b); box.appendChild(d); });
+  }
+  $('prof').classList.remove('hidden');
 }
 async function pushBoard(){
   if(!LB.db||!g.company||LB.busy)return;
-  const doc={name:g.company+' · '+g.boss,best:Math.round(g.best),legacy:g.legacy,title:titleName()},key=JSON.stringify(doc);
+  const st={sec:g.sectors.slice(),co:g.countries.slice(),pl:Math.round(g.played),rep:g.rep,ach:Object.keys(g.ach).length,cl:g.clicks,tr:g.trades,rz:Math.round(g.realized),cps:Math.round(g.cps()),gd:g.goldens,cr:g.crises,life:Math.round(g.lifetime),own:owned_n(),tt:Object.keys(g.titles).length};
+  const doc={name:g.company+' · '+g.boss,best:Math.round(g.best),legacy:0,title:titleName(),st},key=JSON.stringify(doc);
   if(key===LB.last)return;
   LB.busy=true;
   try{ await LB.db.doc('leaderboard/'+LB.id).set(doc); LB.last=key; }
@@ -901,6 +919,7 @@ $('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et 
 
 initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(b)setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
 function bindExtras(){
+  $('prof-close').onclick=()=>$('prof').classList.add('hidden'); $('prof').onclick=e=>{ if(e.target===$('prof'))$('prof').classList.add('hidden'); };
   $('set-name').value=g.company;
   $('set-save').onclick=()=>{ const v=$('set-name').value.trim().slice(0,40); if(!v){toast({head:'⚙️',name:'Nom invalide',desc:'Le nom ne peut pas être vide.'});return;} g.company=v; applyNames(); save(); toast({head:'⚙️',name:'Société renommée',desc:v}); };
   $('titles').onclick=e=>{ const b=e.target.closest('[data-ti]'); if(!b)return; g.title=b.dataset.ti; titlesKey=''; checkTitles(); };
