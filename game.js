@@ -140,7 +140,7 @@ function plTick(id,dt,off){
   s.raw=Math.min(st.cap,s.raw+(st.mineR+0.3)*dt); // +0,3/s : ramassage à la main, jamais bloqué
   const use=Math.min(st.refR*dt,s.raw),out=Math.min(use/st.ratio,Math.max(0,st.cap-s.rf)); s.raw-=out*st.ratio; s.rf+=out;
   s.fd=Math.max(0,Math.min(150,s.fd+(st.food-st.eat)*dt));
-  if(s.fd<=0&&st.food<st.eat)s.pop=Math.max(3,s.pop-0.12*dt); else if(s.pop<st.popCap)s.pop=Math.min(st.popCap,s.pop+0.05*dt); else if(s.pop>st.popCap)s.pop=Math.max(st.popCap,s.pop-0.1*dt);
+  if(s.fd<=0&&st.food<st.eat)s.pop=Math.max(3,s.pop-0.12*dt); else if(s.pop<st.popCap)s.pop=Math.min(st.popCap,s.pop+Math.max(0.15,0.04*(st.popCap-s.pop))*dt); else if(s.pop>st.popCap)s.pop=Math.max(st.popCap,s.pop-0.1*dt);
   if(off)return;
   s.t+=dt;
   s.mk+=(1-s.mk)*0.03*dt+(Math.random()-0.5)*0.07*Math.sqrt(dt); s.mk=Math.min(2.2,Math.max(0.3,s.mk));
@@ -1220,7 +1220,7 @@ function updatePlanet(){
   const id=tab,s=pst(id),st=pstat(id),r1=n=>Math.round(n*10)/10;
   if(!s.d)return;
   setTx($('pl-en'),r1(st.supply)+' / '+r1(st.demand)); $('pl-en').closest('.pill').classList.toggle('bad',st.eta<0.999);
-  setTx($('pl-pop'),Math.floor(s.pop)+' / '+st.popCap+(st.w<0.999?' · besoin '+st.wk:'')); $('pl-pop').closest('.pill').classList.toggle('bad',st.w<0.999);
+  setTx($('pl-pop'),Math.floor(s.pop)+' / '+st.popCap+(s.pop<st.popCap-0.5?' ↗':'')+(st.w<0.999?' · besoin '+st.wk:'')); $('pl-pop').closest('.pill').classList.toggle('bad',st.w<0.999);
   const net=st.food-st.eat; setTx($('pl-fd'),Math.floor(s.fd)+' · '+(net>=0?'+':'')+r1(net)+'/s'); $('pl-fd').closest('.pill').classList.toggle('bad',net<0&&s.fd<40);
   setTx($('pl-raw'),Math.floor(s.raw)+' / '+st.cap+' · +'+r1(st.mineR+0.3)+'/s'); setTx($('pl-rf'),Math.floor(s.rf)+' / '+st.cap+(st.refR?' · +'+r1(st.refR/st.ratio)+'/s':''));
   const tr=s.hist.length>1?(s.mk>s.hist[s.hist.length-2]+0.005?'↗':s.mk<s.hist[s.hist.length-2]-0.005?'↘':'→'):'→';
@@ -1229,7 +1229,7 @@ function updatePlanet(){
   { const nm=plCnt(s,'mine'); let tip;
     if(st.eta<0.999)tip='⚡ <b>Manque d\'énergie</b> : construis une <b>Centrale solaire</b> (🔋), idéalement sur une dune ☀️.';
     else if(!nm)tip='⛏️ Construis ta première <b>Mine</b> sur un gisement.';
-    else if(st.w<0.999)tip='👥 <b>Pas assez de colons</b> pour faire tourner tes bâtiments : construis un <b>Habitat</b> (🏠).';
+    else if(st.w<0.999)tip=(s.pop<st.popCap-0.5)?'👥 Les colons <b>arrivent</b> dans tes habitats (quelques secondes). Ils sont '+Math.floor(s.pop)+' pour '+st.wk+' postes : pas de panique.':'👥 <b>Pas assez de colons</b> pour faire tourner tes bâtiments : construis un <b>Habitat</b> (🏠).';
     else if(net<0&&s.fd<40)tip='🌱 <b>Les colons ont faim</b> : construis une <b>Serre</b>, de préférence près de la glace 🧊.';
     else if(s.raw>=st.cap*0.9||s.rf>=st.cap*0.9)tip='📦 Stock presque plein : <b>vends</b>, ou construis un <b>Entrepôt</b>.';
     else if(!st.hasRef&&s.raw>=60)tip='🏭 Une <b>Raffinerie</b> transforme ton minerai en alliage, bien plus cher.';
