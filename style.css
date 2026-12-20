@@ -161,3 +161,70 @@ footer .danger{color:#e8a0a0}
 .ghost:hover{border-color:#f87171;color:#fecaca}
 #quests .item .info{min-width:0}
 #quests .bar{margin:6px 0 4px}
+
+/* ---- Ergonomie v2 ---- */
+::selection{background:#d4af3755}
+::-webkit-scrollbar{width:10px;height:8px}::-webkit-scrollbar-thumb{background:#d4af3740;border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+.top{position:sticky;top:0;z-index:15;background:linear-gradient(#07090f,#07090ff2);border-bottom:1px solid var(--line);box-shadow:0 10px 30px #0009}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 24px 8px;max-width:1240px;margin:auto;text-align:left;border:0;background:none}
+.brand h1{font-size:1.9rem;line-height:1.1}
+.boss{margin:3px 0 0;font-size:.68rem}
+.title-badge{margin:3px 0 0;font-size:.74rem}
+.stats{gap:8px}
+.stats div{min-width:118px;padding:7px 14px;transition:border-color .2s}
+.stats div:hover{border-color:var(--gold)}
+.stats strong{font-size:1.12rem}
+.tabs{border-bottom:0;padding:4px 16px 0;scrollbar-width:thin}
+.tabs button{position:relative}
+.tabs button.dot::after{content:'';position:absolute;top:7px;right:6px;width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80}
+.panel{animation:fadein .25s ease-out}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.panel-head h2{margin:0}
+.panel-head .qty button{padding:5px 10px;font-size:.75rem}
+kbd{padding:1px 6px;border:1px solid var(--line);border-radius:5px;font:600 .72rem Inter,sans-serif;color:var(--gold2);background:#0006}
+.team .ic{width:44px;height:44px;border-radius:11px;display:grid;place-items:center;font-size:1.45rem;background:#d4af3712;border:1px solid var(--line);flex:none}
+.team .prod{font-size:.72rem;color:var(--gold);margin-top:3px;font-variant-numeric:tabular-nums}
+.team .bar{height:3px;margin-top:7px}
+.team .bar i{transition:width .2s}
+.team button{min-width:96px;text-align:center;line-height:1.15}
+.item button small{display:block;font-size:.64rem;opacity:.7;font-weight:500}
+.toasts{position:fixed;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:30;max-width:320px;pointer-events:none}
+.toasts .toast{position:relative;top:auto;right:auto;max-width:none}
+.golden{position:fixed;z-index:25;width:70px;height:70px;border-radius:50%;border:2px solid var(--gold2);background:radial-gradient(circle at 35% 30%,#fff6cc,#d4af37 55%,#8a6a1c);font-size:1.9rem;cursor:pointer;box-shadow:0 0 30px #f1d98a,0 0 60px #d4af3788;animation:goldpulse 1.2s ease-in-out infinite}
+.golden.hidden{display:none}
+@keyframes goldpulse{50%{transform:scale(1.13) rotate(8deg)}}
+.boost{max-width:1168px;margin:8px auto 0;padding:8px 16px;border-radius:10px;text-align:center;font-weight:600;font-size:.85rem;color:#1a1405;background:linear-gradient(90deg,#b8902a,#f1d98a,#b8902a);background-size:200% 100%;animation:shine 2s linear infinite}
+.boost.hidden{display:none}
+@keyframes shine{to{background-position:200% 0}}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:24px}
+.stat{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:#0006;border:1px solid #ffffff12}
+.stat>span{font-size:1.4rem}
+.stat b{font-size:1.05rem;color:var(--gold2);font-variant-numeric:tabular-nums}
+.req{margin:12px 0}
+.req .row{display:flex;justify-content:space-between;gap:10px;font-size:.86rem}
+.req .row span:last-child{color:var(--mute);font-variant-numeric:tabular-nums}
+.req.ok .row span:first-child::before{content:'✓ ';color:#4ade80}
+.sec-card button.toggle-on{background:#4ade8022;border-color:#4ade80;color:#bbf7d0}
+@media(max-width:760px){
+  .top{position:relative}
+  header{flex-direction:column;align-items:stretch;text-align:center;padding:12px 12px 6px}
+  .brand h1{font-size:1.55rem}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  .stats div{min-width:0;padding:6px 10px}
+  .stats strong{font-size:1rem}
+  main{padding:14px 10px;gap:12px}
+  .panel{padding:14px}
+  .big{padding:24px 10px}
+  .toasts{left:12px;right:12px;max-width:none}
+}
+.big.kpress{transform:translateY(5px);box-shadow:0 3px 0 #6b5314}
+
+.toasts{top:auto;bottom:18px;flex-direction:column}
+.toasts .toast{padding:11px 15px;font-size:.8rem}
+.toasts .toast b{font-size:1.02rem}
+.scene{gap:10px}
+.scene .sc{position:relative;display:inline-block;padding:4px 6px}
+.scene .sc sup{position:absolute;right:-6px;top:-4px;font:700 .62rem Inter,sans-serif;color:#1a1405;background:var(--gold2);border-radius:999px;padding:1px 5px;line-height:1.3}
+@media(min-width:761px){.tabs{flex-wrap:wrap;overflow:visible;row-gap:2px}}
+@media(max-width:760px){.toasts{bottom:12px}}

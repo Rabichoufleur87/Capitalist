@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mon Entreprise – Jeu de gestion</title>
-<meta name="claude:search" content="Jeu de gestion en navigateur de type idle/tycoon : on clique pour traiter des dossiers, on embauche une équipe, on achète des améliorations et on fait face à des événements aléatoires. Look sombre avec fond dégradé animé, effets de clic et sons. Aussi appelé clicker ou jeu de gestion d'entreprise.">
+<meta name="claude:search" content="Jeu de gestion idle/tycoon en navigateur : on choisit un secteur et un pays, on clique pour gagner de l'argent, on recrute des équipes, on rachète des filiales, on investit en bourse et on revend son entreprise pour des bonus permanents. Style premium noir et or avec onglets, quêtes du jour, succès, talents et classement. Aussi appelé clicker ou jeu d'entreprise.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="top">
 <header>
   <div class="brand"><h1 id="company">Mon Entreprise</h1><div id="boss" class="boss"></div><div id="title" class="title-badge"></div></div>
   <div class="stats">
@@ -17,23 +18,30 @@
     <div><span class="label">Revenu / seconde</span><strong id="cps">0 €</strong></div>
     <div><span class="label">Portefeuille</span><strong id="pf">0 €</strong></div>
     <div><span class="label">Réputation</span><strong id="rep">⭐ 0</strong></div>
+    <div><span class="label">Héritage</span><strong id="leg">✦ 0</strong></div>
   </div>
 </header>
 <nav id="tabs" class="tabs"></nav>
+</div>
 <div id="cycle" class="cycle"></div>
+<div id="boost" class="boost hidden"></div>
+<button id="golden" class="golden hidden" title="Contrat en or !">💼</button>
 
 <main>
   <section class="panel center" data-tab="sector">
     <h2 id="rank" class="rank">Auto-entrepreneur</h2>
     <button id="work" class="big"><span id="worklbl">📂 Traiter un dossier</span><small id="clickval">+1 €</small></button>
     <div id="scene" class="scene"></div>
-    <p class="hint">Clique pour gagner de l'argent, puis investis !</p>
+    <p class="hint">Clique (ou appuie sur <kbd>Espace</kbd>) pour gagner de l'argent, puis investis !</p>
     <div class="label goals-t">Prochains objectifs</div><div id="goals"></div>
     <div class="label">Journal</div><div id="log" class="log"></div>
   </section>
 
   <section class="panel" data-tab="sector">
-    <h2>Équipe &amp; outils</h2>
+    <div class="panel-head">
+      <h2>Équipe &amp; outils</h2>
+      <div class="qty" id="bqty"><button data-bq="1" class="on">×1</button><button data-bq="10">×10</button><button data-bq="100">×100</button><button data-bq="max">Max</button></div>
+    </div>
     <div id="buildings"></div>
   </section>
 
@@ -63,6 +71,8 @@
     <p class="hint">Cours fictifs simulés en temps réel. Frais de courtage : 0,3 % par ordre (réductibles avec les talents et la Suisse). En vrai, la bourse comporte un risque de perte en capital.</p>
   </section>
   <section class="panel wide" data-tab="succes">
+    <h2>Statistiques</h2>
+    <div id="stats" class="stat-grid"></div>
     <h2>Titres</h2>
     <div id="titles" class="titles"></div>
     <h2 style="margin-top:22px">Succès <span id="ach-count" class="live" style="color:var(--gold)"></span></h2>
@@ -100,6 +110,20 @@
     <button id="prestige-btn" class="gold bigbtn">Revendre l'entreprise</button>
   </section>
 
+  <section class="panel wide" data-tab="holding">
+    <h2>Holding <span class="live" style="color:var(--gold)">Deuxième niveau de prestige</span></h2>
+    <div class="pr-grid">
+      <div class="pr-card"><span class="label">Parts de holding</span><strong id="h-sh">◆ 0</strong></div>
+      <div class="pr-card"><span class="label">Bonus permanent</span><strong id="h-bonus">×1</strong></div>
+      <div class="pr-card"><span class="label">Gain si tu fondes maintenant</span><strong id="h-gain">+0</strong></div>
+    </div>
+    <div id="h-req"></div>
+    <p class="hint">Le niveau ultime. Fonder une holding efface <b>tout</b> : entreprises, pays, trésorerie, actions, points d'héritage et talents. En échange, chaque part ◆ ajoute <b>+100 % de revenus pour toujours</b>, augmente de 50 % les points d'héritage gagnés et permet d'acheter des privilèges. Succès, titres, statistiques et privilèges sont conservés.</p>
+    <button id="holding-btn" class="bigbtn">Fonder la holding</button>
+    <h2 style="margin-top:26px">Privilèges <span id="h-free" class="live" style="color:var(--gold)"></span></h2>
+    <div id="perks" class="ach-grid"></div>
+  </section>
+
   <section class="panel wide" data-tab="classement">
     <h2>Classement des fortunes</h2>
     <div id="lb-status" class="hint">Chargement…</div>
@@ -107,7 +131,7 @@
     <p class="hint">Le classement affiche le record de fortune (trésorerie + portefeuille) de chaque joueur. Ton nom d'entreprise et ton prénom sont visibles par les autres joueurs. Pour apparaître, il faut ouvrir la page connecté avec un accès Contributeur.</p>
   </section>
 </main>
-<div id="toast" class="toast"></div>
+<div id="toasts" class="toasts"></div>
 
 <footer>
   <button id="mute">🔊 Son activé</button>

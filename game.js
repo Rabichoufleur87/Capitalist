@@ -122,13 +122,22 @@ const ACH=[
   {id:'ev200',icon:'🚒',name:'Cellule de crise',      desc:'Résous 200 événements',         prog:()=>[g.evCount,200],     reward:{rep:10}},
   {id:'b500', icon:'📊',name:'Loup de Wall Street',   desc:'Passe 500 ordres en bourse',    prog:()=>[g.trades,500],      reward:{rep:5}},
   {id:'bp1b', icon:'🐋',name:'Baleine de la bourse',  desc:'Réalise 1 Md€ de plus-values',  prog:()=>[g.realized,1e9],    reward:{legacy:3}},
+  {id:'gold1', icon:'💼',name:'Bonne pioche',          desc:'Attrape un contrat en or',      prog:()=>[g.goldens,1],       reward:{rep:1}},
+  {id:'gold50',icon:'🍀',name:'Chasseur de contrats',  desc:'Attrape 50 contrats en or',     prog:()=>[g.goldens,50],      reward:{rep:10}},
+  {id:'gold500',icon:'🌈',name:'Main d\'or',           desc:'Attrape 500 contrats en or',    prog:()=>[g.goldens,500],     reward:{legacy:5}},
+  {id:'h1',   icon:'🏛️',name:'Fondateur de holding',  desc:'Fonde ta première holding',     prog:()=>[g.holdings,1],      reward:{rep:25}},
+  {id:'h5',   icon:'🏯',name:'Empire financier',      desc:'Fonde 5 holdings',              prog:()=>[g.holdings,5],      reward:{rep:50}},
+  {id:'sh25', icon:'💠',name:'Actionnaire suprême',   desc:'Possède 25 parts de holding',   prog:()=>[g.shares,25],       reward:{rep:100}},
+  {id:'pl100',icon:'⌛',name:'Passionné',             desc:'Joue 100 heures',               prog:()=>[g.played/3600,100], reward:{legacy:5}},
   {id:'perf', icon:'🎖️',name:'Perfectionniste',      desc:'Débloque tous les autres succès',prog:()=>[Object.keys(g.ach).length,ACH.length-1],reward:{rep:15}},
 ];
 const rewardTxt=r=>r.cash?'+'+fmt(r.cash):r.legacy?'+'+r.legacy+' ✦ héritage':'+'+r.rep+' ⭐';
-let toastTimer;
 function toast(a){
-  const t=$('toast'); t.innerHTML=`<b>${a.head||'🏆'} ${a.name}</b>${a.desc}${a.reward?' · Récompense '+rewardTxt(a.reward):''}`;
-  t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),4500);
+  const box=$('toasts'),t=document.createElement('div'); t.className='toast';
+  t.innerHTML=`<b>${a.head||'🏆'} ${a.name}</b>${a.desc}${a.reward?' · Récompense '+rewardTxt(a.reward):''}`;
+  box.appendChild(t); requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('show')));
+  while(box.children.length>3)box.firstChild.remove();
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),450); },4500);
 }
 function checkAch(){
   ACH.forEach(a=>{
@@ -193,6 +202,9 @@ const TITLES=[
   {id:'monde',  name:'Citoyen du monde',     desc:'Implante-toi dans les 8 pays',    ok:()=>g.countries.length>=8},
   {id:'titan',  name:'Titan',                desc:'Gagne 1 Bn€ au total',            ok:()=>g.lifetime>=1e12},
   {id:'sage',   name:'Grand stratège',       desc:'Achète 50 niveaux de talents',    ok:()=>tlLevels()>=50},
+  {id:'chance', name:'Chasseur de contrats', desc:'Attrape 50 contrats en or',       ok:()=>g.goldens>=50},
+  {id:'pdg',    name:'Président de holding', desc:'Fonde une holding',               ok:()=>g.holdings>=1},
+  {id:'oligarque',name:'Oligarque',          desc:'Possède 10 parts de holding',     ok:()=>g.shares>=10},
 ];
 const titleName=()=>(TITLES.find(t=>t.id===g.title)||TITLES[0]).name;
 let titlesKey='';
@@ -209,7 +221,7 @@ let cfCb=null;
 function askConfirm(title,text,ok,cb){ $('cf-title').textContent=title; $('cf-text').textContent=text; $('cf-ok').textContent=ok; cfCb=cb; $('confirm').classList.remove('hidden'); }
 
 // ---- Prestige ----
-const prestigeGain=()=>g.total>=1e6?Math.floor(Math.sqrt(g.total/5e5)):0;
+const prestigeGain=()=>g.total>=1e6?Math.floor(Math.sqrt(g.total/5e5)*(1+0.5*g.shares)):0;
 function updatePrestige(){
   $('pr-pts').textContent=g.legacy; $('pr-bonus').textContent='+'+g.legacy*10+' %'; $('pr-gain').textContent='+'+prestigeGain();
   const b=$('prestige-btn'); b.disabled=prestigeGain()<1;
@@ -218,8 +230,7 @@ function updatePrestige(){
 function onPrestige(){
   const n=prestigeGain(); if(n<1)return;
   askConfirm('Revendre l\'entreprise ?',`Tu gagnes ${n} point(s) d'héritage (+${n*10} % de revenus à vie). Entreprise, filiales, paliers, pays, équipes et trésorerie repartent à zéro. Bourse, talents, succès et titres sont conservés.`,'Revendre',()=>{
-    g.legacy+=n; g.prestiges++; g.total=0; g.rep=0; g.clickBonus=1; g.clickMult=1; g.cpsMult=1; g.owned={}; g.bought={}; g.sectors=[]; g.tiers={}; g.countries=[];
-    g.cash=100*g.legacy+startBonus(); refreshBuildings(); buildSectors(); save(); Sound.rank(); startIntro(true);
+    g.legacy+=n; g.prestiges++; resetRun(); startIntro(true);
   });
 }
 
@@ -362,7 +373,7 @@ const qTier=()=>Math.max(1,Math.floor(Math.log10(Math.max(10,g.lifetime)))-1);
 const qReward=()=>Math.round(Math.max(1000,g.cps()*1800)*(1+0.2*tl('quest1')));
 const streakNow=()=>(g.lastWin===today()||g.lastWin===yesterday())?g.streak:0;
 function genQuests(){
-  const t=qTier(),pool=[...QDEFS].sort(()=>Math.random()-0.5).slice(0,3);
+  const t=qTier(),pool=[...QDEFS].sort(()=>Math.random()-0.5).slice(0,g.perks.quest4?4:3);
   g.q={day:today(),won:false,list:pool.map(d=>({id:d.id,target:Math.ceil(d.tgt(t)),start:d.cnt(),done:false,claimed:false}))};
 }
 function renderQuests(){
@@ -398,6 +409,135 @@ function checkQuests(){
   if(tab==='quetes')updateQuests();
 }
 
+// ---- Multiplicateur global ----
+function globalMult(){ return g.cpsMult*repMult()*legacyMult()*cycleMult()*cfx('cps')*(1+0.05*tl('prod1'))*(1+0.01*tl('synergy1')*g.sectors.length)*holdMult()*boostMult(); }
+const unitProd=b=>b.cps*Math.pow(TIER_MULT,g.tiers[b.sec]||0)*globalMult();
+let bqty='1';
+function bulk(b){
+  const c0=cost(b); let n;
+  if(bqty==='max') n=Math.max(1,Math.floor(Math.log(g.cash*0.15/c0+1)/Math.log(1.15)));
+  else n=+bqty;
+  return {n,c:Math.ceil(c0*(Math.pow(1.15,n)-1)/0.15)};
+}
+function resetRun(){
+  g.total=0; g.rep=0; g.clickBonus=1; g.clickMult=1; g.cpsMult=1; g.owned={}; g.bought={}; g.sectors=[]; g.tiers={}; g.countries=[];
+  g.cash=startCash(); refreshBuildings(); buildSectors(); save(); Sound.rank();
+}
+function startCash(){ let c=100*g.legacy+startBonus(); if(g.perks.capital)c=Math.max(c*1000,1e6); return c; }
+
+// ---- Contrats en or ----
+let boost=null,goldTO=null;
+const boostOn=()=>boost&&boost.until>Date.now();
+const boostMult=()=>boostOn()?boost.cps:1;
+const clickBoost=()=>boostOn()?boost.click:1;
+function scheduleGolden(){ setTimeout(spawnGolden,(60+Math.random()*90)*1000/(g.perks.golden?2:1)); }
+function spawnGolden(){
+  const el=$('golden');
+  if(!g.company||document.querySelector('.modal:not(.hidden)')){ scheduleGolden(); return; }
+  el.style.left=(6+Math.random()*82)+'vw'; el.style.top=(28+Math.random()*58)+'vh';
+  el.classList.remove('hidden'); Sound.tone(1200,0.15,'sine',0.06);
+  clearTimeout(goldTO); goldTO=setTimeout(()=>{ el.classList.add('hidden'); scheduleGolden(); },12000);
+}
+function clickGolden(){
+  $('golden').classList.add('hidden'); clearTimeout(goldTO); g.goldens++; Sound.rank();
+  const r=Math.random(); let m;
+  if(r<0.55){ const x=Math.max(500,g.cps()*180,g.click()*300); gain(x); m=['Contrat en or','+'+fmt(x)+' encaissés']; }
+  else if(r<0.85){ boost={cps:7,click:1,until:Date.now()+30000,label:'Frénésie commerciale : revenus ×7'}; m=['Frénésie commerciale','Revenus ×7 pendant 30 s']; }
+  else { boost={cps:1,click:25,until:Date.now()+15000,label:'Frénésie de clics : clics ×25'}; m=['Frénésie de clics','Clics ×25 pendant 15 s']; }
+  toast({head:'💼',name:m[0],desc:m[1]}); log('💼 '+m[0]+' : '+m[1]); scheduleGolden(); render();
+}
+function drawBoost(){
+  const el=$('boost');
+  if(boostOn()){ el.classList.remove('hidden'); el.textContent='⚡ '+boost.label+' · encore '+Math.ceil((boost.until-Date.now())/1000)+' s'; }
+  else el.classList.add('hidden');
+}
+
+// ---- Holding (deuxième niveau de prestige) ----
+const HOLD_TARGET=1e18;
+const holdGain=()=>(g.total>=HOLD_TARGET&&g.sectors.length>=SECTORS.length)?Math.floor(Math.cbrt(g.total/HOLD_TARGET)):0;
+const holdMult=()=>1+g.shares;
+const PERKS=[
+  {id:'autoclick',icon:'🖱️',name:'Clics automatiques',     desc:'10 clics par seconde, en permanence',               cost:1,toggle:true},
+  {id:'autobuy',  icon:'🤖',name:'Recrutement automatique',desc:'Achète tout seul les équipes les plus rentables',   cost:1,toggle:true},
+  {id:'autotier', icon:'🔝',name:'Paliers automatiques',   desc:'Achète tout seul les paliers dès que possible',     cost:2,toggle:true},
+  {id:'quest4',   icon:'📅',name:'Quatrième quête',        desc:'Une quête quotidienne de plus',                    cost:1},
+  {id:'capital',  icon:'💰',name:'Capital de holding',     desc:'Trésorerie de départ ×1000 (1 M€ minimum)',        cost:2},
+  {id:'offline',  icon:'🌙',name:'Gestion de nuit',        desc:'Gains hors-ligne à 100 % et jusqu\'à 12 h',         cost:2},
+  {id:'golden',   icon:'💼',name:'Flair commercial',       desc:'Les contrats en or apparaissent 2 fois plus souvent',cost:2},
+  {id:'keepsec',  icon:'🏢',name:'Filiale offerte',        desc:'Chaque chapitre commence avec une 2e entreprise',  cost:3},
+];
+const perkSpent=()=>PERKS.reduce((s,p)=>s+(g.perks[p.id]?p.cost:0),0);
+const sharesFree=()=>g.shares-perkSpent();
+const perkOn=id=>!!g.perks[id]&&g.auto[id]!==false;
+function renderHolding(){
+  $('h-free').textContent=sharesFree()+' ◆ disponible(s)';
+  $('perks').innerHTML=PERKS.map(p=>{
+    const own=g.perks[p.id];
+    let btn=own?(p.toggle?`<button class="${perkOn(p.id)?'toggle-on':''}">${perkOn(p.id)?'● Activé':'○ Désactivé'}</button>`:'<div class="hint">Acquis</div>')
+               :`<button ${sharesFree()>=p.cost?'':'disabled'}>Acheter · ${p.cost} ◆</button>`;
+    return `<div class="sec-card ${own?'own':''}" data-pk="${p.id}"><div class="t">${p.icon} ${p.name} ${own?'✓':''}</div><div class="d">${p.desc}</div>${btn}</div>`;
+  }).join('');
+  updateHolding();
+}
+function updateHolding(){
+  $('h-sh').textContent='◆ '+g.shares; $('h-bonus').textContent='×'+holdMult(); $('h-gain').textContent='+'+holdGain();
+  const r1=Math.min(1,g.total/HOLD_TARGET),r2=g.sectors.length/SECTORS.length;
+  $('h-req').innerHTML=`<div class="req ${r1>=1?'ok':''}"><div class="row"><span>Gagner 1 Tn€ sur la partie en cours</span><span>${fmt(g.total)} / ${fmt(HOLD_TARGET)}</span></div><div class="bar"><i style="width:${r1*100}%"></i></div></div>`+
+    `<div class="req ${r2>=1?'ok':''}"><div class="row"><span>Posséder les 10 secteurs</span><span>${g.sectors.length} / ${SECTORS.length}</span></div><div class="bar"><i style="width:${r2*100}%"></i></div></div>`;
+  const b=$('holding-btn'); b.disabled=holdGain()<1; b.textContent=holdGain()<1?'Conditions non remplies':'Fonder la holding (+'+holdGain()+' ◆)';
+}
+function perkAction(id){
+  const p=PERKS.find(x=>x.id===id); if(!p)return;
+  if(g.perks[id]){ if(p.toggle){ g.auto[id]=!perkOn(id); renderHolding(); } return; }
+  if(sharesFree()<p.cost)return;
+  g.perks[id]=true; Sound.rank(); log('🏛️ Privilège acquis : '+p.name); toast({head:'🏛️',name:p.name,desc:p.desc}); renderHolding();
+}
+function onHolding(){
+  const n=holdGain(); if(n<1)return;
+  askConfirm('Fonder la holding ?',`Tu gagnes ${n} part(s) de holding ◆ (revenus ×${1+g.shares+n} pour toujours). TOUT repart à zéro : entreprises, pays, trésorerie, actions, points d'héritage et talents. Succès, titres, statistiques et privilèges sont conservés.`,'Fonder la holding',()=>{
+    g.shares+=n; g.holdings++; g.legacy=0; g.talents={}; STOCKS.forEach(s=>{ g.pf[s.id]={qty:0,avg:0}; });
+    resetRun(); log(`🏛️ Holding fondée ! +${n} ◆`); toast({head:'🏛️',name:'Holding fondée',desc:`+${n} part(s) ◆ · revenus ×${holdMult()}`}); startIntro(true);
+  });
+}
+function autoRun(){
+  if(!g.company)return;
+  let bought=false;
+  if(perkOn('autobuy')) for(let i=0;i<25;i++){
+    let best=null,bv=0;
+    BUILDINGS.forEach(b=>{ const c=cost(b); if(c<=g.cash){ const v=b.cps*Math.pow(TIER_MULT,g.tiers[b.sec]||0)/c; if(v>bv){bv=v;best=b;} } });
+    if(!best)break; g.cash-=cost(best); g.owned[best.id]=(g.owned[best.id]||0)+1; g.teamsBought++; bought=true;
+  }
+  if(perkOn('autotier')) g.sectors.forEach(sec=>{ const lv=g.tiers[sec]||0; if(lv<10){ const c=tierCost(sec,lv); if(g.cash>=c){ g.cash-=c; g.tiers[sec]=lv+1; if(sec===tab)buildTiers(); } } });
+  if(bought)drawScene();
+}
+
+// ---- Pastilles sur les onglets ----
+function updateBadges(){
+  const c=g.cash,cond={
+    filiales:()=>g.sectors.length<SECTORS.length&&c>=sectorPrice(),
+    pays:()=>g.countries.length<COUNTRIES.length&&c>=countryPrice(),
+    quetes:()=>!!g.q&&g.q.list.some(q=>q.done&&!q.claimed),
+    talents:()=>TL_ALL.some(t=>tl(t.id)<t.max&&tlFree()>=tlCost(t)),
+    prestige:()=>prestigeGain()>=1,
+    holding:()=>holdGain()>=1||PERKS.some(p=>!g.perks[p.id]&&sharesFree()>=p.cost),
+  };
+  document.querySelectorAll('#tabs button').forEach(b=>{
+    const t=b.dataset.t; let on=false;
+    if(cond[t])on=cond[t](); else if(isSector(t)){ const lv=g.tiers[t]||0; on=lv<10&&c>=tierCost(t,lv); }
+    b.classList.toggle('dot',on&&t!==tab);
+  });
+}
+
+// ---- Statistiques ----
+function renderStats(){
+  const T=s=>{ s=Math.floor(s); return Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min'; },N=n=>Math.floor(n).toLocaleString('fr-FR');
+  const rows=[['⏱️','Temps de jeu',T(g.played)],['📂','Dossiers traités',N(g.clicks)],['💶','Argent gagné au total',fmt(g.lifetime)],['🏆','Record de fortune',fmt(g.best)],
+    ['👥','Équipes recrutées',N(g.teamsBought)],['🔄','Reventes',g.prestiges],['🏛️','Holdings fondées',g.holdings],['✦','Points d\'héritage',N(g.legacy)],
+    ['◆','Parts de holding',g.shares],['📉','Crises traversées',g.crises],['📞','Événements résolus',g.evCount],['📈','Ordres de bourse',N(g.trades)],
+    ['💰','Plus-values réalisées',fmt(Math.max(0,g.realized))],['💼','Contrats en or',g.goldens],['📅','Quêtes récupérées',g.questsDone],['🔥','Série de quêtes',streakNow()+' j']];
+  $('stats').innerHTML=rows.map(r=>`<div class="stat"><span>${r[0]}</span><div><div class="label">${r[1]}</div><b>${r[2]}</b></div></div>`).join('');
+}
+
 const RANKS = [
   [0,'Auto-entrepreneur'],[500,'TPE'],[5000,'PME'],[50000,'Grosse PME'],[500000,'ETI'],[5000000,'Grand groupe']
 ];
@@ -425,10 +565,11 @@ const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
   legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
+  shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
   owned:{}, bought:{}, mkt:{}, pf:{}, last:Date.now(),
-  cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0)*Math.pow(TIER_MULT,this.tiers[b.sec]||0),0)*this.cpsMult*repMult()*legacyMult()*cycleMult()*cfx('cps')*(1+0.05*tl('prod1'))*(1+0.01*tl('synergy1')*this.sectors.length); },
-  click(){ return this.clickBonus*this.clickMult*repMult()*legacyMult()*cfx('click')*(1+0.1*tl('click1')); },
+  cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0)*Math.pow(TIER_MULT,this.tiers[b.sec]||0),0)*globalMult(); },
+  click(){ return this.clickBonus*this.clickMult*repMult()*legacyMult()*cfx('click')*(1+0.1*tl('click1'))*holdMult()*clickBoost(); },
 };
 
 
@@ -459,20 +600,23 @@ const cost = b => Math.ceil(b.base*Math.pow(1.15,g.owned[b.id]||0)*cfx('teamCost
 const ucost = u => Math.ceil(u.cost*cfx('upCost'));
 function log(msg){ const p=document.createElement('p'); p.textContent=msg; $('log').prepend(p); while($('log').children.length>30)$('log').lastChild.remove(); }
 function floatText(txt,x,y){const e=document.createElement('div');e.className='float';e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1000);}
-function drawScene(){  $('scene').innerHTML=BUILDINGS.filter(b=>b.sec===tab).map(b=>Array.from({length:Math.min(g.owned[b.id]||0,8)},(_,i)=>`<span style="animation-delay:${i*.2}s">${b.icon}</span>`).join('')).join('');}
+function drawScene(){ $('scene').innerHTML=BUILDINGS.filter(b=>b.sec===tab&&g.owned[b.id]).map((b,i)=>`<span class="sc" style="animation-delay:${i*.25}s">${b.icon}<sup>${g.owned[b.id]}</sup></span>`).join(''); }
 let lastRank='';
 function gain(x){ g.cash+=x; g.total+=x; g.lifetime+=x; }
 
 let tab='';
 const isSector=t=>g.sectors.includes(t);
 function renderTabs(){
-  const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Talents'],['prestige','👑 Prestige'],['classement','🏅 Classement'],['succes','🏆 Succès']];
-  $('tabs').innerHTML=g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'<span class="sep"></span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('');
+  const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Talents'],['prestige','👑 Prestige'],['holding','🏛️ Holding'],['classement','🏅 Classement'],['succes','🏆 Succès']]
+    .filter(([id])=>id!=='talents'||g.legacy>0||tlLevels()>0).filter(([id])=>id!=='holding'||g.prestiges>0||g.shares>0);
+  const compact=g.sectors.length>4;
+  $('tabs').innerHTML=g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon}${compact&&tab!==id?'':' '+sector(id).name}</button>`).join('')+'<span class="sep"></span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('');
 }
 function setTab(t){
   tab=t; renderTabs();
   document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('off',!(el.dataset.tab==='sector'?isSector(tab):el.dataset.tab===tab)));
   if(!isSector(tab)){ $('buildings').innerHTML=''; $('scene').innerHTML=''; }
+  if(tab==='holding')renderHolding(); if(tab==='succes')renderStats();
   if(tab==='talents')renderTalents(); if(tab==='pays')renderCountries(); if(tab==='quetes')renderQuests();
   if(isSector(tab)){ build(); buildTiers(); drawScene(); $('worklbl').textContent=sector(tab).icon+' '+sector(tab).work; }
   render();
@@ -567,6 +711,7 @@ function updateStocks(draw){
   $('pf').textContent=fmt(pv);
 }
 function render(){
+  drawBoost(); $('leg').textContent='✦ '+g.legacy+(g.shares?'  ◆ '+g.shares:''); if(tab==='holding')updateHolding();
   document.querySelectorAll('[data-co] button').forEach(b=>{ b.textContent='S\'implanter · '+fmt(countryPrice()); b.disabled=g.cash<countryPrice(); });
   document.querySelectorAll('[data-tier]').forEach(el=>{ const k=+el.dataset.tier,lv=g.tiers[tab]||0,c=tierCost(tab,k),b=el.querySelector('button'); b.textContent=fmt(c); b.disabled=k!==lv||g.cash<c; });
   if(tab==='prestige')updatePrestige();
@@ -580,9 +725,11 @@ function render(){
   if(rk!==lastRank){ if(lastRank)Sound.rank(); lastRank=rk; $('rank').textContent=rk; $('rank').classList.remove('rankup'); void $('rank').offsetWidth; $('rank').classList.add('rankup'); }
   document.querySelectorAll('[data-b]').forEach(el=>{
     const b=BUILDINGS.find(x=>x.id===el.dataset.b); if(!b)return;
-    el.querySelector('button').disabled=g.cash<cost(b);
-    el.querySelector('button').textContent=fmt(cost(b));
-    el.querySelector('.owned').textContent='×'+(g.owned[b.id]||0);
+    const {n,c}=bulk(b),btn=el.querySelector('button'),own=g.owned[b.id]||0,u=unitProd(b);
+    btn.disabled=g.cash<c; btn.innerHTML=`<small>Recruter ×${n}</small>${fmt(c)}`;
+    el.querySelector('.owned').textContent='×'+own;
+    el.querySelector('.prod').textContent=`+${fmt(u)}/s chacun`+(own?` · ${fmt(u*own)}/s au total`:'');
+    el.querySelector('.bar i').style.width=Math.min(100,g.cash/c*100)+'%';
   });
   document.querySelectorAll('[data-u]').forEach(el=>{
     const u=UPGRADES.find(x=>x.id===el.dataset.u);
@@ -592,12 +739,12 @@ function render(){
 }
 
 function build(){
-  $('buildings').innerHTML=[tab].map(sid=>BUILDINGS.filter(b=>b.sec===sid).map(b=>`<div class="item" data-b="${b.id}"><div class="info"><div class="name">${b.name} <span class="owned"></span></div><div class="desc">${b.desc} (+${fmt(b.cps)}/s)</div></div><button></button></div>`).join('')).join('');
+  $('buildings').innerHTML=BUILDINGS.filter(b=>b.sec===tab).map(b=>`<div class="item team" data-b="${b.id}"><div class="ic">${b.icon}</div><div class="info"><div class="name">${b.name.slice(b.icon.length+1)} <span class="owned"></span></div><div class="desc">${b.desc}</div><div class="prod"></div><div class="bar"><i></i></div></div><button></button></div>`).join('');
   $('upgrades').innerHTML=UPGRADES.map(u=>`<div class="item" data-u="${u.id}"><div class="info"><div class="name">${u.name}</div><div class="desc">${u.desc}</div></div><button>${fmt(ucost(u))}</button></div>`).join('');
   $('buildings').onclick=e=>{
     const el=e.target.closest('[data-b]'); if(!el||!e.target.closest('button'))return;
-    const b=BUILDINGS.find(x=>x.id===el.dataset.b), c=cost(b);
-    if(g.cash>=c){g.cash-=c;g.owned[b.id]=(g.owned[b.id]||0)+1;g.teamsBought++;Sound.buy();el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),300);drawScene();render();}
+    const b=BUILDINGS.find(x=>x.id===el.dataset.b), {n,c}=bulk(b);
+    if(g.cash>=c){g.cash-=c;g.owned[b.id]=(g.owned[b.id]||0)+n;g.teamsBought+=n;Sound.buy();el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),300);drawScene();render();}
   };
   $('upgrades').onclick=e=>{
     const el=e.target.closest('[data-u]'); if(!el||!e.target.closest('button'))return;
@@ -607,8 +754,8 @@ function build(){
 }
 
 function save(){
-  const {talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
+  const {shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,last:Date.now()}));
 }
 function load(){
   try{
@@ -617,7 +764,7 @@ function load(){
     if(g.company&&!(g.sectors&&g.sectors.length))g.sectors=['conseil'];
     if(g.company&&!(g.countries&&g.countries.length))g.countries=['fr'];
     refreshBuildings();
-    const away=Math.min((Date.now()-s.last)/1000,7200+3600*tl('off1')),fac=Math.min(1.5,(0.5+0.1*tl('off1'))*cfx('offline'));
+    const away=Math.min((Date.now()-s.last)/1000,g.perks.offline?43200:7200+3600*tl('off1')),fac=g.perks.offline?Math.max(1,(0.5+0.1*tl('off1'))*cfx('offline')):Math.min(1.5,(0.5+0.1*tl('off1'))*cfx('offline'));
     if(away>10&&g.cps()>0){const x=g.cps()*away*fac; gain(x); log(`Pendant ton absence (${Math.round(away/60)} min), l'entreprise a rapporté ${fmt(x)}.`);}
   }catch(e){}
 }
@@ -635,7 +782,16 @@ function showEvent(){
 }
 function scheduleEvent(){ setTimeout(showEvent,(45+Math.random()*60)*1000); }
 
-$('work').onclick=e=>{ g.clicks++; gain(g.click()); Sound.click(); floatText('+'+fmt(g.click()),e.clientX-10,e.clientY-20); render(); };
+function doWork(x,y){ g.clicks++; const v=g.click(); gain(v); Sound.click(); floatText('+'+fmt(v),x-10,y-20); render(); }
+$('work').onclick=e=>doWork(e.clientX,e.clientY);
+document.addEventListener('keydown',e=>{
+  if(e.code!=='Space'||e.repeat||!isSector(tab))return;
+  if(document.querySelector('.modal:not(.hidden)'))return;
+  const a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
+  e.preventDefault(); if(a&&a.tagName==='BUTTON')a.blur();
+  const r=$('work').getBoundingClientRect(); doWork(r.left+r.width/2,r.top+r.height/3);
+  $('work').classList.add('kpress'); setTimeout(()=>$('work').classList.remove('kpress'),90);
+});
 $('mute').onclick=()=>{ Sound.on=!Sound.on; $('mute').textContent=Sound.on?'🔊 Son activé':'🔇 Son coupé'; localStorage.setItem(SAVE_KEY+'-mute',Sound.on?'1':'0'); };
 if(localStorage.getItem(SAVE_KEY+'-mute')==='0'){Sound.on=false;$('mute').textContent='🔇 Son coupé';}
 $('save').onclick=()=>{ save(); log('Partie sauvegardée.'); };
@@ -647,6 +803,10 @@ function bindExtras(){
   $('cf-no').onclick=()=>$('confirm').classList.add('hidden');
   $('cf-ok').onclick=()=>{ $('confirm').classList.add('hidden'); const f=cfCb; cfCb=null; if(f)f(); };
   $('prestige-btn').onclick=onPrestige;
+  $('holding-btn').onclick=onHolding;
+  $('perks').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-pk]'); if(b&&el)perkAction(el.dataset.pk); };
+  $('bqty').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; bqty=b.dataset.bq; $('bqty').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); render(); };
+  $('golden').onclick=clickGolden;
   $('talents').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-tl]'); if(b&&el)buyTalent(el.dataset.tl); };
   $('tl-reset').onclick=()=>askConfirm('Réinitialiser l\'arbre ?','Tous les points d\'héritage dépensés te sont remboursés.','Réinitialiser',()=>{ g.talents={}; renderTalents(); render(); });
   $('countries').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-co]'); if(b&&el)buyCountry(el.dataset.co); };
@@ -664,17 +824,19 @@ function startIntro(chapter){
   $('intro-form').onsubmit=e=>{
     e.preventDefault();
     g.company=$('in-company').value.trim(); g.boss=$('in-boss').value.trim();
-    g.sectors=[document.querySelector('input[name=sector]:checked').value]; g.countries=[document.querySelector('input[name=country]:checked').value]; g.tiers={}; refreshBuildings(); buildSectors(); setTab(g.sectors[0]);
+    g.sectors=[document.querySelector('input[name=sector]:checked').value]; g.countries=[document.querySelector('input[name=country]:checked').value]; g.tiers={};
+    if(g.perks.keepsec){ const o=SECTORS.filter(s=>s.starter&&s.id!==g.sectors[0]); g.sectors.push(o[Math.floor(Math.random()*o.length)].id); }
+    refreshBuildings(); buildSectors(); setTab(g.sectors[0]);
     $('intro').classList.add('hidden'); Sound.rank(); applyNames(); save(); pushBoard();
     log(chapter?`Nouveau chapitre pour ${g.company} ! Bonus d'héritage : +${g.legacy*10} % de revenus.`:`Bienvenue ${g.boss} ! ${g.company} ouvre ses portes. Traitez des dossiers pour lancer l'activité.`);
   };
 }
 if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`);
 let t=Date.now();
-setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); render(); },100);
+setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); g.played+=dt; if(perkOn('autoclick')&&g.company)gain(g.click()*10*dt); render(); },100);
 setInterval(save,15000);
-scheduleEvent();
+scheduleEvent(); scheduleGolden();
 setInterval(tickMarket,1000);
-const slow=()=>{ checkAch(); checkTitles(); checkQuests(); const nw=g.cash+pfValue(); if(nw>g.best)g.best=nw; };
+const slow=()=>{ autoRun(); checkAch(); checkTitles(); checkQuests(); updateBadges(); if(tab==='succes')renderStats(); const nw=g.cash+pfValue(); if(nw>g.best)g.best=nw; };
 slow(); setInterval(slow,700); initBoard();
 (function news(){ setTimeout(()=>{ marketNews(); news(); },(20+Math.random()*25)*1000); })();
