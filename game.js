@@ -118,6 +118,9 @@ const ACH=[
   {id:'ev200',icon:'🚒',name:'Cellule de crise',      desc:'Résous 200 événements',         prog:()=>[g.evCount,200],     reward:{rep:10}},
   {id:'b500', icon:'📊',name:'Loup de Wall Street',   desc:'Passe 500 ordres en bourse',    prog:()=>[g.trades,500],      reward:{rep:5}},
   {id:'bp1b', icon:'🐋',name:'Baleine de la bourse',  desc:'Réalise 1 Md€ de plus-values',  prog:()=>[g.realized,1e9],    reward:{rep:9}},
+  {id:'ch1',  icon:'🎯',name:'Relève le défi',        desc:'Réussis un défi éclair',        prog:()=>[g.challenges||0,1],  reward:{cash:500}},
+  {id:'ch25', icon:'🏹',name:'Tireur d\'élite',      desc:'Réussis 25 défis éclair',       prog:()=>[g.challenges||0,25], reward:{rep:3}},
+  {id:'ch100',icon:'⚡',name:'Foudre de guerre',      desc:'Réussis 100 défis éclair',      prog:()=>[g.challenges||0,100],reward:{rep:8}},
   {id:'gold1', icon:'💼',name:'Bonne pioche',          desc:'Attrape un contrat en or',      prog:()=>[g.goldens,1],       reward:{rep:1}},
   {id:'gold50',icon:'🍀',name:'Chasseur de contrats',  desc:'Attrape 50 contrats en or',     prog:()=>[g.goldens,50],      reward:{rep:10}},
   {id:'gold500',icon:'🌈',name:'Main d\'or',           desc:'Attrape 500 contrats en or',    prog:()=>[g.goldens,500],     reward:{rep:15}},
@@ -223,7 +226,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.2.3'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.0'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -268,7 +271,7 @@ function showProfile(v,me){
     const T=s=>{ s=Math.floor(Number(s)||0); return Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min'; };
     [['💎','Record de fortune',n(v.best)],['💶','Argent gagné au total',n(st.life)],['📈','Revenu / seconde',n(st.cps)],['⭐','Réputation',cnt(st.rep)],
      ['⏱️','Temps de jeu',T(st.pl)],['👥','Équipes possédées',cnt(st.own)],['🏆','Succès débloqués',cnt(st.ach)+' / '+ACH.length],['🎖️','Titres',cnt(st.tt)],
-     ['🖱️','Actions effectuées',cnt(st.cl)],['📊','Ordres de bourse',cnt(st.tr)],['💰','Plus-values réalisées',fmtSigned(Number(st.rz)||0)],['🌈','Contrats en or',cnt(st.gd)],['📉','Crises traversées',cnt(st.cr)]]
+     ['🖱️','Actions effectuées',cnt(st.cl)],['📊','Ordres de bourse',cnt(st.tr)],['💰','Plus-values réalisées',fmtSigned(Number(st.rz)||0)],['🎯','Défis réussis',N(g.challenges||0)],['🌈','Contrats en or',cnt(st.gd)],['📉','Crises traversées',cnt(st.cr)]]
     .forEach(([i,l,val])=>{ const d=document.createElement('div'); d.className='stat'; const a=document.createElement('span'); a.textContent=i+' '+l; const b=document.createElement('b'); b.textContent=val; d.append(a,b); box.appendChild(d); });
     [['🏢 Secteurs',secs],['🌍 Pays',cos]].forEach(([l,val])=>{ const d=document.createElement('div'); d.className='stat wide2'; const a=document.createElement('span'); a.textContent=l; const b=document.createElement('b'); b.textContent=val; d.append(a,b); box.appendChild(d); });
   }
@@ -499,6 +502,39 @@ function clickGolden(){
   else { boost={cps:1,click:10,until:Date.now()+10000,label:'Frénésie de clics : clics ×10'}; m=['Frénésie de clics','Clics ×10 pendant 10 s']; }
   toast({head:'💼',name:m[0],desc:m[1]}); log('💼 '+m[0]+' : '+m[1]); scheduleGolden(); render();
 }
+
+// ---- Défis éclair : « fais X clics en Y secondes » ----
+const CHALS=[
+  {lvl:'Facile',  n:25,t:10,mult:30, star:0,w:5},
+  {lvl:'Moyen',   n:45,t:10,mult:60, star:0,w:3},
+  {lvl:'Difficile',n:70,t:10,mult:120,star:1,w:1.5},
+];
+let chal=null,chalOffer=null,chalTO=null;
+function scheduleChallenge(){ setTimeout(spawnChallenge,(150+Math.random()*150)*1000); }
+function spawnChallenge(){
+  const el=$('chal-offer');
+  if(!el||!g.company||chal||document.querySelector('.modal:not(.hidden),#tuto:not(.hidden)')){ scheduleChallenge(); return; }
+  let r=Math.random()*CHALS.reduce((a,c)=>a+c.w,0); chalOffer=CHALS.find(c=>(r-=c.w)<=0)||CHALS[0];
+  el.style.left=(6+Math.random()*82)+'vw'; el.style.top=(28+Math.random()*58)+'vh';
+  el.title='Défi '+chalOffer.lvl+' : '+chalOffer.n+' clics en '+chalOffer.t+' s'; el.classList.remove('hidden'); Sound.tone(900,0.15,'triangle',0.06);
+  clearTimeout(chalTO); chalTO=setTimeout(()=>{ el.classList.add('hidden'); chalOffer=null; scheduleChallenge(); },20000);
+}
+function startChallenge(){
+  if(!chalOffer)return; $('chal-offer').classList.add('hidden'); clearTimeout(chalTO);
+  chal={...chalOffer,start:g.clicks,until:Date.now()+chalOffer.t*1000}; chalOffer=null; Sound.rank(); drawChallenge();
+}
+function drawChallenge(){
+  const el=$('chal'); if(!el)return;
+  if(!chal){ el.classList.add('hidden'); return; }
+  const done=g.clicks-chal.start,left=Math.max(0,(chal.until-Date.now())/1000);
+  if(done>=chal.n){
+    const x=Math.max(g.cps()/boostMult()*chal.mult,g.click()*chal.mult); gain(x); g.challenges=(g.challenges||0)+1; if(chal.star)g.rep+=chal.star; Sound.rank();
+    toast({head:'🎯',name:'Défi réussi !',desc:'+'+fmt(x)+(chal.star?' · +1 ⭐':'')}); log('🎯 Défi '+chal.lvl+' réussi : +'+fmt(x)); chal=null; el.classList.add('hidden'); scheduleChallenge(); render(); return;
+  }
+  if(left<=0){ toast({head:'🎯',name:'Défi raté',desc:done+' / '+chal.n+' clics. Il y en aura d\'autres !'}); log('🎯 Défi '+chal.lvl+' raté ('+done+' / '+chal.n+').'); chal=null; el.classList.add('hidden'); scheduleChallenge(); return; }
+  el.classList.remove('hidden'); el.textContent='🎯 Défi '+chal.lvl+' : '+done+' / '+chal.n+' clics · '+left.toFixed(1)+' s';
+  el.style.setProperty('--p',Math.min(100,done/chal.n*100)+'%');
+}
 function drawBoost(){
   const el=$('boost');
   if(boostOn()){ el.classList.remove('hidden'); el.textContent='⚡ '+boost.label+' · encore '+Math.ceil((boost.until-Date.now())/1000)+' s'; }
@@ -696,7 +732,7 @@ const EVENTS = [
 
 const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
-  pid:'', legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
+  pid:'', challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
   shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
@@ -923,8 +959,8 @@ function build(){
 }
 
 function save(){
-  const {pid,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({pid,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
+  const {pid,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({pid,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function load(){
   try{
@@ -968,6 +1004,7 @@ $('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et 
 
 initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(b)setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
 function bindExtras(){
+  if($('chal-offer'))$('chal-offer').onclick=startChallenge;
   $('ver').textContent='Mon Entreprise · version v'+APP_VERSION;
   const say=(id,t)=>{ $(id).textContent=t; };
   const copy=async(txt,ta)=>{ try{ await navigator.clipboard.writeText(txt); return true; }catch(e){ if(ta){ ta.focus(); ta.select(); try{ return document.execCommand('copy'); }catch(_){} } return false; } };
@@ -1025,6 +1062,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.0',items:['Nouveau : les défis éclair ! De temps en temps, une icône 🎯 apparaît : clique dessus puis fais le nombre de clics demandé avant la fin du chrono.','Trois niveaux de difficulté, avec des récompenses en argent (et une étoile pour le plus dur).','3 nouveaux succès liés aux défis.']},
   {v:'0.2.3',items:['Les repères de « prix réels » ont été retirés : c\'est un jeu, pas un simulateur.','Correctif : cette fenêtre « Quoi de neuf ? » s\'affiche maintenant de façon fiable après chaque mise à jour.']},
   {v:'0.2.2',items:['Cette fenêtre « Quoi de neuf ? » t\'explique ce que chaque mise à jour a changé.']},
   {v:'0.2.1',items:['Le numéro de version est affiché tout en bas de la page.']},
@@ -1048,7 +1086,7 @@ showNews();
 let t=Date.now();
 setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); g.played+=dt; if(perkOn('autoclick')&&g.company)gain(g.click()*10*dt); render(); },100);
 setInterval(save,15000);
-scheduleEvent(); scheduleGolden();
+scheduleEvent(); scheduleGolden(); scheduleChallenge(); setInterval(drawChallenge,150);
 setInterval(tickMarket,1000);
 const slow=()=>{ autoRun(); checkAch(); checkTitles(); checkQuests(); updateBadges(); if(tab==='succes')renderStats(); levTick(); const nw=g.cash+pfValue()+levValue(); if(nw>g.best)g.best=nw; };
 slow(); setInterval(slow,700); initBoard();
