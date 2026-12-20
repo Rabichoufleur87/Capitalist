@@ -294,3 +294,5 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:5px;font:600 .72r
 #inbox-sec.hidden{display:none}
 .inbox-msg{padding:10px 12px;margin:8px 0;border-radius:10px;border:1px solid var(--line);background:#0006}
 .inbox-msg b{color:var(--gold2);font-size:.82rem}.inbox-msg p{margin:4px 0;white-space:pre-wrap}.inbox-msg small{color:var(--mute)}
+
+.real{font-size:.72rem;color:#9a8f6a;margin-top:2px}

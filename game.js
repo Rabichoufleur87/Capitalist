@@ -34,6 +34,22 @@ const M=[1,20,300,5000,80000,1.5e6,4e7,1e9,3e10,1e12]; // multiplicateur de reve
 const SPRICE={mode:6e4,conseil:6e4,resto:6e4,tech:1e6,immo:1e7,hotel:3e8,sante:2e10,energie:2e12,luxe:5e14,espace:1e18}; // prix par filiale
 const PRICES_OLD=[0,6e4,6e5,6e6,6e7,2e9,1e11,8e12,6e14,5e16]; // prix des filiales (exorbitants à la fin)
 const sector=id=>SECTORS.find(s=>s.id===id);
+
+// Repères de prix réels (ordres de grandeur indicatifs, en France) affichés à côté des prix du jeu
+const REAL_B={
+  conseil:['≈ 700 €/mois (gratification)','≈ 2 300 €/mois (coût employeur)','≈ 3 000 €/an (licence)','≈ 5 000 à 15 000 € de création','≈ 20 000 €/mois (5 personnes)','≈ 150 000 € d\'installation'],
+  resto:['≈ 2 100 €/mois','≈ 2 200 €/mois','≈ 6 000 €/mois','≈ 15 000 € d\'aménagement','≈ 60 000 € le véhicule équipé','≈ 300 000 € par restaurant ouvert'],
+  tech:['≈ 3 500 €/mois','≈ 3 200 €/mois','≈ 2 000 €/mois (hébergement pro)','≈ 50 000 € de développement','≈ 40 000 €/mois (6 personnes)','≈ 100 M€ de levée de fonds'],
+  immo:['≈ 2 000 €/mois + commissions','≈ 150 € par bien photographié','≈ 200 €/mois (logiciel)','≈ 5 M€ de promotion','≈ 2 M€ pour lancer un réseau','≈ 100 M€ de patrimoine'],
+  mode:['≈ 2 200 €/mois','≈ 1 900 €/mois','≈ 5 000 €/mois (entrepôt et envois)','≈ 3 000 à 10 000 € de création','≈ 1 000 à 50 000 € par campagne','≈ 500 000 € pour un défilé'],
+  hotel:['≈ 2 000 €/mois','≈ 2 400 €/mois','≈ 150 000 €/an (équipe)','≈ 30 M€ de construction','≈ 150 M€ de construction','≈ 1 Md€ pour un groupe'],
+  sante:['≈ 2 600 €/mois','≈ 4 500 €/mois','≈ 50 M€ pour une usine','≈ 20 M€ pour une clinique','≈ 100 M€ de recherche','≈ 10 Md€ pour un groupe'],
+  energie:['≈ 2 800 €/mois','≈ 5 M€ pour 5 MW de panneaux','≈ 1 Md€ pour un parc en mer','≈ 300 M€ de stockage','≈ 20 Md€ (ordre de grandeur d\'ITER)','≈ 100 Md€ de réseau'],
+  luxe:['≈ 3 000 €/mois','≈ 1 M€ pour un atelier','≈ 5 M€ pour une manufacture','≈ 10 M€ pour une boutique phare','≈ 50 M€ par yacht','≈ 10 Md€ pour une grande marque'],
+  espace:['≈ 5 M€ de formation','≈ 50 M€ par satellite','≈ 60 M€ par lancement','≈ 100 Md€ (programme lunaire)','≈ 500 Md€ (estimation)','science-fiction, aucun prix connu']
+};
+const REAL_S={conseil:'≈ 5 000 €',resto:'≈ 150 000 €',tech:'≈ 20 000 €',immo:'≈ 50 000 €',mode:'≈ 40 000 €',hotel:'≈ 5 M€',sante:'≈ 100 M€',energie:'≈ 500 M€',luxe:'≈ 1 Md€',espace:'≈ 5 Md€'};
+const realOf=b=>{ const l=sector(b.sec).buildings,i=l.findIndex(x=>x.id===b.id); return (REAL_B[b.sec]||[])[i]||''; };
 let BUILDINGS=[];
 function refreshBuildings(){
   BUILDINGS=g.sectors.flatMap((sid,i)=>sector(sid).buildings.map(b=>({...b,base:b.base*M[i],cps:b.cps*M[i]*PROD,sec:sid})));
@@ -756,7 +772,7 @@ function sectorPrice(id){ return Math.ceil((SPRICE[id]||6e4)*cfx('secPrice')*Mat
 function buildSectors(){
   $('sectors').innerHTML=SECTORS.map(s=>{
     const own=g.sectors.includes(s.id);
-    return `<div class="sec-card ${own?'own':''}" data-sec="${s.id}"><div class="t">${s.icon} ${s.name} ${own?'✓':''}</div><div class="d">${s.desc}</div>`+
+    return `<div class="sec-card ${own?'own':''}" data-sec="${s.id}"><div class="t">${s.icon} ${s.name} ${own?'✓':''}</div><div class="d">${s.desc}</div><div class="real">💶 Créer une telle entreprise en vrai : ${REAL_S[s.id]}</div>`+
       (own?'<div class="hint">Filiale active</div>':(g.sectors.length>=SECTORS.length?'':`<button></button>`))+`</div>`;
   }).join('');
   $('sectors').onclick=e=>{
@@ -906,7 +922,7 @@ function render(){
 }
 
 function build(){
-  $('buildings').innerHTML=BUILDINGS.filter(b=>b.sec===tab).map(b=>`<div class="item team" data-b="${b.id}"><div class="ic">${b.icon}</div><div class="info"><div class="name">${b.name.slice(b.icon.length+1)} <span class="owned"></span></div><div class="desc">${b.desc}</div><div class="prod"></div><div class="bar"><i></i></div></div><button></button></div>`).join('');
+  $('buildings').innerHTML=BUILDINGS.filter(b=>b.sec===tab).map(b=>`<div class="item team" data-b="${b.id}"><div class="ic">${b.icon}</div><div class="info"><div class="name">${b.name.slice(b.icon.length+1)} <span class="owned"></span></div><div class="desc">${b.desc}</div><div class="real">💶 Prix réel : ${realOf(b)}</div><div class="prod"></div><div class="bar"><i></i></div></div><button></button></div>`).join('');
   $('upgrades').innerHTML=UPGRADES.map(u=>`<div class="item" data-u="${u.id}"><div class="info"><div class="name">${u.name}</div><div class="desc">${u.desc}</div></div><button>${fmt(ucost(u))}</button></div>`).join('');
   $('buildings').onclick=e=>{
     const el=e.target.closest('[data-b]'); if(!el||!e.target.closest('button'))return;
