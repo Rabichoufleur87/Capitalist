@@ -259,7 +259,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.10'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.11'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -546,31 +546,31 @@ function clickGolden(){
 // m = multiplicateur de production du secteur, d = durée (s), from = délai avant début (s)
 const DECS=[
  {t:'Campagne de communication',q:'Un publicitaire te propose de booster {S}. Quel budget engages-tu ?',o:[
-   {l:'Grosse campagne nationale',c:90,out:[{p:1,fx:[{m:1.6,d:360}],txt:'Les clients affluent : production ×1,6 pendant 6 min.'}]},
-   {l:'Campagne locale ciblée',c:30,out:[{p:1,fx:[{m:1.22,d:360}],txt:'Un petit coup de pouce : ×1,22 pendant 6 min.'}]},
+   {l:'Grosse campagne nationale',c:90,out:[{p:1,fx:[{m:1.6,d:65}],txt:'Les clients affluent : production ×1,6 pendant 1 min 05.'}]},
+   {l:'Campagne locale ciblée',c:30,out:[{p:1,fx:[{m:1.22,d:100}],txt:'Un petit coup de pouce : ×1,22 pendant 1 min 40.'}]},
    {l:'Aucun budget',c:0,out:[{p:1,fx:[],txt:'Rien ne change.'}]}]},
  {t:'Tension sociale',q:'Les équipes de {S} réclament une prime. Que décides-tu ?',o:[
-   {l:'Verser la prime',c:60,out:[{p:1,fx:[{m:1.3,d:600}],txt:'Équipes motivées : ×1,3 pendant 10 min.'}]},
-   {l:'Négocier un compromis',c:25,out:[{p:1,fx:[{m:1.1,d:300}],txt:'Compromis accepté : ×1,1 pendant 5 min.'}]},
-   {l:'Refuser net',c:0,out:[{p:.5,fx:[{m:.5,d:240}],txt:'Grève ! Production ×0,5 pendant 4 min.'},{p:.5,fx:[],txt:'Les équipes encaissent, rien ne change.'}]}]},
+   {l:'Verser la prime',c:60,out:[{p:1,fx:[{m:1.3,d:95}],txt:'Équipes motivées : ×1,3 pendant 1 min 35.'}]},
+   {l:'Négocier un compromis',c:25,out:[{p:1,fx:[{m:1.1,d:110}],txt:'Compromis accepté : ×1,1 pendant 1 min 50.'}]},
+   {l:'Refuser net',c:0,out:[{p:.5,fx:[{m:.5,d:75}],txt:'Grève ! Production ×0,5 pendant 1 min 15.'},{p:.5,fx:[],txt:'Les équipes encaissent, rien ne change.'}]}]},
  {t:'Investissement risqué',q:'Une innovation pourrait transformer {S}, mais rien n’est garanti.',o:[
-   {l:'Tout miser sur l’innovation',c:120,out:[{p:.6,fx:[{m:2,d:480}],txt:'Succès ! Production ×2 pendant 8 min.'},{p:.4,fx:[{m:.8,d:300}],txt:'Échec : production ×0,8 pendant 5 min.'}]},
-   {l:'Version prudente',c:40,out:[{p:1,fx:[{m:1.25,d:480}],txt:'Amélioration sûre : ×1,25 pendant 8 min.'}]},
+   {l:'Tout miser sur l’innovation',c:120,out:[{p:.6,fx:[{m:2,d:30}],txt:'Succès ! Production ×2 pendant 30 s.'},{p:.4,fx:[{m:.8,d:100}],txt:'Échec : production ×0,8 pendant 1 min 40.'}]},
+   {l:'Version prudente',c:40,out:[{p:1,fx:[{m:1.25,d:100}],txt:'Amélioration sûre : ×1,25 pendant 1 min 40.'}]},
    {l:'Décliner',c:0,out:[{p:1,fx:[],txt:'Tu gardes tes économies.'}]}]},
  {t:'Politique de prix',q:'Faut-il ajuster les prix de {S} ?',o:[
-   {l:'Augmenter les prix',c:0,out:[{p:1,fx:[{m:1.5,d:180},{m:.8,d:240,from:180}],txt:'Marges en hausse (×1,5 pendant 3 min), puis des clients partent (×0,8 pendant 4 min).'}]},
-   {l:'Promotion de lancement',c:50,out:[{p:1,fx:[{m:.85,d:120},{m:1.5,d:360,from:120}],txt:'Ça démarre doucement (×0,85 pendant 2 min), puis fidélisation (×1,5 pendant 6 min).'}]},
+   {l:'Augmenter les prix',c:0,out:[{p:1,fx:[{m:1.5,d:75},{m:.8,d:100,from:75}],txt:'Marges en hausse (×1,5 pendant 1 min 15), puis des clients partent (×0,8 pendant 1 min 40).'}]},
+   {l:'Promotion de lancement',c:50,out:[{p:1,fx:[{m:.85,d:105},{m:1.5,d:75,from:105}],txt:'Ça démarre doucement (×0,85 pendant 1 min 45), puis fidélisation (×1,5 pendant 1 min 15).'}]},
    {l:'Garder les prix',c:0,out:[{p:1,fx:[],txt:'Statu quo.'}]}]},
  {t:'Contrôle qualité',q:'Des défauts sont signalés chez {S}. Comment réagis-tu ?',o:[
-   {l:'Audit qualité complet',c:50,out:[{p:1,fx:[{m:1.3,d:600}],txt:'Image renforcée : ×1,3 pendant 10 min.'}]},
-   {l:'Ignorer le problème',c:0,out:[{p:.3,fx:[{m:.55,d:300}],txt:'Scandale ! Production ×0,55 pendant 5 min.'},{p:.7,fx:[],txt:'Personne n’a rien remarqué.'}]}]},
+   {l:'Audit qualité complet',c:50,out:[{p:1,fx:[{m:1.3,d:95}],txt:'Image renforcée : ×1,3 pendant 1 min 35.'}]},
+   {l:'Ignorer le problème',c:0,out:[{p:.3,fx:[{m:.55,d:80}],txt:'Scandale ! Production ×0,55 pendant 1 min 20.'},{p:.7,fx:[],txt:'Personne n’a rien remarqué.'}]}]},
  {t:'Offre de partenariat',q:'Un grand groupe propose de s’associer à {S}.',o:[
-   {l:'Accepter le partenariat',c:0,out:[{p:1,fx:[{m:1.45,d:420},{m:.9,d:300,from:420}],txt:'Gros volumes (×1,45 pendant 7 min) mais dépendance ensuite (×0,9 pendant 5 min).'}]},
+   {l:'Accepter le partenariat',c:0,out:[{p:1,fx:[{m:1.45,d:80},{m:.9,d:110,from:80}],txt:'Gros volumes (×1,45 pendant 1 min 20) mais dépendance ensuite (×0,9 pendant 1 min 50).'}]},
    {l:'Rester indépendant',c:0,out:[{p:1,fx:[],star:1,txt:'Ta réputation d’indépendance grandit : +1 ⭐.'}]}]},
  {t:'Recrutement',q:'Il manque du monde chez {S}. Tu fais quoi ?',o:[
-   {l:'Recruter des experts',c:100,out:[{p:1,fx:[{m:1.5,d:540}],txt:'Équipe renforcée : ×1,5 pendant 9 min.'}]},
-   {l:'Former les équipes en place',c:35,out:[{p:1,fx:[{m:1.15,d:900}],txt:'Montée en compétences : ×1,15 pendant 15 min.'}]},
-   {l:'Faire des heures sup',c:0,out:[{p:1,fx:[{m:1.4,d:150},{m:.7,d:300,from:150}],txt:'Coup de collier (×1,4 pendant 2 min 30), puis épuisement (×0,7 pendant 5 min).'}]}]},
+   {l:'Recruter des experts',c:100,out:[{p:1,fx:[{m:1.5,d:75}],txt:'Équipe renforcée : ×1,5 pendant 1 min 15.'}]},
+   {l:'Former les équipes en place',c:35,out:[{p:1,fx:[{m:1.15,d:105}],txt:'Montée en compétences : ×1,15 pendant 1 min 45.'}]},
+   {l:'Faire des heures sup',c:0,out:[{p:1,fx:[{m:1.4,d:85},{m:.7,d:95,from:85}],txt:'Coup de collier (×1,4 pendant 1 min 25), puis épuisement (×0,7 pendant 1 min 35).'}]}]},
 ];
 let decOffer=false,decTO=null;
 const secFx=sec=>{ const n=Date.now(); return (g.dec||[]).reduce((p,e)=>e.sec===sec&&n>=e.from&&n<e.until?p*e.m:p,1); };
@@ -596,7 +596,7 @@ function startChallenge(){
       if(g.cash<cost)return; g.cash-=cost;
       let r=Math.random(),res=o.out.find(x=>(r-=x.p)<=0)||o.out[o.out.length-1];
       const k=res.fx.every(f=>f.m>=1)||false, n=Date.now(); g.dec=(g.dec||[]).filter(e=>e.until>n);
-      res.fx.forEach(f=>{ const bonus=f.m>1?1+0.15*tl('chal1'):1; g.dec.push({sec,m:f.m,from:n+(f.from||0)*1000,until:n+((f.from||0)+f.d*bonus)*1000,lbl:d.t}); });
+      res.fx.forEach(f=>{ const bonus=f.m>1?1+0.15*tl('chal1'):1; g.dec.push({sec,m:f.m,from:n+(f.from||0)*1000,until:n+((f.from||0)+Math.min(120,f.d*bonus))*1000,lbl:d.t}); });
       if(res.star)g.rep+=res.star;
       g.challenges=(g.challenges||0)+1; Sound.rank();
       toast({head:'📋',name:d.t+' · '+S.name,desc:res.txt}); log('📋 '+S.name+' – '+d.t+' : '+o.l+'. '+res.txt);
@@ -818,29 +818,29 @@ const EVENTS = [
       { label:'Refuser, la production d\'abord (gratuit)', run:g=>'Tu continues à bosser, l\'équipe est un peu déçue.' } ] },
   { title:'🏭 Rachat d\'un concurrent', text:'Un petit concurrent en difficulté te propose de racheter son activité.',
     choices:[
-      { label:'Racheter (~150 s de revenus, ×1,4 sur un secteur pendant 8 min)', run:g=>{ evPay(evS(150)); const n=evFx(1.4,480,'Rachat'); return 'Intégration réussie : '+n+' ×1,4 pendant 8 min.'; } },
+      { label:'Racheter (~150 s de revenus, ×1,4 sur un secteur pendant 1 min 25)', run:g=>{ evPay(evS(150)); const n=evFx(1.4,85,'Rachat'); return 'Intégration réussie : '+n+' ×1,4 pendant 1 min 25.'; } },
       { label:'Refuser et garder ta trésorerie', run:g=>'Tu gardes tes économies, le concurrent ira voir ailleurs.' } ] },
   { title:'📦 Fournisseur', text:'Ton fournisseur habituel augmente ses prix. Un concurrent propose moins cher.',
     choices:[
-      { label:'Rester chez le fournisseur premium (~60 s, ×1,25 sur un secteur pendant 8 min)', run:g=>{ evPay(evS(60)); const n=evFx(1.25,480,'Fournisseur premium'); return 'Qualité maintenue : '+n+' ×1,25 pendant 8 min.'; } },
-      { label:'Prendre le moins cher (+30 s de revenus, mais ×0,85 sur un secteur pendant 6 min)', run:g=>{ evGain(evS(30)); const n=evFx(.85,360,'Fournisseur low-cost'); return 'Économies faites, mais qualité en baisse : '+n+' ×0,85 pendant 6 min.'; } } ] },
+      { label:'Rester chez le fournisseur premium (~60 s, ×1,25 sur un secteur pendant 1 min 40)', run:g=>{ evPay(evS(60)); const n=evFx(1.25,100,'Fournisseur premium'); return 'Qualité maintenue : '+n+' ×1,25 pendant 1 min 40.'; } },
+      { label:'Prendre le moins cher (+30 s de revenus, mais ×0,85 sur un secteur pendant 1 min 45)', run:g=>{ evGain(evS(30)); const n=evFx(.85,105,'Fournisseur low-cost'); return 'Économies faites, mais qualité en baisse : '+n+' ×0,85 pendant 1 min 45.'; } } ] },
   { title:'📱 Bad buzz', text:'Un commentaire négatif sur ton entreprise est en train de devenir viral.',
     choices:[
-      { label:'Campagne avec influenceurs (~80 s de revenus, +1 ⭐ et ×1,2 sur un secteur pendant 5 min)', run:g=>{ evPay(evS(80)); evRep(1); const n=evFx(1.2,300,'Campagne influenceurs'); return 'Retournement de situation : +1 ⭐, '+n+' ×1,2 pendant 5 min.'; } },
+      { label:'Campagne avec influenceurs (~80 s de revenus, +1 ⭐ et ×1,2 sur un secteur pendant 1 min 40)', run:g=>{ evPay(evS(80)); evRep(1); const n=evFx(1.2,100,'Campagne influenceurs'); return 'Retournement de situation : +1 ⭐, '+n+' ×1,2 pendant 1 min 40.'; } },
       { label:'Répondre publiquement (~20 s de revenus, 30 % de risque de -1 ⭐)', run:g=>{ evPay(evS(20)); if(Math.random()<.3){ evRep(-1); return 'La réponse passe mal : -1 ⭐.'; } return 'La polémique s\'éteint.'; } },
-      { label:'Laisser passer (gratuit, 60 % de risque de ×0,8 pendant 5 min)', run:g=>{ if(Math.random()<.6){ const n=evFx(.8,300,'Bad buzz'); return 'Des clients boudent : '+n+' ×0,8 pendant 5 min.'; } return 'Personne n\'en parle plus le lendemain.'; } } ] },
+      { label:'Laisser passer (gratuit, 60 % de risque de ×0,8 pendant 1 min 40)', run:g=>{ if(Math.random()<.6){ const n=evFx(.8,100,'Bad buzz'); return 'Des clients boudent : '+n+' ×0,8 pendant 1 min 40.'; } return 'Personne n\'en parle plus le lendemain.'; } } ] },
   { title:'🎤 Interview', text:'Un journaliste économique veut t\'interviewer sur ton entreprise.',
     choices:[
       { label:'Accepter (60 % : +2 ⭐ / 40 % : -1 ⭐ si ça tourne mal)', run:g=>{ if(Math.random()<.6){ evRep(2); return 'Superbe article : +2 ⭐.'; } evRep(-1); return 'Une phrase mal comprise fait polémique : -1 ⭐.'; } },
       { label:'Décliner poliment', run:g=>'Pas de risque, pas de visibilité.' } ] },
   { title:'💼 Investisseur', text:'Un investisseur te propose un chèque immédiat contre une part de tes bénéfices futurs.',
     choices:[
-      { label:'Accepter (+120 s de revenus tout de suite, mais ×0,9 sur un secteur pendant 10 min)', run:g=>{ evGain(evS(120)); const n=evFx(.9,600,'Investisseur'); return 'Trésorerie renforcée, mais '+n+' ×0,9 pendant 10 min.'; } },
+      { label:'Accepter (+120 s de revenus tout de suite, mais ×0,9 sur un secteur pendant 1 min 50)', run:g=>{ evGain(evS(120)); const n=evFx(.9,110,'Investisseur'); return 'Trésorerie renforcée, mais '+n+' ×0,9 pendant 1 min 50.'; } },
       { label:'Refuser et rester indépendant', run:g=>'Tu gardes la main sur tes bénéfices.' } ] },
   { title:'🔧 Panne informatique', text:'Tes outils informatiques tombent en panne en pleine journée.',
     choices:[
       { label:'Dépanneur en urgence (~70 s de revenus)', run:g=>{ evPay(evS(70)); return 'Réparé en une heure, la production repart.'; } },
-      { label:'Attendre le technicien habituel (gratuit, mais ×0,7 sur un secteur pendant 3 min)', run:g=>{ const n=evFx(.7,180,'Panne informatique'); return 'Arrêt prolongé : '+n+' ×0,7 pendant 3 min.'; } } ] },
+      { label:'Attendre le technicien habituel (gratuit, mais ×0,7 sur un secteur pendant 1 min 35)', run:g=>{ const n=evFx(.7,95,'Panne informatique'); return 'Arrêt prolongé : '+n+' ×0,7 pendant 1 min 35.'; } } ] },
 ];
 
 const g = {
@@ -1177,6 +1177,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.11',items:['Les effets des décisions et événements sont beaucoup plus courts : 2 minutes maximum pour un petit effet, jusqu\'à 30 secondes pour un effet très fort (×2 ou ×0,5). Moins d\'effets empilés en même temps.']},
   {v:'0.3.10',items:['Les effets en cours (décisions et événements) ont leur propre bandeau lisible sous l\'en-tête, sans masquer tes chiffres : secteur, cause, bonus ▲ en vert ou malus ▼ en rouge, et temps restant.']},
   {v:'0.3.9',items:['Les événements aléatoires sont maintenant de vrais dilemmes : chaque choix a un coût, un risque ou un contrecoup (plus de choix « gratuit et évident »).','10 situations : client mécontent, contrôle, gros contrat, atelier d\'équipe, rachat d\'un concurrent, fournisseur, bad buzz, interview, investisseur, panne informatique.','Certains choix donnent un bonus ou un malus de production sur un secteur pendant quelques minutes (affiché en haut de l\'écran).']},
   {v:'0.3.8',items:['31 nouveaux titres à débloquer (Millionnaire, Loup de Wall Street, Phénix, Empire total, Légende vivante, Vétéran…) : équipes, actions, fortune, secteurs, pays, réputation, bourse, crises, quêtes, décisions, temps de jeu.','Choisis ton titre dans l\'onglet Succès : il s\'affiche dans le classement.']},
