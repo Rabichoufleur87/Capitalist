@@ -223,6 +223,26 @@ function onPrestige(){
 
 // ---- Classement partagé ----
 const LB={db:null,id:null,last:'',busy:false,timer:null};
+// Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
+const BACKEND_URL='';
+function httpDb(url,pid){
+  let pollFn=null;
+  const post=body=>fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  return {
+    doc:path=>({set:async d=>{
+      const col=path.split('/')[0];
+      if(col==='feedback'){ const m=(d.msgs||[])[(d.msgs||[]).length-1]||{}; await post({action:'avis',id:pid,name:d.name,text:m.t,info:m.info}); }
+      else { await post({action:'score',id:pid,name:d.name,best:d.best,title:d.title,st:d.st}); setTimeout(()=>pollFn&&pollFn(),1500); }
+    }}),
+    collection:c=>({
+      orderBy:()=>({limit:()=>({onSnapshot:(ok,err)=>{
+        const poll=async()=>{ try{ const r=await fetch(url,{redirect:'follow'}),j=await r.json(); if(!j.ok)throw 0; ok({empty:!j.list.length,docs:j.list.map(v=>({id:v.id,data:()=>v}))}); }catch(e){ err&&err(e); } };
+        pollFn=poll; poll(); setInterval(poll,30000);
+      }})}),
+      get:async()=>{ throw new Error('indisponible'); }
+    })
+  };
+}
 function renderBoard(snap){
   clearTimeout(LB.timer);
   const box=$('lb'); box.textContent='';
@@ -275,7 +295,14 @@ async function pushBoard(){
 }
 async function initBoard(){
   const st=$('lb-status');
-  if(typeof claude==='undefined'||!claude.use){ st.textContent='Le classement n\'est pas disponible dans cette version publique du jeu (il demande un compte claude.ai).'; return; }
+  if(typeof claude==='undefined'||!claude.use){
+    if(!BACKEND_URL){ st.textContent='Le classement n\'est pas disponible dans cette version du jeu.'; return; }
+    let pid=localStorage.getItem(SAVE_KEY+'-pid'); if(!pid){ pid='p'+Math.random().toString(36).slice(2,12)+Date.now().toString(36); localStorage.setItem(SAVE_KEY+'-pid',pid); }
+    LB.db=httpDb(BACKEND_URL,pid); LB.id=pid;
+    LB.timer=setTimeout(()=>{ st.textContent='Le classement met du temps à répondre…'; },10000);
+    LB.db.collection('leaderboard').orderBy('best').limit(30).onSnapshot(renderBoard,()=>{ clearTimeout(LB.timer); st.textContent='Classement momentanément injoignable.'; });
+    pushBoard(); setInterval(pushBoard,20000); return;
+  }
   LB.timer=setTimeout(()=>{ st.textContent='Le classement met du temps à répondre…'; },10000);
   try{
     const db=await claude.use('db'),user=await claude.use('user'),id=user&&await user.id();
