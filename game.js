@@ -63,9 +63,9 @@ let qtyMode='1';
 const owned_n=()=>Object.values(g.owned).reduce((a,b)=>a+b,0);
 const pfValue=()=>STOCKS.reduce((s,x)=>s+g.pf[x.id].qty*g.mkt[x.id].price,0);
 const ACH=[
-  {id:'c1',   icon:'📂',name:'Premier dossier',      desc:'Traite 1 dossier',            prog:()=>[g.clicks,1],        reward:{cash:10}},
-  {id:'c100', icon:'🗂️',name:'Bête de travail',      desc:'Traite 100 dossiers',         prog:()=>[g.clicks,100],      reward:{cash:100}},
-  {id:'c1000',icon:'🏋️',name:'Machine à dossiers',   desc:'Traite 1 000 dossiers',       prog:()=>[g.clicks,1000],     reward:{rep:1}},
+  {id:'c1',   icon:'📂',name:'Premier pas',          desc:'Travaille 1 fois',            prog:()=>[g.clicks,1],        reward:{cash:10}},
+  {id:'c100', icon:'🗂️',name:'Bête de travail',      desc:'Travaille 100 fois',          prog:()=>[g.clicks,100],      reward:{cash:100}},
+  {id:'c1000',icon:'🏋️',name:'Machine infatigable', desc:'Travaille 1 000 fois',        prog:()=>[g.clicks,1000],     reward:{rep:1}},
   {id:'e1',   icon:'🎓',name:'Premier recrutement',  desc:'Embauche ton 1er employé ou outil',prog:()=>[owned_n(),1],  reward:{cash:50}},
   {id:'e10',  icon:'👥',name:'Petite équipe',        desc:'Possède 10 employés/outils',  prog:()=>[owned_n(),10],      reward:{rep:1}},
   {id:'e50',  icon:'🏛️',name:'Grande maison',        desc:'Possède 50 employés/outils',  prog:()=>[owned_n(),50],      reward:{rep:3}},
@@ -82,7 +82,7 @@ const ACH=[
   {id:'b1',   icon:'📈',name:'Premier ordre',        desc:'Achète une action en bourse', prog:()=>[g.trades,1],        reward:{cash:50}},
   {id:'b10k', icon:'🏦',name:'Portefeuille garni',   desc:'Détiens 10 000 € d\'actions', prog:()=>[pfValue(),10000],  reward:{rep:2}},
   {id:'bp',   icon:'🦈',name:'Requin de la bourse',  desc:'Réalise 1 000 € de plus-values',prog:()=>[g.realized,1000], reward:{rep:3}},
-  {id:'c10k', icon:'⚙️',name:'Infatigable',          desc:'Traite 10 000 dossiers',      prog:()=>[g.clicks,10000],    reward:{rep:3}},
+  {id:'c10k', icon:'⚙️',name:'Infatigable',          desc:'Travaille 10 000 fois',       prog:()=>[g.clicks,10000],    reward:{rep:3}},
   {id:'e100', icon:'🏰',name:'Empire du personnel',  desc:'Possède 100 employés/outils', prog:()=>[owned_n(),100],     reward:{rep:5}},
   {id:'t10m', icon:'💎',name:'Dix millions',         desc:'Gagne 10 M€ au total',        prog:()=>[g.lifetime,1e7],    reward:{rep:5}},
   {id:'t1b',  icon:'👑',name:'Milliardaire',         desc:'Gagne 1 Md€ au total',        prog:()=>[g.lifetime,1e9],    reward:{rep:10}},
@@ -98,8 +98,8 @@ const ACH=[
   {id:'t1t',  icon:'🏦',name:'Billionnaire',          desc:'Gagne 1 Bn€ au total',          prog:()=>[g.lifetime,1e12],   reward:{legacy:1}},
   {id:'t1q',  icon:'🌋',name:'Puissance économique',  desc:'Gagne 1 Brd€ au total',         prog:()=>[g.lifetime,1e15],   reward:{legacy:3}},
   {id:'t1x',  icon:'🌌',name:'Maître de l\'univers', desc:'Gagne 1 Tn€ au total',          prog:()=>[g.lifetime,1e18],   reward:{legacy:10}},
-  {id:'c100k',icon:'🦾',name:'Bras bionique',         desc:'Traite 100 000 dossiers',       prog:()=>[g.clicks,1e5],      reward:{rep:5}},
-  {id:'c1m',  icon:'🤖',name:'Cyborg du bureau',      desc:'Traite 1 000 000 de dossiers',  prog:()=>[g.clicks,1e6],      reward:{legacy:2}},
+  {id:'c100k',icon:'🦾',name:'Bras bionique',         desc:'Travaille 100 000 fois',        prog:()=>[g.clicks,1e5],      reward:{rep:5}},
+  {id:'c1m',  icon:'🤖',name:'Cyborg du travail',    desc:'Travaille 1 000 000 de fois',   prog:()=>[g.clicks,1e6],      reward:{legacy:2}},
   {id:'e500', icon:'🏙️',name:'Ville entreprise',      desc:'Possède 500 employés/outils',   prog:()=>[owned_n(),500],     reward:{rep:10}},
   {id:'e2000',icon:'🌆',name:'Mégalopole',            desc:'Possède 2 000 employés/outils', prog:()=>[owned_n(),2000],    reward:{legacy:3}},
   {id:'s10',  icon:'🪐',name:'Omniprésent',           desc:'Possède les 10 secteurs',       prog:()=>[g.sectors.length,10],reward:{legacy:5}},
@@ -361,7 +361,7 @@ function buyTier(k){
 
 // ---- Quêtes quotidiennes ----
 const QDEFS=[
-  {id:'clicks',txt:n=>`Traiter ${n} dossiers`,               cnt:()=>g.clicks,     tgt:t=>30*t},
+  {id:'clicks',txt:n=>`Travailler ${n} fois`,               cnt:()=>g.clicks,     tgt:t=>30*t},
   {id:'earn',  txt:n=>`Gagner ${fmt(n)}`,                    cnt:()=>g.lifetime,   tgt:t=>Math.max(1000,g.cps()*600,g.total*0.03)},
   {id:'teams', txt:n=>`Recruter ${n} employés ou outils`,    cnt:()=>g.teamsBought,tgt:t=>2+t},
   {id:'trades',txt:n=>`Passer ${n} ordres en bourse`,        cnt:()=>g.trades,     tgt:t=>2+t},
@@ -534,7 +534,7 @@ function updateBadges(){
 // ---- Statistiques ----
 function renderStats(){
   const T=s=>{ s=Math.floor(s); return Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min'; },N=n=>Math.floor(n).toLocaleString('fr-FR');
-  const rows=[['⏱️','Temps de jeu',T(g.played)],['📂','Dossiers traités',N(g.clicks)],['💶','Argent gagné au total',fmt(g.lifetime)],['🏆','Record de fortune',fmt(g.best)],
+  const rows=[['⏱️','Temps de jeu',T(g.played)],['📂','Actions effectuées',N(g.clicks)],['💶','Argent gagné au total',fmt(g.lifetime)],['🏆','Record de fortune',fmt(g.best)],
     ['👥','Équipes recrutées',N(g.teamsBought)],['🔄','Reventes',g.prestiges],['🏛️','Holdings fondées',g.holdings],['✦','Points d\'héritage',N(g.legacy)],
     ['◆','Parts de holding',g.shares],['📉','Crises traversées',g.crises],['📞','Événements résolus',g.evCount],['📈','Ordres de bourse',N(g.trades)],
     ['💰','Plus-values réalisées',fmt(Math.max(0,g.realized))],['💼','Contrats en or',g.goldens],['📅','Quêtes récupérées',g.questsDone],['🔥','Série de quêtes',streakNow()+' j']];
@@ -592,7 +592,7 @@ function bindTips(){
 // ---- Tutoriel ----
 const TUTO=[
   {t:'Bienvenue, patron !',x:'Tu diriges une entreprise et ton but est de devenir <b>immensément riche</b>. Ce mini-tuto de 7 étapes te montre l\'essentiel. Tu pourras le rejouer à tout moment avec le bouton <b>❓ Aide</b> en bas de page.'},
-  {t:'Gagne tes premiers euros',x:'Clique sur ce gros bouton (ou appuie sur la touche <b>Espace</b>) pour traiter un dossier et gagner de l\'argent. Au début, c\'est ta seule source de revenus.',el:'#work'},
+  {t:'Gagne tes premiers euros',x:'Clique sur ce gros bouton (ou appuie sur la touche <b>Espace</b>) pour travailler et gagner de l\'argent. Au début, c\'est ta seule source de revenus.',el:'#work'},
   {t:'Tes indicateurs',x:'En haut : ta <b>trésorerie</b>, ton <b>revenu par seconde</b>, ton <b>portefeuille</b> d\'actions, ta <b>réputation</b> ⭐ et ton <b>héritage</b> ✦. Passe la souris (ou touche) les petits <b>ⓘ</b> pour comprendre chaque chose.',el:'.stats'},
   {t:'Recrute une équipe',x:'Dès que tu as assez d\'argent, <b>recrute</b> : chaque employé ou outil gagne de l\'argent <b>tout seul</b>, même quand tu ne cliques pas. Le prix monte à chaque achat. Utilise ×10 ou Max pour acheter en lot.',el:'#buildings'},
   {t:'Paliers et améliorations',x:'Les <b>paliers</b> multiplient les revenus de ton entreprise, les <b>améliorations</b> boostent tes clics et tes gains. À acheter régulièrement pour ne pas stagner.',el:'#upgrades'},
@@ -630,7 +630,7 @@ const EVENTS = [
       { label:'Ignorer', run:g=>{g.rep=Math.max(0,g.rep-1);return 'Mauvais avis en ligne… -1 réputation.';} } ] },
   { title:'🧾 Contrôle administratif', text:'Un contrôle sur ta comptabilité est annoncé.',
     choices:[
-      { label:'Dossier impeccable (si tu as de la réputation)', run:g=>{ if(g.rep>=3){g.rep+=1;return 'Tout est en règle, bravo !';} g.cash*=0.9;return 'Erreurs détectées : pénalité de 10 %.'; } },
+      { label:'Travail impeccable (si tu as de la réputation)', run:g=>{ if(g.rep>=3){g.rep+=1;return 'Tout est en règle, bravo !';} g.cash*=0.9;return 'Erreurs détectées : pénalité de 10 %.'; } },
       { label:'Payer un expert-comptable (-2 % )', run:g=>{g.cash*=0.98;return 'L\'expert a tout validé.';} } ] },
   { title:'🎁 Gros contrat', text:'Une entreprise te propose un contrat exceptionnel.',
     choices:[
@@ -911,7 +911,7 @@ function startIntro(chapter){
     refreshBuildings(); buildSectors(); setTab(g.sectors[0]);
     $('intro').classList.add('hidden'); Sound.rank(); applyNames(); save(); pushBoard();
     if(!chapter&&!g.tuto)setTimeout(startTuto,500);
-    log(chapter?`Nouveau chapitre pour ${g.company} ! Bonus d'héritage : +${g.legacy*10} % de revenus.`:`Bienvenue ${g.boss} ! ${g.company} ouvre ses portes. Traitez des dossiers pour lancer l'activité.`);
+    log(chapter?`Nouveau chapitre pour ${g.company} ! Bonus d'héritage : +${g.legacy*10} % de revenus.`:`Bienvenue ${g.boss} ! ${g.company} ouvre ses portes. Cliquez sur le gros bouton pour lancer l'activité.`);
   };
 }
 if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`);
