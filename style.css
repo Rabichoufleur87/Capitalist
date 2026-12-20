@@ -254,3 +254,13 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:5px;font:600 .72r
 @keyframes hlpulse{0%,100%{box-shadow:0 0 0 0 #f1d98a00}50%{box-shadow:0 0 0 7px #f1d98a33,0 0 30px #d4af3788}}
 .tabs.tuto-hl{outline-offset:2px}
 @media(max-width:760px){.tuto{bottom:8px;padding:14px 14px 12px}.tuto h3{font-size:1.2rem}}
+
+/* ---- Onglets en deux rangées ---- */
+.tabs{display:flex;flex-direction:column;gap:2px;overflow:visible;padding:6px 16px 0}
+.tabs .tabrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0}
+.tabs .tabrow.menu{border-top:1px solid var(--line);padding-top:6px}
+.tabs .tabcap{font:600 .62rem Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);min-width:104px;opacity:.8}
+.tabs .tabrow button{border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:#ffffff05;font-size:.84rem}
+.tabs .tabrow button.on{background:#d4af3722;border-color:var(--gold);color:var(--gold2);box-shadow:none}
+.tabs .tabrow.menu button{font-size:.8rem;padding:6px 12px}
+@media(max-width:760px){.tabs .tabcap{display:none}.tabs .tabrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}

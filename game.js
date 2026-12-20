@@ -95,44 +95,32 @@ const ACH=[
   {id:'b50',  icon:'💹',name:'Trader',               desc:'Passe 50 ordres en bourse',   prog:()=>[g.trades,50],       reward:{rep:2}},
   {id:'cr1',  icon:'⛈️',name:'Premier orage',        desc:'Traverse une crise économique',prog:()=>[g.crises,1],       reward:{cash:5000}},
   {id:'cr5',  icon:'🛡️',name:'Increvable',           desc:'Traverse 5 crises économiques',prog:()=>[g.crises,5],       reward:{rep:5}},
-  {id:'p1',   icon:'🔄',name:'Premier héritage',     desc:'Revends ton entreprise',      prog:()=>[g.prestiges,1],     reward:{rep:3}},
-  {id:'p3',   icon:'♻️',name:'Serial entrepreneur',  desc:'Revends 3 fois ton entreprise',prog:()=>[g.prestiges,3],    reward:{rep:5}},
-  {id:'p10',  icon:'🧬',name:'Dynastie',             desc:'Atteins 10 points d\'héritage',prog:()=>[g.legacy,10],     reward:{rep:10}},
-  {id:'t1t',  icon:'🏦',name:'Billionnaire',          desc:'Gagne 1 Bn€ au total',          prog:()=>[g.lifetime,1e12],   reward:{legacy:1}},
-  {id:'t1q',  icon:'🌋',name:'Puissance économique',  desc:'Gagne 1 Brd€ au total',         prog:()=>[g.lifetime,1e15],   reward:{legacy:3}},
-  {id:'t1x',  icon:'🌌',name:'Maître de l\'univers', desc:'Gagne 1 Tn€ au total',          prog:()=>[g.lifetime,1e18],   reward:{legacy:10}},
+  {id:'t1t',  icon:'🏦',name:'Billionnaire',          desc:'Gagne 1 Bn€ au total',          prog:()=>[g.lifetime,1e12],   reward:{rep:3}},
+  {id:'t1q',  icon:'🌋',name:'Puissance économique',  desc:'Gagne 1 Brd€ au total',         prog:()=>[g.lifetime,1e15],   reward:{rep:9}},
+  {id:'t1x',  icon:'🌌',name:'Maître de l\'univers', desc:'Gagne 1 Tn€ au total',          prog:()=>[g.lifetime,1e18],   reward:{rep:30}},
   {id:'c100k',icon:'🦾',name:'Bras bionique',         desc:'Travaille 100 000 fois',        prog:()=>[g.clicks,1e5],      reward:{rep:5}},
-  {id:'c1m',  icon:'🤖',name:'Cyborg du travail',    desc:'Travaille 1 000 000 de fois',   prog:()=>[g.clicks,1e6],      reward:{legacy:2}},
+  {id:'c1m',  icon:'🤖',name:'Cyborg du travail',    desc:'Travaille 1 000 000 de fois',   prog:()=>[g.clicks,1e6],      reward:{rep:6}},
   {id:'e500', icon:'🏙️',name:'Ville entreprise',      desc:'Possède 500 employés/outils',   prog:()=>[owned_n(),500],     reward:{rep:10}},
-  {id:'e2000',icon:'🌆',name:'Mégalopole',            desc:'Possède 2 000 employés/outils', prog:()=>[owned_n(),2000],    reward:{legacy:3}},
-  {id:'s10',  icon:'🪐',name:'Omniprésent',           desc:'Possède les 10 secteurs',       prog:()=>[g.sectors.length,10],reward:{legacy:5}},
+  {id:'e2000',icon:'🌆',name:'Mégalopole',            desc:'Possède 2 000 employés/outils', prog:()=>[owned_n(),2000],    reward:{rep:9}},
+  {id:'s10',  icon:'🪐',name:'Omniprésent',           desc:'Possède les 10 secteurs',       prog:()=>[g.sectors.length,10],reward:{rep:15}},
   {id:'co3',  icon:'✈️',name:'Premiers pas à l\'étranger',desc:'Implante-toi dans 3 pays', prog:()=>[g.countries.length,3],reward:{rep:3}},
-  {id:'co8',  icon:'🌐',name:'Multinationale',        desc:'Implante-toi dans les 8 pays',  prog:()=>[g.countries.length,8],reward:{legacy:5}},
+  {id:'co8',  icon:'🌐',name:'Multinationale',        desc:'Implante-toi dans les 8 pays',  prog:()=>[g.countries.length,8],reward:{rep:15}},
   {id:'ti10', icon:'🔝',name:'Sommet',                desc:'Atteins le palier 10 d\'une entreprise',prog:()=>[Math.max(0,...Object.values(g.tiers)),10],reward:{rep:5}},
-  {id:'ti100',icon:'🗻',name:'Tous les sommets',      desc:'Atteins 100 paliers (10 × 10)', prog:()=>[Object.values(g.tiers).reduce((a,b)=>a+b,0),100],reward:{legacy:10}},
+  {id:'ti100',icon:'🗻',name:'Tous les sommets',      desc:'Atteins 100 paliers (10 × 10)', prog:()=>[Object.values(g.tiers).reduce((a,b)=>a+b,0),100],reward:{rep:30}},
   {id:'q10',  icon:'📅',name:'Régulier',              desc:'Récupère 10 quêtes',            prog:()=>[g.questsDone,10],   reward:{rep:3}},
-  {id:'q100', icon:'🗓️',name:'Assidu',                desc:'Récupère 100 quêtes',           prog:()=>[g.questsDone,100],  reward:{legacy:2}},
-  {id:'q500', icon:'📆',name:'Pilier de l\'entreprise',desc:'Récupère 500 quêtes',          prog:()=>[g.questsDone,500],  reward:{legacy:10}},
-  {id:'st30', icon:'🔥',name:'Série de feu',          desc:'Enchaîne 30 jours de quêtes',   prog:()=>[g.streak,30],       reward:{legacy:5}},
+  {id:'q100', icon:'🗓️',name:'Assidu',                desc:'Récupère 100 quêtes',           prog:()=>[g.questsDone,100],  reward:{rep:6}},
+  {id:'q500', icon:'📆',name:'Pilier de l\'entreprise',desc:'Récupère 500 quêtes',          prog:()=>[g.questsDone,500],  reward:{rep:30}},
+  {id:'st30', icon:'🔥',name:'Série de feu',          desc:'Enchaîne 30 jours de quêtes',   prog:()=>[g.streak,30],       reward:{rep:15}},
   {id:'cr25', icon:'🌪️',name:'Vétéran des crises',    desc:'Traverse 25 crises',            prog:()=>[g.crises,25],       reward:{rep:10}},
-  {id:'cr100',icon:'🏔️',name:'Inébranlable',          desc:'Traverse 100 crises',           prog:()=>[g.crises,100],      reward:{legacy:5}},
-  {id:'p10x', icon:'🔁',name:'Phénix',                desc:'Revends 10 fois ton entreprise',prog:()=>[g.prestiges,10],    reward:{legacy:3}},
-  {id:'p25',  icon:'🐉',name:'Immortel',              desc:'Revends 25 fois ton entreprise',prog:()=>[g.prestiges,25],    reward:{legacy:10}},
-  {id:'l50',  icon:'✨',name:'Grande lignée',         desc:'Atteins 50 points d\'héritage',prog:()=>[g.legacy,50],       reward:{rep:20}},
-  {id:'l250', icon:'🌠',name:'Lignée légendaire',     desc:'Atteins 250 points d\'héritage',prog:()=>[g.legacy,250],     reward:{legacy:25}},
-  {id:'tl1',  icon:'🌱',name:'Première graine',       desc:'Achète un talent',              prog:()=>[tlLevels(),1],      reward:{rep:2}},
-  {id:'tlall',icon:'🌳',name:'Arbre complet',         desc:'Monte tous les talents au max', prog:()=>[tlLevels(),tlMax()],reward:{legacy:25}},
-  {id:'r100', icon:'👑',name:'Légende vivante',       desc:'Atteins 100 de réputation',     prog:()=>[g.rep,100],         reward:{legacy:3}},
+  {id:'cr100',icon:'🏔️',name:'Inébranlable',          desc:'Traverse 100 crises',           prog:()=>[g.crises,100],      reward:{rep:15}},
+  {id:'r100', icon:'👑',name:'Légende vivante',       desc:'Atteins 100 de réputation',     prog:()=>[g.rep,100],         reward:{rep:9}},
   {id:'ev200',icon:'🚒',name:'Cellule de crise',      desc:'Résous 200 événements',         prog:()=>[g.evCount,200],     reward:{rep:10}},
   {id:'b500', icon:'📊',name:'Loup de Wall Street',   desc:'Passe 500 ordres en bourse',    prog:()=>[g.trades,500],      reward:{rep:5}},
-  {id:'bp1b', icon:'🐋',name:'Baleine de la bourse',  desc:'Réalise 1 Md€ de plus-values',  prog:()=>[g.realized,1e9],    reward:{legacy:3}},
+  {id:'bp1b', icon:'🐋',name:'Baleine de la bourse',  desc:'Réalise 1 Md€ de plus-values',  prog:()=>[g.realized,1e9],    reward:{rep:9}},
   {id:'gold1', icon:'💼',name:'Bonne pioche',          desc:'Attrape un contrat en or',      prog:()=>[g.goldens,1],       reward:{rep:1}},
   {id:'gold50',icon:'🍀',name:'Chasseur de contrats',  desc:'Attrape 50 contrats en or',     prog:()=>[g.goldens,50],      reward:{rep:10}},
-  {id:'gold500',icon:'🌈',name:'Main d\'or',           desc:'Attrape 500 contrats en or',    prog:()=>[g.goldens,500],     reward:{legacy:5}},
-  {id:'h1',   icon:'🏛️',name:'Fondateur de holding',  desc:'Fonde ta première holding',     prog:()=>[g.holdings,1],      reward:{rep:25}},
-  {id:'h5',   icon:'🏯',name:'Empire financier',      desc:'Fonde 5 holdings',              prog:()=>[g.holdings,5],      reward:{rep:50}},
-  {id:'sh25', icon:'💠',name:'Actionnaire suprême',   desc:'Possède 25 parts de holding',   prog:()=>[g.shares,25],       reward:{rep:100}},
-  {id:'pl100',icon:'⌛',name:'Passionné',             desc:'Joue 100 heures',               prog:()=>[g.played/3600,100], reward:{legacy:5}},
+  {id:'gold500',icon:'🌈',name:'Main d\'or',           desc:'Attrape 500 contrats en or',    prog:()=>[g.goldens,500],     reward:{rep:15}},
+  {id:'pl100',icon:'⌛',name:'Passionné',             desc:'Joue 100 heures',               prog:()=>[g.played/3600,100], reward:{rep:15}},
   {id:'perf', icon:'🎖️',name:'Perfectionniste',      desc:'Débloque tous les autres succès',prog:()=>[Object.keys(g.ach).length,ACH.length-1],reward:{rep:15}},
 ];
 const rewardTxt=r=>r.cash?'+'+fmt(r.cash):r.legacy?'+'+r.legacy+' ✦ héritage':'+'+r.rep+' ⭐';
@@ -201,14 +189,9 @@ const TITLES=[
   {id:'annee',  name:'Patron de l\'année',   desc:'10 de réputation et 3 secteurs',  ok:()=>g.rep>=10&&g.sectors.length>=3},
   {id:'magnat', name:'Magnat',               desc:'Gagne 10 M€ au total',            ok:()=>g.lifetime>=1e7},
   {id:'crise',  name:'Roi de la crise',      desc:'Traverse 3 crises économiques',   ok:()=>g.crises>=3},
-  {id:'emp',    name:'Empereur des affaires',desc:'Revends ton entreprise 3 fois',   ok:()=>g.prestiges>=3},
-  {id:'legende',name:'Légende vivante',      desc:'Atteins 10 points d\'héritage',   ok:()=>g.legacy>=10},
   {id:'monde',  name:'Citoyen du monde',     desc:'Implante-toi dans les 8 pays',    ok:()=>g.countries.length>=8},
   {id:'titan',  name:'Titan',                desc:'Gagne 1 Bn€ au total',            ok:()=>g.lifetime>=1e12},
-  {id:'sage',   name:'Grand stratège',       desc:'Achète 50 niveaux de talents',    ok:()=>tlLevels()>=50},
   {id:'chance', name:'Chasseur de contrats', desc:'Attrape 50 contrats en or',       ok:()=>g.goldens>=50},
-  {id:'pdg',    name:'Président de holding', desc:'Fonde une holding',               ok:()=>g.holdings>=1},
-  {id:'oligarque',name:'Oligarque',          desc:'Possède 10 parts de holding',     ok:()=>g.shares>=10},
 ];
 const titleName=()=>(TITLES.find(t=>t.id===g.title)||TITLES[0]).name;
 let titlesKey='';
@@ -402,7 +385,7 @@ function claimQuest(i){
   if(!g.q.won&&g.q.list.every(x=>x.claimed)){
     g.q.won=true; g.streak=(g.lastWin===yesterday())?g.streak+1:1; g.lastWin=today(); g.rep+=1;
     log(`🔥 Les 3 quêtes du jour sont terminées ! +1 ⭐ · série de ${g.streak} jour(s)`);
-    if(g.streak%7===0){ g.legacy+=1; toast({head:'🔥 Série',name:g.streak+' jours d\'affilée !',desc:'+1 point d\'héritage ✦'}); }
+    if(g.streak%7===0){ g.rep+=1; toast({head:'🔥 Série',name:g.streak+' jours d\'affilée !',desc:'+1 ⭐ de réputation'}); }
   }
   updateQuests(); render();
 }
@@ -538,8 +521,8 @@ function updateBadges(){
 function renderStats(){
   const T=s=>{ s=Math.floor(s); return Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min'; },N=n=>Math.floor(n).toLocaleString('fr-FR');
   const rows=[['⏱️','Temps de jeu',T(g.played)],['📂','Actions effectuées',N(g.clicks)],['💶','Argent gagné au total',fmt(g.lifetime)],['🏆','Record de fortune',fmt(g.best)],
-    ['👥','Équipes recrutées',N(g.teamsBought)],['🔄','Reventes',g.prestiges],['🏛️','Holdings fondées',g.holdings],['✦','Points d\'héritage',N(g.legacy)],
-    ['◆','Parts de holding',g.shares],['📉','Crises traversées',g.crises],['📞','Événements résolus',g.evCount],['📈','Ordres de bourse',N(g.trades)],
+    ['👥','Équipes recrutées',N(g.teamsBought)],['✦','Points d\'héritage',N(g.legacy)],
+    ['📉','Crises traversées',g.crises],['📞','Événements résolus',g.evCount],['📈','Ordres de bourse',N(g.trades)],
     ['💰','Plus-values réalisées',fmt(Math.max(0,g.realized))],['💼','Contrats en or',g.goldens],['📅','Quêtes récupérées',g.questsDone],['🔥','Série de quêtes',streakNow()+' j']];
   $('stats').innerHTML=rows.map(r=>`<div class="stat"><span>${r[0]}</span><div><div class="label">${r[1]}</div><b>${r[2]}</b></div></div>`).join('');
 }
@@ -596,11 +579,11 @@ function bindTips(){
 const TUTO=[
   {t:'Bienvenue, patron !',x:'Tu diriges une entreprise et ton but est de devenir <b>immensément riche</b>. Ce mini-tuto de 7 étapes te montre l\'essentiel. Tu pourras le rejouer à tout moment avec le bouton <b>❓ Aide</b> en bas de page.'},
   {t:'Gagne tes premiers euros',x:'Clique sur ce gros bouton (ou appuie sur la touche <b>Espace</b>) pour travailler et gagner de l\'argent. Au début, c\'est ta seule source de revenus.',el:'#work'},
-  {t:'Tes indicateurs',x:'En haut : ta <b>trésorerie</b>, ton <b>revenu par seconde</b>, ton <b>portefeuille</b> d\'actions, ta <b>réputation</b> ⭐ et ton <b>héritage</b> ✦. Passe la souris (ou touche) les petits <b>ⓘ</b> pour comprendre chaque chose.',el:'.stats'},
+  {t:'Tes indicateurs',x:'En haut : ta <b>trésorerie</b>, ton <b>revenu par seconde</b>, ton <b>portefeuille</b> d\'actions, ta <b>réputation</b> ⭐. Passe la souris (ou touche) les petits <b>ⓘ</b> pour comprendre chaque chose.',el:'.stats'},
   {t:'Recrute une équipe',x:'Dès que tu as assez d\'argent, <b>recrute</b> : chaque employé ou outil gagne de l\'argent <b>tout seul</b>, même quand tu ne cliques pas. Le prix monte à chaque achat. Utilise ×10 ou Max pour acheter en lot.',el:'#buildings'},
   {t:'Paliers et améliorations',x:'Les <b>paliers</b> multiplient les revenus de ton entreprise, les <b>améliorations</b> boostent tes clics et tes gains. À acheter régulièrement pour ne pas stagner.',el:'#upgrades'},
   {t:'Les onglets',x:'Au-dessus : un onglet par entreprise, puis <b>Filiales</b> (racheter d\'autres secteurs), <b>Pays</b>, <b>Bourse</b>, <b>Quêtes</b> du jour, <b>Succès</b>… Une <b>pastille verte</b> signale qu\'une action est possible.',el:'#tabs'},
-  {t:'Et ensuite ?',x:'Quand tu auras gagné 1 M€, tu pourras <b>revendre ton entreprise</b> (Prestige) pour des bonus permanents, puis viser la <b>Holding</b>. Surveille aussi les <b>contrats en or</b> 💼 qui apparaissent : clique vite dessus ! Bonne chance !'},
+  {t:'Et ensuite ?',x:'Rachète des <b>filiales</b>, implante-toi dans de nouveaux <b>pays</b> et investis en <b>bourse</b> pour grimper jusqu\'à la conquête spatiale. Surveille aussi les <b>contrats en or</b> 💼 qui apparaissent : clique vite dessus ! Bonne chance !'},
 ];
 let tutoI=0,tutoEl=null;
 function tutoShow(){
@@ -691,10 +674,9 @@ function gain(x){ g.cash+=x; g.total+=x; g.lifetime+=x; }
 let tab='';
 const isSector=t=>g.sectors.includes(t);
 function renderTabs(){
-  const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Talents'],['prestige','👑 Prestige'],['holding','🏛️ Holding'],['classement','🏅 Classement'],['succes','🏆 Succès'],['params','⚙️ Paramètres']]
-    .filter(([id])=>id!=='talents'||g.legacy>0||tlLevels()>0).filter(([id])=>id!=='holding'||g.prestiges>0||g.shares>0);
-  const compact=g.sectors.length>4;
-  $('tabs').innerHTML=g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon}${compact&&tab!==id?'':' '+sector(id).name}</button>`).join('')+'<span class="sep"></span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('');
+  const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['classement','🏅 Classement'],['succes','🏆 Succès'],['params','⚙️ Paramètres']];
+  $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span>'+g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'</div>'+
+    '<div class="tabrow menu"><span class="tabcap">Gestion</span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('')+'</div>';
 }
 function setTab(t){
   tab=t; renderTabs();
@@ -795,7 +777,7 @@ function updateStocks(draw){
   $('pf').textContent=fmt(pv);
 }
 function render(){
-  drawBoost(); $('leg').textContent='✦ '+g.legacy+(g.shares?'  ◆ '+g.shares:''); if(tab==='holding')updateHolding();
+  drawBoost();  if(tab==='holding')updateHolding();
   document.querySelectorAll('[data-co] button').forEach(b=>{ b.textContent='S\'implanter · '+fmt(countryPrice()); b.disabled=g.cash<countryPrice(); });
   document.querySelectorAll('[data-tier]').forEach(el=>{ const k=+el.dataset.tier,lv=g.tiers[tab]||0,c=tierCost(tab,k),b=el.querySelector('button'); b.textContent=fmt(c); b.disabled=k!==lv||g.cash<c; });
   if(tab==='prestige')updatePrestige();
