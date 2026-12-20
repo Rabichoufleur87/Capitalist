@@ -159,9 +159,17 @@
 
   <section class="panel wide" data-tab="classement">
     <h2>Classement des fortunes <button class="i" data-i="classement" aria-label="Plus d'infos">i</button></h2>
+    <div class="pl-actions"><button data-lbv="f" class="on">💶 Fortunes</button><button data-lbv="p" disabled>🔒 ???</button></div>
+    <div id="lb-f">
     <div id="lb-status" class="hint">Chargement…</div>
     <div id="lb" class="lb"></div>
-    <p class="hint"><b>Clique sur un joueur</b> pour voir ses statistiques. Le classement affiche le record de fortune (trésorerie + portefeuille) de chaque joueur. Ton nom d'entreprise, ton prénom et tes statistiques de jeu sont visibles par les autres joueurs. Pour apparaître, il faut ouvrir la page connecté avec un accès Contributeur.</p>
+    </div>
+    <div id="lb-p" class="hidden">
+    <div id="lbp-status" class="hint">Chargement…</div>
+    <div id="lbp" class="lb"></div>
+    <p class="hint">Classement des colonies : les points mesurent tout ce que tu as gagné sur tes mondes (chaque monnaie est ramenée à la même échelle). Il se remplit dès que tu as quitté la Terre.</p>
+    </div>
+    <p class="hint" id="lb-hint"><b>Clique sur un joueur</b> pour voir ses statistiques. Le classement affiche le record de fortune (trésorerie + portefeuille) de chaque joueur. Ton nom d'entreprise, ton prénom et tes statistiques de jeu sont visibles par les autres joueurs. Pour apparaître, il faut ouvrir la page connecté avec un accès Contributeur.</p>
   </section>
   <section class="panel wide" data-tab="params">
     <h2>⚙️ Paramètres</h2>

@@ -52,6 +52,16 @@ function announce_() {
   return { id: 'a' + (h >>> 0).toString(36), text: text };
 }
 
+// Classement des colonies : onglet « Planètes » (même format que « Classement », la colonne « record » = points coloniaux)
+function list_(name, ban) {
+  const sh = sheet_(name, ['id', 'nom', 'record', 'titre', 'stats', 'maj']);
+  const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues() : [];
+  return rows.filter(r => !ban[String(r[0])] && validName_(r[1])).map(r => {
+    let st = null; try { st = JSON.parse(r[4]); } catch (err) {}
+    return { id: String(r[0]), name: String(r[1]), best: Number(r[2]) || 0, title: String(r[3]), st: st };
+  }).sort((a, b) => b.best - a.best).slice(0, 30);
+}
+
 function doGet(e) {
   const sh = sheet_('Classement', ['id', 'nom', 'record', 'titre', 'stats', 'maj']);
   const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues() : [];
@@ -60,7 +70,7 @@ function doGet(e) {
     let st = null; try { st = JSON.parse(r[4]); } catch (err) {}
     return { id: String(r[0]), name: String(r[1]), best: Number(r[2]) || 0, title: String(r[3]), st: st };
   }).sort((a, b) => b.best - a.best).slice(0, 30);
-  return json_({ ok: true, list: list, announce: announce_() });
+  return json_({ ok: true, v: 2, list: list, listP: list_('Planètes', ban), announce: announce_() });
 }
 
 function doPost(e) {
@@ -77,7 +87,8 @@ function doPost(e) {
       const st = JSON.stringify(d.st || {}).slice(0, 1500);
       const sus = Math.max(0, Math.min(999, Math.round(Number(d.sus) || 0)));
       const row = [id, clean_(d.name, 60), Math.round(best), clean_(d.title, 40), st, new Date(), sus];
-      const sh = sheet_('Classement', ['id', 'nom', 'record', 'titre', 'stats', 'maj', 'suspicion auto-clic']);
+      const isP = d.board === 'pl';
+      const sh = sheet_(isP ? 'Planètes' : 'Classement', ['id', 'nom', 'record', 'titre', 'stats', 'maj', 'suspicion auto-clic']);
       if (!sh.getRange(1, 7).getValue()) sh.getRange(1, 7).setValue('suspicion auto-clic');
       const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
       const i = ids.indexOf(id);
@@ -86,10 +97,12 @@ function doPost(e) {
       return json_({ ok: true });
     }
     if (d.action === 'delete') {
-      const sh = sheet_('Classement', ['id', 'nom', 'record', 'titre', 'stats', 'maj']);
-      const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
-      const i = ids.indexOf(id);
-      if (i >= 0) sh.deleteRow(i + 2);
+      ['Classement', 'Planètes'].forEach(n => {
+        const sh = sheet_(n, ['id', 'nom', 'record', 'titre', 'stats', 'maj']);
+        const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+        const i = ids.indexOf(id);
+        if (i >= 0) sh.deleteRow(i + 2);
+      });
       return json_({ ok: true });
     }
     if (d.action === 'avis') {

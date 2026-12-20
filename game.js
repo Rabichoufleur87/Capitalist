@@ -63,14 +63,14 @@ const PEVG=[{n:'Filon exceptionnel',d:'Veine riche : extraction doublée.',fx:{e
 const PDOC={ind:{i:'🏗️',n:'Industrielle',d:'+25 % d\'extraction, mais prix de vente −10 %.'},com:{i:'💼',n:'Commerciale',d:'Prix +15 %, marché 30 % plus profond, mais extraction −10 %.'},res:{i:'🛡️',n:'Résiliente',d:'Stockage +20 %, incidents moins fréquents et 40 % plus courts.'}};
 const exiled=()=>g.sectors.includes('lune');
 const pst=id=>{ g.pl=g.pl||{}; return g.pl[id]||(g.pl[id]={m:{ext:0,gen:0,ref:0,sto:0,sp:0},raw:0,rf:0,mk:1,t:0,ev:null,evAt:90,au:0,hist:[],d:null,con:[],conAt:100,cid:0}); };
-const pmCost=(id,k,lv)=>Math.ceil((k==='sp'?600:PMOD[k].b)*PSC[id]*Math.pow(k==='sp'?1.5:1.15,lv));
+const pmCost=(id,k,lv)=>Math.ceil((k==='sp'?600*(1-0.05*pt('pspc')):PMOD[k].b*(1-0.02*pt('pcost')))*PSC[id]*Math.pow(k==='sp'?1.5:1.15,lv));
 const pEvFx=(s,k)=>(s.ev&&s.t<s.ev.until&&s.ev.fx[k])||1;
-const plCare=id=>Math.ceil(120*PSC[id]);
+const plCare=id=>Math.ceil(120*PSC[id]*(1-0.1*pt('pcare')));
 function pstat(id){
   const s=pst(id),m=s.m,sp=m.sp,ter=id==='mars'?1+0.06*sp:1,prb=id==='europe'?1+0.1*sp:1;
-  const dd=s.d,cap=Math.floor((200+100*m.sto)*ter*(dd==='res'?1.2:1)),supply=3*m.gen*pEvFx(s,'gen'),demand=m.ext+2*m.ref,eta=demand>0?Math.min(1,supply/demand):1;
-  return {cap,supply,demand,eta,extR:m.ext*eta*ter*prb*pEvFx(s,'ext')*(dd==='ind'?1.25:dd==='com'?0.9:1)*(1+0.05*tl('prod1')),refR:m.ref*0.8*eta,ratio:id==='titan'?Math.max(1,2/(1+0.1*sp)):2,
-    depth:300*PSC[id]*(1+0.15*m.sto)*(id==='proxima'?1+0.2*sp:1)*(dd==='com'?1.3:1),unit:PSC[id]*(id==='proxima'?1+0.1*sp:1)*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)};
+  const dd=s.d,cap=Math.floor((200+100*m.sto)*ter*(dd==='res'?1.2:1)*(1+0.08*pt('psto'))),supply=3*m.gen*pEvFx(s,'gen')*(1+0.05*pt('pgen')),demand=m.ext+2*m.ref,eta=demand>0?Math.min(1,supply/demand):1;
+  return {cap,supply,demand,eta,extR:m.ext*eta*ter*prb*pEvFx(s,'ext')*(dd==='ind'?1.25:dd==='com'?0.9:1)*(1+0.06*pt('pext')),refR:m.ref*0.8*eta*(1+0.05*pt('pref')),ratio:id==='titan'?Math.max(1,2/(1+0.1*sp)):2,
+    depth:300*PSC[id]*(1+0.15*m.sto)*(id==='proxima'?1+0.2*sp:1)*(dd==='com'?1.3:1)*(1+0.08*pt('pdep')),unit:PSC[id]*(id==='proxima'?1+0.1*sp:1)*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)*(1+0.03*pt('pprc'))};
 }
 // Vendre : le cours baisse à chaque vente (exp), il remonte ensuite tout seul. Vendre tout d'un coup rapporte donc moins.
 function plSell(id,kind,frac,fac,dry){
@@ -90,14 +90,14 @@ function plTick(id,dt,off){
   if(Math.floor(s.t/3)!==Math.floor((s.t-dt)/3)){ s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>30)s.hist.shift(); }
   if(s.ev&&s.t>=s.ev.until){ if(s.ev.bad)g.plEv=(g.plEv||0)+1; s.ev=null; }
   if(!s.ev&&s.t>=s.evAt){
-    const sp=s.m.sp,good=Math.random()<Math.min(0.6,0.35*(id==='europe'?1+0.1*sp:1));
+    const sp=s.m.sp,good=Math.random()<Math.min(0.7,0.35*(id==='europe'?1+0.1*sp:1)*(1+0.06*pt('pluck')));
     if(good){ const e=PEVG[Math.floor(Math.random()*PEVG.length)]; s.ev={bad:false,n:e.n,d:e.d,fx:e.fx,until:s.t+50}; }
-    else { const e=PEVB[id]; s.ev={bad:true,n:e.n,d:e.d,fx:e.fx,until:s.t+(45+Math.random()*30)*(id==='venus'?Math.pow(0.9,sp):1)*(s.d==='res'?0.6:1)}; }
+    else { const e=PEVB[id]; s.ev={bad:true,n:e.n,d:e.d,fx:e.fx,until:s.t+(45+Math.random()*30)*(id==='venus'?Math.pow(0.9,sp):1)*(s.d==='res'?0.6:1)*(1-0.08*pt('pevd'))}; }
     s.evAt=s.ev.until+(70+Math.random()*80)*(id==='venus'?1/Math.pow(0.85,sp):1)*(s.d==='res'?1.5:1);
   }
   s.con=(s.con||[]).filter(c=>s.t<c.until);
   if(s.d&&s.con.length<2&&s.t>=s.conAt){ const rfOk=s.m.ref>0&&Math.random()<0.5,k=rfOk?'rf':'raw',q=Math.max(k==='rf'?8:15,Math.floor(st.cap*(k==='rf'?0.12+Math.random()*0.15:0.3+Math.random()*0.25))),m=2+Math.random();
-    s.con.push({id:++s.cid,k,q,v:Math.round(q*(k==='rf'?5:1)*PSC[id]*m),until:s.t+170+Math.random()*60}); s.conAt=s.t+(90+Math.random()*70); }
+    s.con.push({id:++s.cid,k,q,v:Math.round(q*(k==='rf'?5:1)*PSC[id]*m*(1+0.1*pt('pcon'))),until:s.t+170+Math.random()*60}); s.conAt=s.t+(90+Math.random()*70)*(1-0.08*pt('pcfq')); }
   if(id==='lune'&&s.m.sp>0){ s.au+=dt; if(s.au>=40/(1+s.m.sp)){ s.au=0; plSell(id,'raw',0.4,0.9); plSell(id,'rf',0.4,0.9); } }
 }
 function plDeliver(id,cid){ const s=pst(id),c=(s.con||[]).find(x=>x.id===cid); if(!c||s.t>=c.until)return false; if((c.k==='raw'?s.raw:s.rf)<c.q)return false;
@@ -407,11 +407,11 @@ function httpDb(url,pid){
     doc:path=>({set:async d=>{
       const col=path.split('/')[0];
       if(col==='feedback'){ const m=(d.msgs||[])[(d.msgs||[]).length-1]||{}; await post({action:'avis',id:pid,name:d.name,text:m.t,info:m.info}); }
-      else { await post({action:'score',id:pid,name:d.name,best:d.best,title:d.title,sus:d.sus,st:d.st}); setTimeout(()=>pollFn&&pollFn(),1500); }
+      else { await post({action:'score',board:d.board,id:pid,name:d.name,best:d.best,title:d.title,sus:d.sus,st:d.st}); setTimeout(()=>pollFn&&pollFn(),1500); }
     }}),
     collection:c=>({
       orderBy:()=>({limit:()=>({onSnapshot:(ok,err)=>{
-        const poll=async()=>{ try{ const r=await fetch(url,{redirect:'follow'}),j=await r.json(); if(!j.ok)throw 0; LB.remote={}; j.list.forEach(v=>{LB.remote[v.id]=Number(v.best)||0;}); try{ checkAnnounce(j.announce); }catch(x){} ok({empty:!j.list.length,docs:j.list.map(v=>({id:v.id,data:()=>v}))}); }catch(e){ err&&err(e); } };
+        const poll=async()=>{ try{ const r=await fetch(url,{redirect:'follow'}),j=await r.json(); if(!j.ok)throw 0; LB.remote={}; j.list.forEach(v=>{LB.remote[v.id]=Number(v.best)||0;}); LB.v2=j.v>=2; if(Array.isArray(j.listP))renderBoardP(j.listP); else if($('lbp-status'))$('lbp-status').textContent='Le classement des colonies arrive bientôt.'; try{ checkAnnounce(j.announce); }catch(x){} ok({empty:!j.list.length,docs:j.list.map(v=>({id:v.id,data:()=>v}))}); }catch(e){ err&&err(e); } };
         pollFn=poll; poll(); setInterval(poll,30000);
       }})}),
       get:async()=>{ throw new Error('indisponible'); }
@@ -428,6 +428,25 @@ function renderBoard(snap){
       const s=document.createElement('span'); s.className=c; s.textContent=t; row.appendChild(s); });
     row.title='Voir les statistiques'; row.style.cursor='pointer'; row.onclick=()=>showProfile(v,d.id===LB.id); box.appendChild(row);
   });
+}
+const plScore=()=>Math.round(PLANETS.reduce((a,p)=>a+((g.curTot||{})[p.id]||0)/PSC[p.id],0));
+const ptsFmt=n=>fmt(n).replace(' €','')+' pts';
+function renderBoardP(list){
+  const box=$('lbp'); if(!box)return; box.textContent='';
+  $('lbp-status').textContent=list.length?'':'Aucune colonie classée pour le moment : pars à la conquête !';
+  list.forEach((v,i)=>{ const row=document.createElement('div'); row.className='lb-row'+(v.id===LB.id?' me':'');
+    [['rk',(['🥇','🥈','🥉'][i]||'#'+(i+1))],['nm',String(v.name||'Anonyme').slice(0,60)],['tt',String(v.title||'')],['fo',ptsFmt(Number(v.best)||0)],['hr',v.st?'🪐 '+(Number(v.st.nc)||0)+'/6':'']].forEach(([c,t])=>{ const e=document.createElement('span'); e.className=c; e.textContent=t; row.appendChild(e); });
+    box.appendChild(row); });
+}
+let lbView='f';
+function setLbView(v){ lbView=v; $('lb-f').classList.toggle('hidden',v!=='f'); $('lb-p').classList.toggle('hidden',v!=='p'); $('lb-hint').classList.toggle('hidden',v!=='f'); document.querySelectorAll('[data-lbv]').forEach(b=>b.classList.toggle('on',b.dataset.lbv===v)); }
+function updateLbTabs(){ const un=g.sectors.includes('espace')||exiled(),b=document.querySelector('[data-lbv="p"]'); if(b){ setTx(b,un?'🪐 Colonies':'🔒 ???'); b.disabled=!un; if(!un&&lbView==='p')setLbView('f'); } }
+async function pushBoardP(){
+  if(!LB.db||!LB.v2||!g.company||!exiled()||LB.busyP)return;
+  const st={nc:PLANETS.filter(p=>g.sectors.includes(p.id)).length,rep:g.rep,pl:Math.round(g.played),ach:Object.keys(g.ach).length},doc={board:'pl',name:g.company+' · '+g.boss,best:plScore(),title:titleName(),st},key=JSON.stringify(doc);
+  if(key===LB.lastP)return; LB.busyP=true;
+  try{ await LB.db.doc('leaderboard/'+LB.id).set(doc); LB.lastP=key; }catch(e){}
+  LB.busyP=false;
 }
 const T_play=()=>{ const m=Math.floor(g.played/60); return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'; };
 function showProfile(v,me){
@@ -475,7 +494,7 @@ function startHttpBoard(){
   save(); LB.db=httpDb(BACKEND_URL,g.pid); LB.id=g.pid;
   LB.timer=setTimeout(()=>{ st.textContent='Le classement met du temps à répondre…'; },10000);
   LB.db.collection('leaderboard').orderBy('best').limit(30).onSnapshot(renderBoard,()=>{ clearTimeout(LB.timer); st.textContent='Classement momentanément injoignable.'; });
-  pushBoard(); setInterval(pushBoard,20000);
+  pushBoard(); setInterval(pushBoard,20000); setInterval(pushBoardP,20000);
 }
 async function initBoard(){
   const st=$('lb-status'), hasClaude=typeof claude!=='undefined'&&!!claude.use;
@@ -519,28 +538,69 @@ const TALENTS=[
     {id:'lev1',    icon:'🛟',name:'Assurance levier',        desc:'Récupère 10 % de ta mise si tu es liquidé, par niveau',max:5,c0:2,c1:2}]},
 ];
 const TL_ALL=TALENTS.flatMap(b=>b.items);
-const tl=id=>(g.talents&&g.talents[id])||0;
+const tlRaw=id=>(g.talents&&g.talents[id])||0;
+const tl=id=>exiled()?0:tlRaw(id); // en exil, les compétences de la Terre sont oubliées
 const tlBranch=t=>TALENTS.find(b=>b.items.some(x=>x.id===t.id));
-const branchLevels=t=>tlBranch(t).items.reduce((n,x)=>n+tl(x.id),0);
+const branchLevels=t=>tlBranch(t).items.reduce((n,x)=>n+tlRaw(x.id),0);
 // le prix monte avec le niveau de la compétence ET avec le nombre de niveaux déjà achetés dans la même section
-const tlCost=t=>Math.ceil((t.c0+t.c1*tl(t.id))*(1+0.1*branchLevels(t)));
-const tlSpent=()=>{ if(g.tlPaid==null)g.tlPaid=TL_ALL.reduce((s,t)=>{let x=0;for(let i=0;i<tl(t.id);i++)x+=t.c0+t.c1*i;return s+x;},0); return g.tlPaid; };
+const tlCost=t=>Math.ceil((t.c0+t.c1*tlRaw(t.id))*(1+0.1*branchLevels(t)));
+const tlSpent=()=>{ if(g.tlPaid==null)g.tlPaid=TL_ALL.reduce((s,t)=>{let x=0;for(let i=0;i<tlRaw(t.id);i++)x+=t.c0+t.c1*i;return s+x;},0); return g.tlPaid; };
 const tlFree=()=>Math.max(0,(g.repMax||0)-tlSpent());
-const tlLevels=()=>TL_ALL.reduce((s,t)=>s+tl(t.id),0);
+const tlLevels=()=>TL_ALL.reduce((s,t)=>s+tlRaw(t.id),0)+(typeof PT_ALL!=='undefined'?PT_ALL.reduce((a,t)=>a+pt(t.id),0):0);
 const tlMax=()=>TL_ALL.reduce((s,t)=>s+t.max,0);
-const startBonus=()=>tl('start1')?10000*(Math.pow(3,tl('start1'))-1)/2:0;
+const startBonus=()=>tlRaw('start1')?10000*(Math.pow(3,tlRaw('start1'))-1)/2:0;
 function renderTalents(){
+  { const h=document.querySelector('[data-tab="talents"] .hint'),t=document.querySelector('[data-tab="talents"] h2'); if(h)h.textContent=exiled()?'Sur les colonies, les compétences de la Terre sont oubliées : voici l\'arbre colonial. Chaque ⭐ gagné (quêtes, colonies, succès) est un point à dépenser.':'Chaque ⭐ de réputation gagnée est un point à dépenser dans des bonus permanents. Le coût augmente à chaque niveau, et avec le nombre de niveaux déjà pris dans la même section.'; if(t&&t.firstChild&&t.firstChild.nodeType===3)t.firstChild.textContent=exiled()?'Compétences coloniales ':'Arbre de compétences '; }
+  if(exiled()){
+    $('tl-pts').textContent=ptFree()+' ⭐ à dépenser';
+    $('talents').innerHTML=PTALENTS.map(b=>`<div><div class="sec-h">${b.br}</div>`+b.items.map(t=>{
+      const l=pt(t.id),maxed=l>=t.max;
+      return `<div class="tl-item ${maxed?'max':''}" data-tl="${t.id}"><div class="info"><div class="name">${t.icon} ${t.name} <span class="owned">${l}/${t.max}</span></div><div class="desc">${t.desc}</div></div>`+
+        (maxed?'<span class="hint">MAX</span>':`<button ${ptFree()>=ptCost(t)?'':'disabled'}>${ptCost(t)} ⭐</button>`)+`</div>`;
+    }).join('')+`</div>`).join('');
+    return;
+  }
   $('tl-pts').textContent=tlFree()+' ⭐ à dépenser';
   $('talents').innerHTML=TALENTS.map(b=>`<div><div class="sec-h">${b.br}</div>`+b.items.map(t=>{
-    const l=tl(t.id),maxed=l>=t.max;
+    const l=tlRaw(t.id),maxed=l>=t.max;
     return `<div class="tl-item ${maxed?'max':''}" data-tl="${t.id}"><div class="info"><div class="name">${t.icon} ${t.name} <span class="owned">${l}/${t.max}</span></div><div class="desc">${t.desc}</div></div>`+
       (maxed?'<span class="hint">MAX</span>':`<button ${tlFree()>=tlCost(t)?'':'disabled'}>${tlCost(t)} ⭐</button>`)+`</div>`;
   }).join('')+`</div>`).join('');
 }
 function buyTalent(id){
+  if(exiled()){ const t=PT_ALL.find(x=>x.id===id); if(!t||pt(id)>=t.max||ptFree()<ptCost(t))return; const c=ptCost(t); g.ptlPaid=(g.ptlPaid||0)+c; g.ptal=g.ptal||{}; g.ptal[id]=pt(id)+1; Sound.buy(); log(`🌳 Compétence coloniale : ${t.name} niveau ${pt(id)}`); renderTalents(); render(); return; }
   const t=TL_ALL.find(x=>x.id===id); if(!t||tl(id)>=t.max||tlFree()<tlCost(t))return;
   const c=tlCost(t); tlSpent(); g.tlPaid+=c; g.talents[id]=tl(id)+1; Sound.buy(); log(`🌳 Talent : ${t.name} niveau ${tl(id)}`); renderTalents(); render();
 }
+
+
+// ---- Compétences coloniales (remplacent celles de la Terre une fois parti) ----
+const PTALENTS=[
+  {br:'⛏️ Logistique',items:[
+    {id:'pext',icon:'⛏️',name:'Forages optimisés',desc:'+6 % d\'extraction par niveau',max:10,c0:1,c1:1},
+    {id:'pgen',icon:'🔋',name:'Rendement énergétique',desc:'+5 % d\'énergie produite par niveau',max:10,c0:1,c1:1},
+    {id:'pref',icon:'🏭',name:'Raffinage avancé',desc:'+5 % de vitesse de raffinage par niveau',max:8,c0:1,c1:1},
+    {id:'psto',icon:'📦',name:'Entrepôts renforcés',desc:'+8 % de capacité de stockage par niveau',max:8,c0:1,c1:1}]},
+  {br:'💹 Commerce',items:[
+    {id:'pprc',icon:'💰',name:'Négociateur',desc:'+3 % sur les prix de vente par niveau',max:10,c0:1,c1:1},
+    {id:'pdep',icon:'🤝',name:'Carnet de clients',desc:'Marché 8 % plus profond par niveau',max:8,c0:1,c1:1},
+    {id:'pcon',icon:'📜',name:'Réseau de contrats',desc:'+10 % de récompense sur les contrats par niveau',max:8,c0:1,c1:2},
+    {id:'pcfq',icon:'📬',name:'Offres fréquentes',desc:'Les contrats arrivent 8 % plus vite par niveau',max:5,c0:2,c1:2}]},
+  {br:'🛡️ Résilience',items:[
+    {id:'pevd',icon:'🧯',name:'Prévention des risques',desc:'Incidents 8 % plus courts par niveau',max:5,c0:2,c1:2},
+    {id:'pcare',icon:'🚑',name:'Équipes d\'urgence',desc:'Intervention d\'urgence 10 % moins chère par niveau',max:5,c0:2,c1:2},
+    {id:'pluck',icon:'🍀',name:'Prospection chanceuse',desc:'Bonnes surprises 6 % plus fréquentes par niveau',max:5,c0:2,c1:2},
+    {id:'poff',icon:'⏳',name:'Gestion à distance',desc:'Production hors-ligne : +10 points de rendement par niveau (45 min max)',max:5,c0:2,c1:2}]},
+  {br:'🚀 Expansion',items:[
+    {id:'pcost',icon:'🧰',name:'Fournisseurs locaux',desc:'Installations 2 % moins chères par niveau',max:10,c0:1,c1:1},
+    {id:'pspc',icon:'🛠️',name:'Ingénierie spéciale',desc:'Module spécial 5 % moins cher par niveau',max:5,c0:2,c1:2},
+    {id:'pstart',icon:'💼',name:'Capital de départ',desc:'+50 % de capital de départ sur les prochaines colonies par niveau',max:5,c0:2,c1:2}]},
+];
+const PT_ALL=PTALENTS.flatMap(b=>b.items);
+const pt=id=>(g.ptal&&g.ptal[id])||0;
+const ptBr=t=>PTALENTS.find(b=>b.items.some(x=>x.id===t.id));
+const ptCost=t=>Math.ceil((t.c0+t.c1*pt(t.id))*(1+0.1*ptBr(t).items.reduce((n,x)=>n+pt(x.id),0)));
+const ptFree=()=>Math.max(0,(g.repMax||0)-(g.ptlPaid||0));
 
 // ---- Pays (implantations) ----
 const COUNTRIES=[
@@ -835,7 +895,7 @@ function updateBadges(){
     pays:()=>g.countries.length<COUNTRIES.length&&c>=countryPrice(),
     planetes:()=>{ const p=nextPlanet(); if(!p)return false; const q=planetGoal(p.id); return q[0]>=q[1]; },
     quetes:()=>!!g.q&&g.q.list.some(q=>q.done&&!q.claimed),
-    talents:()=>TL_ALL.some(t=>tl(t.id)<t.max&&tlFree()>=tlCost(t)),
+    talents:()=>exiled()?PT_ALL.some(t=>pt(t.id)<t.max&&ptFree()>=ptCost(t)):TL_ALL.some(t=>tl(t.id)<t.max&&tlFree()>=tlCost(t)),
     prestige:()=>prestigeGain()>=1,
     holding:()=>holdGain()>=1||PERKS.some(p=>!g.perks[p.id]&&sharesFree()>=p.cost),
   };
@@ -990,7 +1050,7 @@ const EVENTS = [
 
 const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
-  pid:'', cur:{}, curTot:{}, pl:{}, sells:0, plPeak:0, plEv:0, plCon:0, susReg:0, susOver:0, dec:[], tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
+  pid:'', cur:{}, curTot:{}, pl:{}, sells:0, plPeak:0, plEv:0, plCon:0, ptal:{}, ptlPaid:0, susReg:0, susOver:0, dec:[], tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
   shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
@@ -1089,7 +1149,7 @@ function wipeEarth(){
   g.sectors=g.sectors.filter(isPl); refreshBuildings();
 }
 function colonize(p){
-  g.sectors.push(p.id); g.rep+=3; g.cur=g.cur||{}; g.cur[p.id]=(g.cur[p.id]||0)+60*PSC[p.id]; // petit capital de départ
+  g.sectors.push(p.id); g.rep+=3; g.cur=g.cur||{}; g.cur[p.id]=(g.cur[p.id]||0)+60*PSC[p.id]*(1+0.5*pt('pstart')); // petit capital de départ
   if(p.id==='lune'){ wipeEarth(); g.q=null; }
   refreshBuildings(); buildPlanets(); setTab(p.id); Sound.rank();
   log(`🪐 Nouvelle colonie : ${p.name} (+3 ⭐)`); toast({head:'🪐',name:'Nouvelle colonie',desc:p.name+' · +3 ⭐'}); render();
@@ -1243,7 +1303,7 @@ function updateStocks(draw){
 const setTx=(el,v)=>{ if(el.textContent!==v)el.textContent=v; };
 const setHt=(el,v)=>{ if(el.dataset.h!==v){ el.dataset.h=v; el.innerHTML=v; } };
 function render(){
-  drawBoost();  if(tab==='holding')updateHolding(); document.body.classList.toggle('exiled',exiled());
+  drawBoost();  if(tab==='holding')updateHolding(); document.body.classList.toggle('exiled',exiled()); updateLbTabs();
   document.querySelectorAll('[data-co] button').forEach(b=>{ setTx(b,'S\'implanter · '+fmt(countryPrice())); b.disabled=g.cash<countryPrice(); });
   document.querySelectorAll('[data-tier]').forEach(el=>{ const k=+el.dataset.tier,lv=g.tiers[tab]||0,c=tierCost(tab,k),b=el.querySelector('button'); setTx(b,fmtS(tab,c)); b.disabled=k!==lv||bal(tab)<c; });
   if(tab==='prestige')updatePrestige();
@@ -1289,8 +1349,8 @@ function build(){
 }
 
 function save(){
-  const {pl,sells,plPeak,plEv,plCon,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({pl,sells,plPeak,plEv,plCon,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
+  const {pl,sells,plPeak,plEv,plCon,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({pl,sells,plPeak,plEv,plCon,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function sanitizeSave(s){
   if(!s||typeof s!=='object'||Array.isArray(s))return null;
@@ -1309,6 +1369,8 @@ function sanitizeSave(s){
   if(Array.isArray(s.dec))s.dec=s.dec.filter(e=>e&&sector(e.sec)&&isFinite(e.m)&&e.m>0&&e.m<=10&&isFinite(e.from)&&isFinite(e.until)).slice(0,20); else delete s.dec;
   ['owned','tiers','talents'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ const n=s[k][i]; if(typeof n!=='number'||!isFinite(n)||n<0)delete s[k][i]; else s[k][i]=Math.floor(n); }); });
   if(isObj(s.tiers))Object.keys(s.tiers).forEach(i=>{ s.tiers[i]=Math.min(10,s.tiers[i]); });
+  if(isObj(s.ptal)){ Object.keys(s.ptal).forEach(i=>{ const t=PT_ALL.find(x=>x.id===i),n=s.ptal[i]; if(!t||typeof n!=='number'||!isFinite(n)||n<0)delete s.ptal[i]; else s.ptal[i]=Math.min(t.max,Math.floor(n)); }); } else delete s.ptal;
+  if(typeof s.ptlPaid!=='number'||!isFinite(s.ptlPaid)||s.ptlPaid<0)delete s.ptlPaid;
   ['sells','plPeak','plEv','plCon'].forEach(k=>{ if(typeof s[k]!=='number'||!isFinite(s[k])||s[k]<0)delete s[k]; else s[k]=Math.floor(s[k]); });
   if(isObj(s.pl)){ const ok=(n,lo,hi)=>typeof n==='number'&&isFinite(n)&&n>=lo&&n<=hi, out={};
     Object.keys(s.pl).forEach(i=>{ const p=s.pl[i]; if(!isPl(i)||!isObj(p)||!isObj(p.m))return; const m={};
@@ -1331,7 +1393,7 @@ function load(){
     if(g.company&&!(g.sectors&&g.sectors.length))g.sectors=['conseil'];
     if(g.company&&!(g.countries&&g.countries.length))g.countries=['fr'];
     if(exiled())wipeEarth(); else refreshBuildings();
-    const away=Math.min((Date.now()-s.last)/1000,2700),fac=g.perks.offline?Math.max(1,(0.5+0.1*tl('off1'))*cfx('offline')):Math.min(1.5,(0.5+0.1*tl('off1'))*cfx('offline'));
+    const away=Math.min((Date.now()-s.last)/1000,2700),fac=exiled()?0.5+0.1*pt('poff'):(g.perks.offline?Math.max(1,(0.5+0.1*tl('off1'))*cfx('offline')):Math.min(1.5,(0.5+0.1*tl('off1'))*cfx('offline')));
     if(away>10)g.sectors.forEach(sc=>{ if(isPl(sc))for(let i=0,n=Math.floor(away*fac);i<n;i++)plTick(sc,1,true); });
     if(away>10&&g.cps()>0){ const x=g.cps()*away*fac; gain(x); log(`Pendant ton absence (${Math.round(away/60)} min), l'entreprise a rapporté ${fmt(x)}.`);}
   }catch(e){}
@@ -1408,8 +1470,9 @@ function bindExtras(){
   $('perks').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-pk]'); if(b&&el)perkAction(el.dataset.pk); };
   $('bqty').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; bqty=b.dataset.bq; $('bqty').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); render(); };
   $('golden').onclick=clickGolden;
+  document.querySelectorAll('[data-lbv]').forEach(b=>b.onclick=()=>{ if(!b.disabled)setLbView(b.dataset.lbv); });
   $('talents').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-tl]'); if(b&&el)buyTalent(el.dataset.tl); };
-  $('tl-reset').onclick=()=>askConfirm('Réinitialiser l\'arbre ?','Tous les points dépensés te sont remboursés.','Réinitialiser',()=>{ g.talents={}; g.tlPaid=0; renderTalents(); render(); });
+  $('tl-reset').onclick=()=>askConfirm('Réinitialiser l\'arbre ?','Tous les points dépensés te sont remboursés.','Réinitialiser',()=>{ if(exiled()){ g.ptal={}; g.ptlPaid=0; } else { g.talents={}; g.tlPaid=0; } renderTalents(); render(); });
   $('countries').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-co]'); if(b&&el)buyCountry(el.dataset.co); };
   $('tiers').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-tier]'); if(b&&el)buyTier(+el.dataset.tier); };
   $('quests').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-q]'); if(b&&el)claimQuest(+el.dataset.q); };

@@ -341,3 +341,5 @@ body.exiled .stats>div:nth-child(-n+3),body.exiled #cycle{display:none}
 .hidden{display:none}
 .pl-docs .item{cursor:default}
 [data-tab="planet"] .label{display:block;margin:14px 0 8px}
+.pl-actions button.on{background:var(--gold);color:#1a1405}
+.pl-actions button.on{background:var(--gold);color:#1a1405}
