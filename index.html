@@ -70,19 +70,25 @@
   <section class="panel wide" data-tab="planet">
     <h2 id="pl-title"></h2>
     <p class="hint" id="pl-desc"></p>
+    <div id="pl-doc" class="hidden"></div>
+    <div id="pl-main">
     <div class="stat-grid">
       <div class="stat"><span>⚡</span><div><div class="label">Énergie (produite / demandée)</div><b id="pl-en"></b></div></div>
-      <div class="stat"><span>⛏️</span><div><div class="label">Brut en stock</div><b id="pl-raw"></b></div></div>
-      <div class="stat"><span>💠</span><div><div class="label">Raffiné en stock</div><b id="pl-rf"></b></div></div>
+      <div class="stat"><span>⛏️</span><div><div class="label">Minerai brut</div><b id="pl-raw"></b></div></div>
+      <div class="stat"><span>💠</span><div><div class="label">Alliage raffiné</div><b id="pl-rf"></b></div></div>
       <div class="stat"><span>💹</span><div><div class="label">Cours du marché</div><b id="pl-mk"></b></div></div>
     </div>
     <div id="pl-ev" class="plev"></div>
-    <div class="pl-actions"><button id="pl-prosp" class="big"></button></div>
+    <div class="label">Marché</div>
     <div class="pl-actions">
       <button data-sell="raw:0.25"></button><button data-sell="raw:1"></button><button data-sell="rf:0.25"></button><button data-sell="rf:1"></button>
     </div>
-    <p class="hint">Le cours baisse quand tu vends et remonte doucement : vends par petites quantités quand il est haut. Sans énergie suffisante, tout ralentit.</p>
+    <p class="hint">Le cours baisse quand tu vends et remonte lentement : vends par petites parts quand il est haut.</p>
+    <div class="label">Contrats <small>(prix bien meilleur, sans effet sur le cours : garde du stock en réserve !)</small></div>
+    <div id="pl-con"></div>
+    <div class="label">Installations</div>
     <div id="pl-mods"></div>
+    </div>
   </section>
 
   <section class="panel wide" data-tab="bourse">
