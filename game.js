@@ -266,7 +266,7 @@ const ACH=[
   {id:'pall',icon:'🪐',name:'Maître des mondes',secret:true,desc:'Contrôler les six colonies.',prog:()=>[PLANETS.filter(p=>g.sectors.includes(p.id)).length,6],reward:{rep:15}},
   {id:'perf', icon:'🎖️',name:'Perfectionniste',      desc:'Débloque tous les autres succès',prog:()=>[Object.keys(g.ach).length,ACH.length-1],reward:{rep:15}},
 ];
-const rewardTxt=r=>r.cash?'+'+fmt(r.cash):r.legacy?'+'+r.legacy+' ✦ héritage':'+'+r.rep+' ⭐';
+const rewardTxt=r=>exiled()&&r.rep?'bonus de crédits':r.cash?'+'+fmt(r.cash):r.legacy?'+'+r.legacy+' ✦ héritage':'+'+r.rep+' ⭐';
 function toast(a){
   const box=$('toasts'),t=document.createElement('div'); t.className='toast';
   t.innerHTML=`<b>${a.head||'🏆'} ${a.name}</b>${a.desc}${a.reward?' · Récompense '+rewardTxt(a.reward):''}`;
@@ -280,7 +280,7 @@ function checkAch(){
   ACH.forEach(a=>{
     if(g.ach[a.id])return;
     const [c,t]=a.prog();
-    if(c>=t){ g.ach[a.id]=true; if(a.reward.cash)g.cash+=a.reward.cash; if(a.reward.rep)g.rep+=a.reward.rep; if(a.reward.legacy)g.legacy+=a.reward.legacy; Sound.rank(); toast(a); log('🏆 Succès : '+a.name); }
+    if(c>=t){ g.ach[a.id]=true; if(a.reward.cash)g.cash+=a.reward.cash; if(a.reward.rep){ if(exiled())colBonus(a.reward.rep); else g.rep+=a.reward.rep; } if(a.reward.legacy)g.legacy+=a.reward.legacy; Sound.rank(); toast(a); log('🏆 Succès : '+a.name); }
   });
   $('ach-count').textContent=Object.keys(g.ach).length+' / '+ACH.filter(a=>!a.secret||g.ach[a.id]).length;
   const card=a=>{
@@ -610,7 +610,7 @@ const PTALENTS=[
     {id:'pstart',icon:'💼',name:'Capital de départ',desc:'+50 % de capital de départ sur les prochaines colonies par niveau',max:5,c0:2,c1:2}]},
 ];
 const PT_ALL=PTALENTS.flatMap(b=>b.items);
-const pt=id=>(g.ptal&&g.ptal[id])||0;
+const pt=id=>0; // plus de compétences en colonie (le système est retiré)
 const ptBr=t=>PTALENTS.find(b=>b.items.some(x=>x.id===t.id));
 const ptCost=t=>Math.ceil((t.c0+t.c1*pt(t.id))*(1+0.1*ptBr(t).items.reduce((n,x)=>n+pt(x.id),0)));
 const ptFree=()=>Math.max(0,(g.repMax||0)-(g.ptlPaid||0));
@@ -698,12 +698,12 @@ function updateQuests(){
     const v=Math.min(q.target,qDef(q.id).cnt()-q.start),b=el.querySelector('button');
     el.querySelector('.bar i').style.width=Math.min(100,v/q.target*100)+'%';
     el.querySelector('.desc').textContent=(q.id==='earn'?fmt(v)+' / '+fmt(q.target):Math.floor(v)+' / '+q.target);
-    b.disabled=!q.done||q.claimed; b.textContent=q.claimed?'Récupérée ✓':q.done?'Récupérer · +'+(exiled()?'1 ⭐':fmt(qReward())):'En cours';
+    b.disabled=!q.done||q.claimed; b.textContent=q.claimed?'Récupérée ✓':q.done?'Récupérer · '+(exiled()?'bonus de crédits':'+'+fmt(qReward())):'En cours';
   });
 }
 function claimQuest(i){
   const q=g.q&&g.q.list[i]; if(!q||!q.done||q.claimed)return;
-  const r=qReward(); if(exiled()){ g.rep+=1; log('📅 Quête récupérée : +1 ⭐'); } else { g.cash+=r; log(`📅 Quête récupérée : +${fmt(r)}`); } q.claimed=true; g.questsDone++; Sound.buy();
+  const r=qReward(); if(exiled()){ const b=colBonus(3); log('📅 Quête récupérée : +'+b); } else { g.cash+=r; log(`📅 Quête récupérée : +${fmt(r)}`); } q.claimed=true; g.questsDone++; Sound.buy();
   if(!g.q.won&&g.q.list.every(x=>x.claimed)){
     g.q.won=true; g.streak=(g.lastWin===yesterday())?g.streak+1:1; g.lastWin=today(); g.rep+=1;
     log(`🔥 Les 5 quêtes du jour sont terminées ! +1 ⭐ · série de ${g.streak} jour(s)`);
@@ -1108,7 +1108,7 @@ let tab='';
 const isSector=t=>g.sectors.includes(t),isTer=t=>isSector(t)&&!isPl(t);
 function renderTabs(){
   const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Compétences'],['classement','🏅 Classement'],['succes','🏆 Succès'],['params','⚙️ Paramètres']];
-  if(exiled()){ [ 'filiales','pays','bourse' ].forEach(k=>{ const i=fixed.findIndex(x=>x[0]===k); if(i>=0)fixed.splice(i,1); }); }
+  if(exiled()){ [ 'filiales','pays','bourse','talents' ].forEach(k=>{ const i=fixed.findIndex(x=>x[0]===k); if(i>=0)fixed.splice(i,1); }); }
   fixed.splice(exiled()?0:1,0,['planetes',(g.sectors.includes('espace')||exiled())?'🪐 Planètes':'🔒 ???']);
   $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span>'+g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'</div>'+
     '<div class="tabrow menu"><span class="tabcap">Gestion</span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('')+'</div>';
@@ -1156,16 +1156,18 @@ function updatePlanet(){
   (s.con||[]).forEach(c=>{ const el=box.querySelector('[data-cid="'+c.id+'"]'); if(!el)return; setTx(el.querySelector('.owned'),'· '+Math.max(0,Math.ceil(c.until-s.t))+' s'); el.querySelector('button').disabled=(c.k==='raw'?s.raw:s.rf)<c.q; });
   document.querySelectorAll('[data-pm]').forEach(el=>{ const k=el.dataset.pm,lv=s.m[k],max=k==='sp'?10:9999,c=pmCost(id,k,lv),b=el.querySelector('button'); setTx(el.querySelector('.owned'),'niv. '+lv+(k==='sp'?' / 10':'')); setTx(b,lv>=max?'Max':fmtS(id,c)); b.disabled=lv>=max||bal(id)<c; });
 }
+// En colonie, plus de réputation : les récompenses sont des crédits ajoutés à chaque colonie (sans compter dans l'objectif)
+function colBonus(n){ g.cur=g.cur||{}; PLANETS.forEach(p=>{ if(g.sectors.includes(p.id))g.cur[p.id]=(g.cur[p.id]||0)+n*60*PSC[p.id]; }); return n*60+' crédits (×échelle de chaque colonie)'; }
 function wipeEarth(){
   g.cash=0; g.owned={}; g.dec=[]; // on garde paliers, améliorations et pays en archive (succès) g.lev=null; g.regime=null;
   STOCKS.forEach(x=>{ g.pf[x.id]={qty:0,avg:0}; });
   g.sectors=g.sectors.filter(isPl); refreshBuildings();
 }
 function colonize(p){
-  g.sectors.push(p.id); g.rep+=3; g.cur=g.cur||{}; g.cur[p.id]=(g.cur[p.id]||0)+60*PSC[p.id]*(1+0.5*pt('pstart')); // petit capital de départ
+  g.sectors.push(p.id); g.cur=g.cur||{}; g.cur[p.id]=(g.cur[p.id]||0)+60*PSC[p.id]*(1+0.5*pt('pstart')); // petit capital de départ
   if(p.id==='lune'){ wipeEarth(); g.q=null; }
   refreshBuildings(); buildPlanets(); setTab(p.id); Sound.rank();
-  log(`🪐 Nouvelle colonie : ${p.name} (+3 ⭐)`); toast({head:'🪐',name:'Nouvelle colonie',desc:p.name+' · +3 ⭐'}); render();
+  log(`🪐 Nouvelle colonie : ${p.name}`); toast({head:'🪐',name:'Nouvelle colonie',desc:p.name}); render();
 }
 function buildPlanets(){
   const box=$('planets'); if(!box)return; const nx=nextPlanet(),hasSp=g.sectors.includes('espace')||exiled();

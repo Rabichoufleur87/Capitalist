@@ -337,7 +337,7 @@ button,.work,#work,.item,.chal-offer{touch-action:manipulation;-webkit-tap-highl
 .pl-actions button:disabled{opacity:.4;cursor:default}
 .pl-actions button.big{flex:1;min-width:220px;padding:16px;font-size:1rem}
 .stat.bad b{color:#ff8a8a}
-body.exiled .stats>div:nth-child(-n+3),body.exiled #cycle{display:none}
+body.exiled .stats>div:nth-child(-n+4),body.exiled #cycle{display:none}
 .hidden{display:none}
 .pl-docs .item{cursor:default}
 [data-tab="planet"] .label{display:block;margin:14px 0 8px}
