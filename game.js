@@ -260,7 +260,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.15'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.16'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1208,18 +1208,29 @@ async function checkUpdate(){
   if(updShown||!/^https?:/.test(location.protocol))return;
   try{
     const r=await fetch('game.js?c='+Date.now(),{cache:'no-store'}); if(!r.ok)return;
-    const m=(await r.text()).match(/APP_VERSION='([\d.]+)'/); if(!m||vNum(m[1])<=vNum(APP_VERSION))return;
-    updShown=true; const bar=document.createElement('div'); bar.className='upd';
-    const t=document.createElement('span'); t.textContent='🆕 Une mise à jour (v'+m[1]+') est disponible !';
-    const b=document.createElement('button'); b.textContent='Recharger'; b.onclick=()=>{ save(); location.href=location.pathname+'?r='+Date.now(); };
-    const x=document.createElement('button'); x.className='x'; x.textContent='✕'; x.title='Plus tard'; x.onclick=()=>bar.remove();
-    bar.append(t,b,x); document.body.appendChild(bar); Sound.rank();
+    const txt=await r.text(),m=txt.match(/APP_VERSION='([\d.]+)'/); if(!m||vNum(m[1])<=vNum(APP_VERSION))return;
+    updShown=true; let items=[];
+    try{ const e=txt.match(/const CHANGELOG=\[\s*(\{v:'[\d.]+',items:\[[\s\S]*?\]\}),/); if(e){ const o=new Function('return '+e[1])(); if(Array.isArray(o.items))items=o.items.map(String); } }catch(x){}
+    save();
+    const reload=()=>{ save(); location.href=location.pathname+'?r='+Date.now(); };
+    const ov=document.createElement('div'); ov.className='modal'; ov.style.zIndex=100;
+    const card=document.createElement('div'); card.className='card news';
+    const h=document.createElement('h3'); h.textContent='🆕 Mise à jour disponible !';
+    const sub=document.createElement('p'); sub.textContent='La version '+m[1]+' vient de sortir'+(items.length?' :':'.');
+    const ul=document.createElement('ul'); items.forEach(t=>{ const li=document.createElement('li'); li.textContent=t; ul.appendChild(li); });
+    const ok=document.createElement('button'); ok.className='gold'; ok.textContent='Recharger maintenant'; ok.onclick=reload;
+    const later=document.createElement('button'); later.textContent='Plus tard'; later.style.marginTop='8px';
+    later.onclick=()=>{ ov.remove(); const bar=document.createElement('div'); bar.className='upd';
+      const t=document.createElement('span'); t.textContent='🆕 Mise à jour v'+m[1]+' disponible';
+      const b2=document.createElement('button'); b2.textContent='Recharger'; b2.onclick=reload; bar.append(t,b2); document.body.appendChild(bar); };
+    card.append(h,sub,ul,ok,later); ov.appendChild(card); document.body.appendChild(ov); Sound.rank();
   }catch(e){}
 }
-setTimeout(checkUpdate,20000); setInterval(checkUpdate,180000);
+setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.16',items:['Dès qu\'une mise à jour sort, une fenêtre s\'affiche au milieu de l\'écran avec ce qui change et un bouton « Recharger maintenant » (vérification toutes les 30 secondes).']},
   {v:'0.3.15',items:['Nouveau : quand une mise à jour sort pendant que tu joues, un bandeau 🆕 en haut de l\'écran te propose de recharger (ta partie est sauvegardée automatiquement).','Classement : les joueurs au nom invalide sont refusés, et le propriétaire peut bloquer un joueur.']},
   {v:'0.3.14',items:['Sécurité et fiabilité : une sauvegarde abîmée ou modifiée à la main ne peut plus bloquer le jeu (valeurs invalides, secteurs ou pays inconnus, etc.) : elle est nettoyée au chargement.']},
   {v:'0.3.13',items:['Les prix et les revenus des équipes dépendent maintenant du secteur, plus de l\'ordre dans lequel tu l\'achètes : la Boutique de mode, le Cabinet de conseil et le Restaurant ont les mêmes prix de départ, même si tu les rachètes en dernier.','Les secteurs avancés (Agence web, Immobilier, Hôtellerie, Santé, Énergie, Luxe, Espace) gardent des prix croissants et cohérents.']},
