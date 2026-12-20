@@ -120,9 +120,9 @@ const ACH=[
   {id:'bp1b', icon:'🐋',name:'Baleine de la bourse',  desc:'Réalise 1 Md€ de plus-values',  prog:()=>[g.realized,1e9],    reward:{rep:9}},
   {id:'sk1',  icon:'🌱',name:'Première compétence',   desc:'Achète une compétence',         prog:()=>[tlLevels(),1],      reward:{cash:1000}},
   {id:'sk40', icon:'🌳',name:'Esprit affûté',         desc:'Monte 40 niveaux de compétences',prog:()=>[tlLevels(),40],    reward:{rep:3}},
-  {id:'ch1',  icon:'🎯',name:'Relève le défi',        desc:'Réussis un défi éclair',        prog:()=>[g.challenges||0,1],  reward:{cash:500}},
-  {id:'ch25', icon:'🏹',name:'Tireur d\'élite',      desc:'Réussis 25 défis éclair',       prog:()=>[g.challenges||0,25], reward:{rep:3}},
-  {id:'ch100',icon:'⚡',name:'Foudre de guerre',      desc:'Réussis 100 défis éclair',      prog:()=>[g.challenges||0,100],reward:{rep:8}},
+  {id:'ch1',  icon:'📋',name:'Premier choix',        desc:'Prends une décision de direction',        prog:()=>[g.challenges||0,1],  reward:{cash:500}},
+  {id:'ch25', icon:'🧭',name:'Stratège',      desc:'Prends 25 décisions',       prog:()=>[g.challenges||0,25], reward:{rep:3}},
+  {id:'ch100',icon:'⚡',name:'Grand décideur',      desc:'Prends 100 décisions',      prog:()=>[g.challenges||0,100],reward:{rep:8}},
   {id:'gold1', icon:'💼',name:'Bonne pioche',          desc:'Attrape un contrat en or',      prog:()=>[g.goldens,1],       reward:{rep:1}},
   {id:'gold50',icon:'🍀',name:'Chasseur de contrats',  desc:'Attrape 50 contrats en or',     prog:()=>[g.goldens,50],      reward:{rep:10}},
   {id:'gold500',icon:'🌈',name:'Main d\'or',           desc:'Attrape 500 contrats en or',    prog:()=>[g.goldens,500],     reward:{rep:15}},
@@ -228,7 +228,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.3'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.4'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -273,7 +273,7 @@ function showProfile(v,me){
     const T=s=>{ s=Math.floor(Number(s)||0); return Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min'; };
     [['💎','Record de fortune',n(v.best)],['💶','Argent gagné au total',n(st.life)],['📈','Revenu / seconde',n(st.cps)],['⭐','Réputation',cnt(st.rep)],
      ['⏱️','Temps de jeu',T(st.pl)],['👥','Équipes possédées',cnt(st.own)],['🏆','Succès débloqués',cnt(st.ach)+' / '+ACH.length],['🎖️','Titres',cnt(st.tt)],
-     ['🖱️','Actions effectuées',cnt(st.cl)],['📊','Ordres de bourse',cnt(st.tr)],['💰','Plus-values réalisées',fmtSigned(Number(st.rz)||0)],['🎯','Défis réussis',N(g.challenges||0)],['🌈','Contrats en or',cnt(st.gd)],['📉','Crises traversées',cnt(st.cr)]]
+     ['🖱️','Actions effectuées',cnt(st.cl)],['📊','Ordres de bourse',cnt(st.tr)],['💰','Plus-values réalisées',fmtSigned(Number(st.rz)||0)],['🎯','Décisions prises',N(g.challenges||0)],['🌈','Contrats en or',cnt(st.gd)],['📉','Crises traversées',cnt(st.cr)]]
     .forEach(([i,l,val])=>{ const d=document.createElement('div'); d.className='stat'; const a=document.createElement('span'); a.textContent=i+' '+l; const b=document.createElement('b'); b.textContent=val; d.append(a,b); box.appendChild(d); });
     [['🏢 Secteurs',secs],['🌍 Pays',cos]].forEach(([l,val])=>{ const d=document.createElement('div'); d.className='stat wide2'; const a=document.createElement('span'); a.textContent=l; const b=document.createElement('b'); b.textContent=val; d.append(a,b); box.appendChild(d); });
   }
@@ -346,7 +346,7 @@ const TALENTS=[
   {br:'🎮 Gestion & défis',items:[
     {id:'off1',    icon:'⏳',name:'Direction déléguée',      desc:'Gains hors-ligne +10 pts et +1 h par niveau',    max:5, c0:2,c1:2},
     {id:'quest1',  icon:'📅',name:'Planning optimisé',       desc:'+20 % de récompenses de quêtes par niveau',      max:5, c0:2,c1:2},
-    {id:'chal1',   icon:'🎯',name:'Réflexes',                desc:'+1 seconde sur chaque défi éclair par niveau',   max:5, c0:2,c1:2},
+    {id:'chal1',   icon:'📋',name:'Sens des affaires',         desc:'+15 % de durée sur les effets positifs des décisions par niveau',   max:5, c0:2,c1:2},
     {id:'gold1',   icon:'💼',name:'Flair commercial',        desc:'Contrats en or +10 % plus fréquents par niveau', max:5, c0:2,c1:2},
     {id:'lev1',    icon:'🛟',name:'Assurance levier',        desc:'Récupère 10 % de ta mise si tu es liquidé, par niveau',max:5,c0:2,c1:2}]},
 ];
@@ -473,7 +473,7 @@ function checkQuests(){
 
 // ---- Multiplicateur global ----
 function globalMult(){ return g.cpsMult*repMult()*legacyMult()*cycleMult()*cfx('cps')*(1+0.05*tl('prod1'))*(1+0.01*tl('synergy1')*g.sectors.length)*holdMult()*boostMult(); }
-const unitProd=b=>b.cps*Math.pow(TIER_MULT,g.tiers[b.sec]||0)*globalMult();
+const unitProd=b=>b.cps*Math.pow(TIER_MULT,g.tiers[b.sec]||0)*globalMult()*secFx(b.sec);
 let bqty='1';
 function bulk(b){
   const c0=cost(b); let n;
@@ -509,37 +509,79 @@ function clickGolden(){
   toast({head:'💼',name:m[0],desc:m[1]}); log('💼 '+m[0]+' : '+m[1]); scheduleGolden(); render();
 }
 
-// ---- Défis éclair : « fais X clics en Y secondes » ----
-const CHALS=[
-  {lvl:'Facile',  n:25,t:10,mult:30, star:0,w:5},
-  {lvl:'Moyen',   n:45,t:10,mult:60, star:0,w:3},
-  {lvl:'Difficile',n:70,t:10,mult:120,star:1,w:1.5},
+// ---- Décisions de direction : de vrais choix, aux compromis réels, sur un secteur ----
+// opt.cost = secondes de revenus ; opt.out = liste de résultats possibles {p, fx:[{m,d,from?}], star, txt}
+// m = multiplicateur de production du secteur, d = durée (s), from = délai avant début (s)
+const DECS=[
+ {t:'Campagne de communication',q:'Un publicitaire te propose de booster {S}. Quel budget engages-tu ?',o:[
+   {l:'Grosse campagne nationale',c:90,out:[{p:1,fx:[{m:1.6,d:360}],txt:'Les clients affluent : production ×1,6 pendant 6 min.'}]},
+   {l:'Campagne locale ciblée',c:30,out:[{p:1,fx:[{m:1.22,d:360}],txt:'Un petit coup de pouce : ×1,22 pendant 6 min.'}]},
+   {l:'Aucun budget',c:0,out:[{p:1,fx:[],txt:'Rien ne change.'}]}]},
+ {t:'Tension sociale',q:'Les équipes de {S} réclament une prime. Que décides-tu ?',o:[
+   {l:'Verser la prime',c:60,out:[{p:1,fx:[{m:1.3,d:600}],txt:'Équipes motivées : ×1,3 pendant 10 min.'}]},
+   {l:'Négocier un compromis',c:25,out:[{p:1,fx:[{m:1.1,d:300}],txt:'Compromis accepté : ×1,1 pendant 5 min.'}]},
+   {l:'Refuser net',c:0,out:[{p:.5,fx:[{m:.5,d:240}],txt:'Grève ! Production ×0,5 pendant 4 min.'},{p:.5,fx:[],txt:'Les équipes encaissent, rien ne change.'}]}]},
+ {t:'Investissement risqué',q:'Une innovation pourrait transformer {S}, mais rien n’est garanti.',o:[
+   {l:'Tout miser sur l’innovation',c:120,out:[{p:.6,fx:[{m:2,d:480}],txt:'Succès ! Production ×2 pendant 8 min.'},{p:.4,fx:[{m:.8,d:300}],txt:'Échec : production ×0,8 pendant 5 min.'}]},
+   {l:'Version prudente',c:40,out:[{p:1,fx:[{m:1.25,d:480}],txt:'Amélioration sûre : ×1,25 pendant 8 min.'}]},
+   {l:'Décliner',c:0,out:[{p:1,fx:[],txt:'Tu gardes tes économies.'}]}]},
+ {t:'Politique de prix',q:'Faut-il ajuster les prix de {S} ?',o:[
+   {l:'Augmenter les prix',c:0,out:[{p:1,fx:[{m:1.5,d:180},{m:.8,d:240,from:180}],txt:'Marges en hausse (×1,5 pendant 3 min), puis des clients partent (×0,8 pendant 4 min).'}]},
+   {l:'Promotion de lancement',c:50,out:[{p:1,fx:[{m:.85,d:120},{m:1.5,d:360,from:120}],txt:'Ça démarre doucement (×0,85 pendant 2 min), puis fidélisation (×1,5 pendant 6 min).'}]},
+   {l:'Garder les prix',c:0,out:[{p:1,fx:[],txt:'Statu quo.'}]}]},
+ {t:'Contrôle qualité',q:'Des défauts sont signalés chez {S}. Comment réagis-tu ?',o:[
+   {l:'Audit qualité complet',c:50,out:[{p:1,fx:[{m:1.3,d:600}],txt:'Image renforcée : ×1,3 pendant 10 min.'}]},
+   {l:'Ignorer le problème',c:0,out:[{p:.3,fx:[{m:.55,d:300}],txt:'Scandale ! Production ×0,55 pendant 5 min.'},{p:.7,fx:[],txt:'Personne n’a rien remarqué.'}]}]},
+ {t:'Offre de partenariat',q:'Un grand groupe propose de s’associer à {S}.',o:[
+   {l:'Accepter le partenariat',c:0,out:[{p:1,fx:[{m:1.45,d:420},{m:.9,d:300,from:420}],txt:'Gros volumes (×1,45 pendant 7 min) mais dépendance ensuite (×0,9 pendant 5 min).'}]},
+   {l:'Rester indépendant',c:0,out:[{p:1,fx:[],star:1,txt:'Ta réputation d’indépendance grandit : +1 ⭐.'}]}]},
+ {t:'Recrutement',q:'Il manque du monde chez {S}. Tu fais quoi ?',o:[
+   {l:'Recruter des experts',c:100,out:[{p:1,fx:[{m:1.5,d:540}],txt:'Équipe renforcée : ×1,5 pendant 9 min.'}]},
+   {l:'Former les équipes en place',c:35,out:[{p:1,fx:[{m:1.15,d:900}],txt:'Montée en compétences : ×1,15 pendant 15 min.'}]},
+   {l:'Faire des heures sup',c:0,out:[{p:1,fx:[{m:1.4,d:150},{m:.7,d:300,from:150}],txt:'Coup de collier (×1,4 pendant 2 min 30), puis épuisement (×0,7 pendant 5 min).'}]}]},
 ];
-let chal=null,chalOffer=null,chalTO=null;
-function scheduleChallenge(){ setTimeout(spawnChallenge,(150+Math.random()*150)*1000); }
+let decOffer=false,decTO=null;
+const secFx=sec=>{ const n=Date.now(); return (g.dec||[]).reduce((p,e)=>e.sec===sec&&n>=e.from&&n<e.until?p*e.m:p,1); };
+const decCost=c=>c? Math.ceil(Math.max(50,g.cps()/boostMult()*c,g.click()*c/3)) : 0;
+function scheduleChallenge(){ setTimeout(spawnChallenge,(180+Math.random()*120)*1000); }
 function spawnChallenge(){
   const el=$('chal-offer');
-  if(!el||!g.company||chal||document.querySelector('.modal:not(.hidden),#tuto:not(.hidden)')){ scheduleChallenge(); return; }
-  let r=Math.random()*CHALS.reduce((a,c)=>a+c.w,0); chalOffer=CHALS.find(c=>(r-=c.w)<=0)||CHALS[0];
-  el.style.left=(6+Math.random()*82)+'vw'; el.style.top=(28+Math.random()*58)+'vh';
-  el.title='Défi '+chalOffer.lvl+' : '+chalOffer.n+' clics en '+chalOffer.t+' s'; el.classList.remove('hidden'); Sound.tone(900,0.15,'triangle',0.06);
-  clearTimeout(chalTO); chalTO=setTimeout(()=>{ el.classList.add('hidden'); chalOffer=null; scheduleChallenge(); },20000);
+  if(!el||!g.company||decOffer||document.querySelector('.modal:not(.hidden),#tuto:not(.hidden)')){ scheduleChallenge(); return; }
+  decOffer=true; el.textContent='📋'; el.style.left=(6+Math.random()*82)+'vw'; el.style.top=(28+Math.random()*58)+'vh';
+  el.title='Décision de direction'; el.classList.remove('hidden'); Sound.tone(900,0.15,'triangle',0.06);
+  clearTimeout(decTO); decTO=setTimeout(()=>{ el.classList.add('hidden'); decOffer=false; scheduleChallenge(); },90000);
 }
 function startChallenge(){
-  if(!chalOffer)return; $('chal-offer').classList.add('hidden'); clearTimeout(chalTO);
-  chal={...chalOffer,start:g.clicks,until:Date.now()+(chalOffer.t+tl('chal1'))*1000}; chalOffer=null; Sound.rank(); drawChallenge();
+  if(!decOffer)return; $('chal-offer').classList.add('hidden'); clearTimeout(decTO); decOffer=false;
+  const sec=g.sectors[Math.floor(Math.random()*g.sectors.length)],S=sector(sec),d=DECS[Math.floor(Math.random()*DECS.length)];
+  $('ev-title').textContent='📋 '+d.t+' · '+S.icon+' '+S.name; $('ev-text').textContent=d.q.replace('{S}',S.name);
+  const box=$('ev-choices'); box.innerHTML='';
+  d.o.forEach(o=>{
+    const cost=decCost(o.c),btn=document.createElement('button');
+    btn.innerHTML=o.l+(cost?' <small>· coûte '+fmt(cost)+'</small>':'');
+    if(g.cash<cost){ btn.disabled=true; btn.title='Pas assez de trésorerie'; }
+    btn.onclick=()=>{
+      if(g.cash<cost)return; g.cash-=cost;
+      let r=Math.random(),res=o.out.find(x=>(r-=x.p)<=0)||o.out[o.out.length-1];
+      const k=res.fx.every(f=>f.m>=1)||false, n=Date.now(); g.dec=(g.dec||[]).filter(e=>e.until>n);
+      res.fx.forEach(f=>{ const bonus=f.m>1?1+0.15*tl('chal1'):1; g.dec.push({sec,m:f.m,from:n+(f.from||0)*1000,until:n+((f.from||0)+f.d*bonus)*1000}); });
+      if(res.star)g.rep+=res.star;
+      g.challenges=(g.challenges||0)+1; Sound.rank();
+      toast({head:'📋',name:d.t+' · '+S.name,desc:res.txt}); log('📋 '+S.name+' – '+d.t+' : '+o.l+'. '+res.txt);
+      $('modal').classList.add('hidden'); render(); scheduleChallenge();
+    };
+    box.appendChild(btn);
+  });
+  $('modal').classList.remove('hidden'); Sound.event();
 }
 function drawChallenge(){
-  const el=$('chal'); if(!el)return;
-  if(!chal){ el.classList.add('hidden'); return; }
-  const done=g.clicks-chal.start,left=Math.max(0,(chal.until-Date.now())/1000);
-  if(done>=chal.n){
-    const x=Math.max(g.cps()/boostMult()*chal.mult,g.click()*chal.mult); gain(x); g.challenges=(g.challenges||0)+1; if(chal.star)g.rep+=chal.star; Sound.rank();
-    toast({head:'🎯',name:'Défi réussi !',desc:'+'+fmt(x)+(chal.star?' · +1 ⭐':'')}); log('🎯 Défi '+chal.lvl+' réussi : +'+fmt(x)); chal=null; el.classList.add('hidden'); scheduleChallenge(); render(); return;
-  }
-  if(left<=0){ toast({head:'🎯',name:'Défi raté',desc:done+' / '+chal.n+' clics. Il y en aura d\'autres !'}); log('🎯 Défi '+chal.lvl+' raté ('+done+' / '+chal.n+').'); chal=null; el.classList.add('hidden'); scheduleChallenge(); return; }
-  el.classList.remove('hidden'); el.textContent='🎯 Défi '+chal.lvl+' : '+done+' / '+chal.n+' clics · '+left.toFixed(1)+' s';
-  el.style.setProperty('--p',Math.min(100,done/chal.n*100)+'%');
+  const el=$('chal'); if(!el)return; const n=Date.now();
+  if(g.dec&&g.dec.some(e=>e.until<=n))g.dec=g.dec.filter(e=>e.until>n);
+  const act=(g.dec||[]).filter(e=>n>=e.from);
+  if(!act.length){ el.classList.add('hidden'); return; }
+  const by={}; act.forEach(e=>{ (by[e.sec]=by[e.sec]||{m:1,u:0}); by[e.sec].m*=e.m; by[e.sec].u=Math.max(by[e.sec].u,e.until); });
+  el.classList.remove('hidden');
+  el.innerHTML=Object.keys(by).map(k=>{ const s=sector(k),t=Math.ceil((by[k].u-n)/1000); return s.icon+' ×'+by[k].m.toFixed(2).replace('.',',').replace(/,?0+$/,'')+' · '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }).join('  |  ');
 }
 function drawBoost(){
   const el=$('boost');
@@ -738,12 +780,12 @@ const EVENTS = [
 
 const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
-  pid:'', tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
+  pid:'', dec:[], tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
   shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
   owned:{}, bought:{}, mkt:{}, pf:{}, last:Date.now(),
-  cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0)*Math.pow(TIER_MULT,this.tiers[b.sec]||0),0)*globalMult(); },
+  cps(){ return BUILDINGS.reduce((s,b)=>s+b.cps*(this.owned[b.id]||0)*Math.pow(TIER_MULT,this.tiers[b.sec]||0)*secFx(b.sec),0)*globalMult(); },
   click(){ return this.clickBonus*this.clickMult*repMult()*legacyMult()*cfx('click')*(1+0.1*tl('click1'))*holdMult()*clickBoost(); },
 };
 
@@ -965,8 +1007,8 @@ function build(){
 }
 
 function save(){
-  const {pid,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({pid,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
+  const {pid,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({pid,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function load(){
   try{
@@ -1068,6 +1110,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.4',items:['Les défis éclair « X clics en Y secondes » sont remplacés par de vraies décisions de direction 📋 : une icône apparaît de temps en temps, avec un choix à faire pour l\'un de tes secteurs (marketing, grève, investissement risqué, prix, qualité, partenariat…).','Chaque option a un coût et des conséquences réelles : un bonus ou un malus de production sur CE secteur pendant plusieurs minutes, parfois avec du hasard ou un contrecoup. Les effets en cours s\'affichent en haut de l\'écran.','La compétence « Réflexes » devient « Sens des affaires » : +15 % de durée sur les effets positifs par niveau.']},
   {v:'0.3.3',items:['Équilibrage : les filiales de fin de partie (Laboratoire de santé, Énergie, Maison de luxe et surtout Conquête spatiale) coûtent beaucoup plus cher, pour compenser la force de l\'arbre de compétences.']},
   {v:'0.3.2',items:['Dans l\'arbre de compétences, le prix augmente aussi à chaque achat dans la même section : plus tu investis dans une branche, plus ses compétences coûtent cher.']},
   {v:'0.3.1',items:['Nouveau : l\'arbre de compétences 🌳 ! Chaque ⭐ de réputation gagnée est un point à dépenser dans des bonus permanents (revenus, clics, prix réduits, bourse, défis…).','Dépenser des points ne baisse pas ta réputation : tes ⭐ boostent toujours tes revenus.','Plusieurs compétences liées aux défis éclair, aux contrats en or et à l\'effet de levier.','2 nouveaux succès.']},
