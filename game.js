@@ -988,6 +988,19 @@ function renderStats(){
 
 // ---- Bulles d'information ----
 const INFO={
+  p_doc:['Doctrine','Un choix définitif par colonie. Industrielle : +25 % d\'extraction mais prix −10 %. Commerciale : prix +15 %, marché 30 % plus profond, mais extraction −10 %. Résiliente : +20 % de stockage, incidents moins fréquents et 40 % plus courts.'],
+  p_en:['Énergie','Les bâtiments consomment de l\'énergie, les centrales en produisent (une petite quantité est toujours disponible). Si la production est inférieure à la consommation, tous les bâtiments tournent au ralenti. Construis des 🔋 centrales solaires (meilleures sur une dune ☀️) ou une ♨️ centrale géothermique sur une faille.'],
+  p_pop:['Colons','Les habitats logent les colons. Chaque bâtiment productif demande des colons pour fonctionner : s\'il y en a moins que de postes, la production baisse. Les nouveaux colons arrivent progressivement dans les logements libres, à condition d\'avoir à manger.'],
+  p_fd:['Vivres','Les colons mangent en permanence. Les 🌱 serres produisent les vivres (+50 % à côté de la glace 🧊). Quand la réserve est vide et que la production ne suffit pas, les colons partent. Le chiffre après le point est le bilan par seconde.'],
+  p_raw:['Minerai','Extrait par les mines posées sur les gisements. Se vend tel quel, ou se raffine. Quand le stock est plein, la production s\'arrête : vends, ou construis un 📦 entrepôt. Un petit ramassage de base (+0,3/s) ne s\'arrête jamais.'],
+  p_rf:['Alliage','Produit par les raffineries à partir du minerai (2 minerai → 1 alliage, moins sur Titan avec son module). Il se vend bien plus cher que le minerai. Une raffinerie placée à côté de mines produit +15 % par mine voisine.'],
+  p_mk:['Cours du marché','Le prix de vente varie tout seul. Chaque vente fait baisser le cours, qui remonte ensuite lentement : vendre tout d\'un coup rapporte moins que vendre par petites parts. Un entrepôt rend le marché plus profond (il encaisse mieux les grosses ventes).'],
+  p_map:['Carte de la colonie','Chaque case a un terrain. ⛏️ gisement : seul endroit pour les mines (plus il est riche, plus il rapporte). 🧊 glace : bonus pour les serres voisines. 🌋 faille : centrale géothermique. ☀️ dune : solaire ×1,5. Le placement compte : les raffineries aiment les mines voisines, les comptoirs aiment les entrepôts. Une case rouge signale un bâtiment qui manque d\'énergie ou de colons.'],
+  p_side:['Case sélectionnée','Construis ou améliore ici. Chaque nouveau bâtiment d\'un même type coûte un peu plus cher. Les niveaux vont jusqu\'à 10 : chaque niveau augmente l\'effet du bâtiment. Démolir rend 40 % de la valeur.'],
+  p_mkt:['Marché','Vends ton minerai et ton alliage contre des crédits de la colonie. Le bouton affiche le gain estimé. Les crédits servent à construire, et tout ce que tu gagnes compte pour l\'objectif de la colonisation suivante.'],
+  p_con:['Contrats','Des clients demandent une quantité précise avant une date limite. Ils paient 2 à 3 fois le prix du marché sans faire baisser le cours. Garde donc une réserve de stock pour les honorer.'],
+  p_ev:['Événements','Chaque monde a ses incidents (éclipse, tempête, pluie acide…) qui ralentissent une partie de la production pendant quelques dizaines de secondes. Tu peux payer une intervention d\'urgence pour les arrêter. Il y a aussi de bonnes surprises (filon, pénurie sur le marché).'],
+  p_exp:['Exploration','Au début, seules 3 colonnes de la carte sont visibles. Chaque exploration en révèle une de plus (jusqu\'à 7), pour un prix qui augmente. Les meilleurs gisements se cachent souvent plus loin.'],
   cash:['Trésorerie','L\'argent dont tu disposes. Tu l\'utilises pour recruter des équipes, acheter des paliers, racheter des filiales, t\'implanter à l\'étranger ou investir en bourse.'],
   cps:['Revenu par seconde','Ce que ton entreprise gagne toute seule, même quand tu ne cliques pas. Il augmente avec tes équipes, tes paliers, ta réputation, ton héritage et les bonus des pays.'],
   pf:['Portefeuille','La valeur de toutes tes actions au cours actuel. Elle monte et descend en temps réel : c\'est un investissement, pas de l\'argent disponible.'],
@@ -1044,18 +1057,31 @@ const TUTO=[
   {t:'Les onglets',x:'Au-dessus : un onglet par entreprise, puis <b>Filiales</b> (racheter d\'autres secteurs), <b>Pays</b>, <b>Bourse</b>, <b>Quêtes</b> du jour, <b>Succès</b>… Une <b>pastille verte</b> signale qu\'une action est possible.',el:'#tabs'},
   {t:'Et ensuite ?',x:'Rachète des <b>filiales</b>, implante-toi dans de nouveaux <b>pays</b> et investis en <b>bourse</b> pour grimper jusqu\'à la conquête spatiale. Surveille aussi les <b>contrats en or</b> 💼 qui apparaissent : clique vite dessus ! Bonne chance !'},
 ];
+const TUTO_P=[
+  {t:'Bienvenue sur ta colonie !',x:'Tu as quitté la Terre : tout repart de zéro, avec <b>sa propre monnaie</b> et ses propres règles. Ici, plus de clics : tu <b>gères une colonie</b> comme dans un jeu de stratégie. Ton but : gagner assez pour <b>coloniser les 6 mondes</b>. Ce tuto de 9 étapes explique tout (rejouable avec <b>❓ Tuto</b>).'},
+  {t:'Choisis ta doctrine',x:'Au premier contact avec chaque colonie, tu choisis une <b>doctrine définitive</b> : <b>Industrielle</b> (extraction +25 %), <b>Commerciale</b> (meilleurs prix, marché plus profond) ou <b>Résiliente</b> (stockage et incidents moins pénibles). Chaque monde peut avoir la sienne.',el:'#pl-doc'},
+  {t:'Tes indicateurs',x:'⚡ <b>Énergie</b> : produite / consommée, sinon tout ralentit. 👥 <b>Colons</b> : ils font tourner les bâtiments. 🌱 <b>Vivres</b> : les colons mangent. ⛏️ <b>Minerai</b> et 💠 <b>alliage</b> en stock, et le 💹 <b>cours</b> du marché. Un cadre <b>rouge</b> signale un problème, un conseil s\'affiche juste dessous.',el:'.pl-hud'},
+  {t:'La carte de la colonie',x:'Chaque case a un terrain : ⛏️ <b>gisement</b> (mines uniquement ici), 🧊 <b>glace</b> (serres +50 % à côté), 🌋 <b>faille</b> (centrale géothermique), ☀️ <b>dune</b> (solaire ×1,5). Les cases « ? » sont inconnues : <b>explore</b> pour les découvrir. Clique une case pour la sélectionner.',el:'#pl-map'},
+  {t:'Construire et améliorer',x:'Le panneau de droite te propose les bâtiments possibles sur la case choisie. Ordre conseillé : 🔋 <b>centrale</b> → ⛏️ <b>mine</b> → 🏠 <b>habitat</b> → 🌱 <b>serre</b> → 🏭 <b>raffinerie</b>. Une raffinerie <b>collée à des mines</b> produit plus. Tu peux ensuite <b>améliorer</b> chaque bâtiment jusqu\'au niveau 10.',el:'#pl-side'},
+  {t:'Vendre au bon moment',x:'Le <b>marché</b> : vends ton minerai et ton alliage (bien plus cher). <b>Chaque vente fait baisser le cours</b>, qui remonte lentement. Vends par petites parts quand le cours est haut ↗, attends quand il est bas ↘.',el:'#pl-mkt'},
+  {t:'Contrats et incidents',x:'Les <b>contrats</b> sont payés bien plus cher que le marché et ne font pas baisser le cours : garde du stock en réserve ! Les <b>incidents</b> (tempête, éclipse…) ralentissent ta colonie un moment : tu peux payer une <b>intervention d\'urgence</b> pour les arrêter.',el:'#pl-con'},
+  {t:'Explorer plus loin',x:'Au départ tu ne vois que 3 colonnes. <b>Explorer</b> coûte des crédits mais révèle de nouveaux gisements, glaces et failles. Les meilleures cases sont souvent cachées !',el:'#pl-explore'},
+  {t:'Et pour coloniser la suite ?',x:'Ta monnaie est en haut à droite. Dans l\'onglet <b>Planètes</b>, une barre te montre combien tu dois <b>gagner au total</b> sur cette colonie pour fonder la suivante (rien n\'est dépensé). Les monnaies ne se mélangent jamais. Bonne conquête !',el:'.stats'}
+];
+let TUT=TUTO;
 let tutoI=0,tutoEl=null;
+function tutoShow2(){ }
 function tutoShow(){
-  const s=TUTO[tutoI];
+  const s=TUT[tutoI];
   document.querySelectorAll('.tuto-hl').forEach(e=>e.classList.remove('tuto-hl'));
-  $('tuto-n').textContent='Étape '+(tutoI+1)+' sur '+TUTO.length; $('tuto-t').textContent=s.t; $('tuto-x').innerHTML=s.x;
-  $('tuto-d').innerHTML=TUTO.map((_,i)=>`<i class="${i<=tutoI?'on':''}"></i>`).join('');
-  $('tuto-prev').disabled=tutoI===0; $('tuto-next').textContent=tutoI===TUTO.length-1?'C\'est parti !':'Suivant';
-  $('tuto-skip').style.visibility=tutoI===TUTO.length-1?'hidden':'visible';
-  if(s.el){ const el=document.querySelector(s.el); const t=el&&(s.el==='#buildings'||s.el==='#upgrades'?el.closest('.panel'):el); if(t){ t.classList.add('tuto-hl'); tutoEl=t; if(s.el!=='.stats'&&s.el!=='#tabs')t.scrollIntoView({block:'center',behavior:'smooth'}); } }
+  $('tuto-n').textContent='Étape '+(tutoI+1)+' sur '+TUT.length; $('tuto-t').textContent=s.t; $('tuto-x').innerHTML=s.x;
+  $('tuto-d').innerHTML=TUT.map((_,i)=>`<i class="${i<=tutoI?'on':''}"></i>`).join('');
+  $('tuto-prev').disabled=tutoI===0; $('tuto-next').textContent=tutoI===TUT.length-1?'C\'est parti !':'Suivant';
+  $('tuto-skip').style.visibility=tutoI===TUT.length-1?'hidden':'visible';
+  if(s.el){ const el=document.querySelector(s.el); if(el&&!el.offsetParent&&!/stats/.test(s.el))return tutoShow2(); const t=el&&(s.el==='#buildings'||s.el==='#upgrades'?el.closest('.panel'):el); if(t){ t.classList.add('tuto-hl'); tutoEl=t; if(s.el!=='.stats'&&s.el!=='#tabs')t.scrollIntoView({block:'center',behavior:'smooth'}); } }
 }
-function startTuto(){ if(!g.sectors.length||!isSector(tab))setTab(g.sectors[0]||'filiales'); tutoI=0; window.scrollTo({top:0}); $('tuto').classList.remove('hidden'); tutoShow(); }
-function endTuto(){ $('tuto').classList.add('hidden'); document.querySelectorAll('.tuto-hl').forEach(e=>e.classList.remove('tuto-hl')); if(!g.tuto){ g.tuto=true; save(); } window.scrollTo({top:0,behavior:'smooth'}); }
+function startTuto(){ TUT=exiled()?TUTO_P:TUTO; if(exiled()){ if(!isPl(tab)||!isSector(tab))setTab(g.sectors.find(isPl)); } else if(!g.sectors.length||!isSector(tab))setTab(g.sectors[0]||'filiales'); tutoI=0; window.scrollTo({top:0}); $('tuto').classList.remove('hidden'); tutoShow(); }
+function endTuto(){ $('tuto').classList.add('hidden'); document.querySelectorAll('.tuto-hl').forEach(e=>e.classList.remove('tuto-hl')); if(exiled()){ if(!g.ptuto){ g.ptuto=true; save(); } } else if(!g.tuto){ g.tuto=true; save(); } window.scrollTo({top:0,behavior:'smooth'}); }
 function bindTuto(){
   $('tuto-next').onclick=()=>{ if(tutoI>=TUTO.length-1)endTuto(); else { tutoI++; tutoShow(); } };
   $('tuto-prev').onclick=()=>{ if(tutoI>0){ tutoI--; tutoShow(); } };
@@ -1122,7 +1148,7 @@ const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
   pid:'', cur:{}, curTot:{}, pl:{}, sells:0, plPeak:0, plEv:0, plCon:0, pact:0, ptal:{}, ptlPaid:0, susReg:0, susOver:0, dec:[], tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
-  shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false,
+  shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false, ptuto:false,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
   owned:{}, bought:{}, mkt:{}, pf:{}, last:Date.now(),
   cps(){ return BUILDINGS.reduce((s,b)=>isPl(b.sec)?s:s+b.cps*(this.owned[b.id]||0)*Math.pow(TIER_MULT,this.tiers[b.sec]||0)*secFx(b.sec),0)*globalMult(); },
@@ -1190,9 +1216,9 @@ const TIC={plain:'',ore:'⛏️',ice:'🧊',geo:'🌋',sun:'☀️'},TNAME={plai
 function buildPlanetTab(){
   const id=tab,P=sector(id); if(!P||!P.planet)return; const s=pst(id); plSel=-1;
   $('pl-title').textContent=P.icon+' '+P.name; $('pl-desc').textContent=P.desc+' · monnaie : '+P.cur.name+' ('+P.cur.sym+') · rien ne vient de la Terre ni des autres mondes';
-  $('pl-docb').textContent=s.d?PDOC[s.d].i+' Doctrine '+PDOC[s.d].n.toLowerCase():'';
+  $('pl-help').onclick=startTuto; $('pl-docb').textContent=s.d?PDOC[s.d].i+' Doctrine '+PDOC[s.d].n.toLowerCase():'';
   $('pl-doc').classList.toggle('hidden',!!s.d); $('pl-main').classList.toggle('hidden',!s.d);
-  $('pl-doc').innerHTML='<div class="label">Choisis la doctrine de cette colonie (définitif)</div><div class="pl-docs">'+Object.keys(PDOC).map(k=>`<div class="item" data-doc="${k}"><div class="ic">${PDOC[k].i}</div><div class="info"><div class="name">${PDOC[k].n}</div><div class="desc">${PDOC[k].d}</div></div><button>Choisir</button></div>`).join('')+'</div>';
+  $('pl-doc').innerHTML='<div class="label">Choisis la doctrine de cette colonie (définitif) <button class="i" data-i="p_doc" aria-label="Plus d\'infos">i</button></div><div class="pl-docs">'+Object.keys(PDOC).map(k=>`<div class="item" data-doc="${k}"><div class="ic">${PDOC[k].i}</div><div class="info"><div class="name">${PDOC[k].n}</div><div class="desc">${PDOC[k].d}</div></div><button>Choisir</button></div>`).join('')+'</div>';
   $('pl-map').innerHTML=Array.from({length:PN},(_,i)=>`<button class="tile" data-i="${i}"><span class="tt"></span><span class="tb"></span><span class="tl"></span></button>`).join('');
   $('pl-side').dataset.k=''; $('pl-con').innerHTML=''; delete $('pl-con').dataset.ids; $('pl-ev').dataset.k='init'; $('pl-ev').innerHTML=''; $('pl-spk').dataset.k='';
 }
@@ -1270,6 +1296,7 @@ function colonize(p){
   g.sectors.push(p.id); g.cur=g.cur||{}; g.cur[p.id]=(g.cur[p.id]||0)+160*PSC[p.id]; // capital de départ // petit capital de départ
   if(p.id==='lune'){ wipeEarth(); g.q=null; }
   refreshBuildings(); buildPlanets(); setTab(p.id); Sound.rank();
+  if(p.id==='lune'&&!g.ptuto)setTimeout(startTuto,700);
   log(`🪐 Nouvelle colonie : ${p.name}`); toast({head:'🪐',name:'Nouvelle colonie',desc:p.name}); render();
 }
 function buildPlanets(){
@@ -1475,8 +1502,8 @@ function build(){
 }
 
 function save(){
-  const {pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
+  const {ptuto,pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({ptuto,pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function sanitizeSave(s){
   if(!s||typeof s!=='object'||Array.isArray(s))return null;
@@ -1496,6 +1523,7 @@ function sanitizeSave(s){
   ['owned','tiers','talents'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ const n=s[k][i]; if(typeof n!=='number'||!isFinite(n)||n<0)delete s[k][i]; else s[k][i]=Math.floor(n); }); });
   if(isObj(s.tiers))Object.keys(s.tiers).forEach(i=>{ s.tiers[i]=Math.min(10,s.tiers[i]); });
   if(isObj(s.ptal)){ Object.keys(s.ptal).forEach(i=>{ const t=PT_ALL.find(x=>x.id===i),n=s.ptal[i]; if(!t||typeof n!=='number'||!isFinite(n)||n<0)delete s.ptal[i]; else s.ptal[i]=Math.min(t.max,Math.floor(n)); }); } else delete s.ptal;
+  if(typeof s.ptuto!=='boolean')delete s.ptuto;
   if(typeof s.ptlPaid!=='number'||!isFinite(s.ptlPaid)||s.ptlPaid<0)delete s.ptlPaid;
   ['sells','plPeak','plEv','plCon','pact'].forEach(k=>{ if(typeof s[k]!=='number'||!isFinite(s[k])||s[k]<0)delete s[k]; else s[k]=Math.floor(s[k]); });
   if(isObj(s.pl)){ const ok=(n,lo,hi)=>typeof n==='number'&&isFinite(n)&&n>=lo&&n<=hi, out={};
