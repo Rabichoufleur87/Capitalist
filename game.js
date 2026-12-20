@@ -29,12 +29,13 @@ SECTORS.push(
    buildings:mk('x',[['🧑‍🚀','Astronaute','Missions en orbite'],['🛰️','Satellites','Internet spatial'],['🚀','Fusées réutilisables','Lancements low-cost'],['🌕','Base lunaire','Exploitation minière'],['🪐','Colonie martienne','Une nouvelle planète'],['🌌','Flotte interstellaire','Au-delà du système solaire']])}
 );
 SECTORS.forEach((s,i)=>s.starter=i<5);
+const PROD=0.12; // vitesse de production globale (plus petit = jeu plus long)
 const M=[1,20,300,5000,80000,1.5e6,4e7,1e9,3e10,1e12]; // multiplicateur de revenu selon l'ordre de déblocage
 const PRICES=[0,6e4,6e5,6e6,6e7,2e9,1e11,8e12,6e14,5e16]; // prix des filiales (exorbitants à la fin)
 const sector=id=>SECTORS.find(s=>s.id===id);
 let BUILDINGS=[];
 function refreshBuildings(){
-  BUILDINGS=g.sectors.flatMap((sid,i)=>sector(sid).buildings.map(b=>({...b,base:b.base*M[i],cps:b.cps*M[i],sec:sid})));
+  BUILDINGS=g.sectors.flatMap((sid,i)=>sector(sid).buildings.map(b=>({...b,base:b.base*M[i],cps:b.cps*M[i]*PROD,sec:sid})));
 }
 
 const UPGRADES = [
@@ -361,7 +362,7 @@ function buyTier(k){
 // ---- Quêtes quotidiennes ----
 const QDEFS=[
   {id:'clicks',txt:n=>`Traiter ${n} dossiers`,               cnt:()=>g.clicks,     tgt:t=>30*t},
-  {id:'earn',  txt:n=>`Gagner ${fmt(n)}`,                    cnt:()=>g.lifetime,   tgt:t=>Math.max(1000,g.cps()*900)},
+  {id:'earn',  txt:n=>`Gagner ${fmt(n)}`,                    cnt:()=>g.lifetime,   tgt:t=>Math.max(1000,g.cps()*600,g.total*0.03)},
   {id:'teams', txt:n=>`Recruter ${n} employés ou outils`,    cnt:()=>g.teamsBought,tgt:t=>2+t},
   {id:'trades',txt:n=>`Passer ${n} ordres en bourse`,        cnt:()=>g.trades,     tgt:t=>2+t},
   {id:'events',txt:n=>`Résoudre ${n} événement(s)`,          cnt:()=>g.evCount,    tgt:t=>1+Math.ceil(t/3)},
@@ -370,7 +371,7 @@ const qDef=id=>QDEFS.find(d=>d.id===id);
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const yesterday=()=>new Date(Date.now()-864e5).toLocaleDateString('sv-SE');
 const qTier=()=>Math.max(1,Math.floor(Math.log10(Math.max(10,g.lifetime)))-1);
-const qReward=()=>Math.round(Math.max(1000,g.cps()*1800)*(1+0.2*tl('quest1')));
+const qReward=()=>Math.round(Math.max(100,g.total*0.015)*(1+0.2*tl('quest1'))); // 1,5 % de l'argent gagné sur la partie en cours
 const streakNow=()=>(g.lastWin===today()||g.lastWin===yesterday())?g.streak:0;
 function genQuests(){
   const t=qTier(),pool=[...QDEFS].sort(()=>Math.random()-0.5).slice(0,g.perks.quest4?4:3);
@@ -430,7 +431,7 @@ let boost=null,goldTO=null;
 const boostOn=()=>boost&&boost.until>Date.now();
 const boostMult=()=>boostOn()?boost.cps:1;
 const clickBoost=()=>boostOn()?boost.click:1;
-function scheduleGolden(){ setTimeout(spawnGolden,(60+Math.random()*90)*1000/(g.perks.golden?2:1)); }
+function scheduleGolden(){ setTimeout(spawnGolden,(90+Math.random()*90)*1000/(g.perks.golden?2:1)); }
 function spawnGolden(){
   const el=$('golden');
   if(!g.company||document.querySelector('.modal:not(.hidden)')){ scheduleGolden(); return; }
@@ -441,9 +442,9 @@ function spawnGolden(){
 function clickGolden(){
   $('golden').classList.add('hidden'); clearTimeout(goldTO); g.goldens++; Sound.rank();
   const r=Math.random(); let m;
-  if(r<0.55){ const x=Math.max(500,g.cps()*180,g.click()*300); gain(x); m=['Contrat en or','+'+fmt(x)+' encaissés']; }
-  else if(r<0.85){ boost={cps:7,click:1,until:Date.now()+30000,label:'Frénésie commerciale : revenus ×7'}; m=['Frénésie commerciale','Revenus ×7 pendant 30 s']; }
-  else { boost={cps:1,click:25,until:Date.now()+15000,label:'Frénésie de clics : clics ×25'}; m=['Frénésie de clics','Clics ×25 pendant 15 s']; }
+  if(r<0.55){ const x=Math.max(50,(g.cps()/boostMult())*20,g.click()*20); gain(x); m=['Contrat en or','+'+fmt(x)+' encaissés']; }
+  else if(r<0.85){ boost={cps:3,click:1,until:Date.now()+20000,label:'Frénésie commerciale : revenus ×3'}; m=['Frénésie commerciale','Revenus ×3 pendant 20 s']; }
+  else { boost={cps:1,click:10,until:Date.now()+10000,label:'Frénésie de clics : clics ×10'}; m=['Frénésie de clics','Clics ×10 pendant 10 s']; }
   toast({head:'💼',name:m[0],desc:m[1]}); log('💼 '+m[0]+' : '+m[1]); scheduleGolden(); render();
 }
 function drawBoost(){
@@ -512,7 +513,9 @@ function autoRun(){
 }
 
 // ---- Pastilles sur les onglets ----
+let tabsVis='';
 function updateBadges(){
+  const vis=(g.legacy>0||tlLevels()>0)+'|'+(g.prestiges>0||g.shares>0)+'|'+g.sectors.length; if(vis!==tabsVis){ tabsVis=vis; renderTabs(); }
   const c=g.cash,cond={
     filiales:()=>g.sectors.length<SECTORS.length&&c>=sectorPrice(),
     pays:()=>g.countries.length<COUNTRIES.length&&c>=countryPrice(),
@@ -554,7 +557,7 @@ const INFO={
   ach:['Succès','Des défis de plus en plus longs, des quelques minutes jusqu\'à plusieurs semaines de jeu. Les plus difficiles rapportent des points d\'héritage.'],
   pays:['Implantations','Chaque pays donne un bonus permanent (clics, coûts, revenus, bourse…). Les bonus se cumulent. Le prix de chaque nouvelle implantation est bien plus élevé que celui de la précédente.'],
   talents:['Arbre de talents','Dépense tes points d\'héritage ✦ dans des bonus permanents qui survivent aux reventes. Le coût augmente à chaque niveau. Tu peux tout réinitialiser et être remboursé.'],
-  quetes:['Quêtes du jour','3 nouvelles quêtes chaque jour. Termine-les et récupère les récompenses. Enchaîne les jours pour faire grandir ta série : 7 jours d\'affilée = 1 point d\'héritage.'],
+  quetes:['Quêtes du jour','3 nouvelles quêtes chaque jour. Chaque récompense vaut 1,5 % de l\'argent gagné sur ta partie en cours : plus tu es avancé, plus elle est grosse. Enchaîne les jours pour faire grandir ta série : 7 jours d\'affilée = 1 point d\'héritage.'],
   prestige:['Prestige','Quand tu as gagné au moins 1 M€ sur la partie en cours, tu peux revendre ton entreprise : tu repars de zéro mais tu gagnes des points d\'héritage (+10 % de revenus chacun, pour toujours).'],
   holding:['Holding','Le niveau ultime, presque inaccessible : 1 Tn€ gagné et les 10 secteurs possédés. Elle efface tout (même l\'héritage) mais donne des parts ◆ (+100 % de revenus chacune) et des privilèges comme les clics automatiques.'],
   perks:['Privilèges','Achetés avec tes parts ◆ de holding, ils sont conservés pour toujours. Les privilèges automatiques peuvent être activés ou désactivés d\'un clic.'],
