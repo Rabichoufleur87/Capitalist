@@ -228,7 +228,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.6'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.7'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -236,6 +236,7 @@ function httpDb(url,pid){
   let pollFn=null;
   const post=body=>fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
   return {
+    drop:()=>post({action:'delete',id:pid}),
     doc:path=>({set:async d=>{
       const col=path.split('/')[0];
       if(col==='feedback'){ const m=(d.msgs||[])[(d.msgs||[]).length-1]||{}; await post({action:'avis',id:pid,name:d.name,text:m.t,info:m.info}); }
@@ -1050,7 +1051,7 @@ document.addEventListener('keydown',e=>{
 $('mute').onclick=()=>{ Sound.on=!Sound.on; $('mute').textContent=Sound.on?'🔊 Son activé':'🔇 Son coupé'; localStorage.setItem(SAVE_KEY+'-mute',Sound.on?'1':'0'); };
 if(localStorage.getItem(SAVE_KEY+'-mute')==='0'){Sound.on=false;$('mute').textContent='🔇 Son coupé';}
 $('save').onclick=()=>{ save(); log('Partie sauvegardée.'); toast({head:'💾',name:'Sauvegardé',desc:'Ta partie est enregistrée.'}); };
-$('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et tes titres seront supprimés définitivement.','Tout effacer',()=>{ localStorage.removeItem(SAVE_KEY); g.company=''; location.reload(); });
+$('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et tes titres seront supprimés définitivement.','Tout effacer',async()=>{ try{ if(LB.db&&LB.db.drop)await Promise.race([LB.db.drop(),new Promise(r=>setTimeout(r,2500))]); else if(LB.db&&LB.id)await Promise.race([LB.db.doc('leaderboard/'+LB.id).delete(),new Promise(r=>setTimeout(r,2500))]); }catch(e){} localStorage.removeItem(SAVE_KEY); g.company=''; location.reload(); });
 
 initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(b)setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
 function bindExtras(){
@@ -1112,6 +1113,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.7',items:['Correction : quand tu recommences une partie, ton ancienne ligne disparaît du classement (avant, elle restait en « fantôme »).']},
   {v:'0.3.6',items:['Le jeu dure environ 50 % plus longtemps : les équipes produisent moins vite (-33 %).','Récompenses rééquilibrées pour suivre : quêtes à 0,6 % de l\'argent gagné (au lieu de 1 %), contrats en or à 15 s de revenus, gros contrat à 45 s / 90 s.']},
   {v:'0.3.5',items:['Correction : des clics (recruter, améliorations, pays…) pouvaient être « avalés » car les boutons étaient redessinés 10 fois par seconde. Ils ne sont plus modifiés que quand leur contenu change vraiment.','Meilleure réactivité des boutons sur téléphone (plus de zoom au double-tap).']},
   {v:'0.3.4',items:['Les défis éclair « X clics en Y secondes » sont remplacés par de vraies décisions de direction 📋 : une icône apparaît de temps en temps, avec un choix à faire pour l\'un de tes secteurs (marketing, grève, investissement risqué, prix, qualité, partenariat…).','Chaque option a un coût et des conséquences réelles : un bonus ou un malus de production sur CE secteur pendant plusieurs minutes, parfois avec du hasard ou un contrecoup. Les effets en cours s\'affichent en haut de l\'écran.','La compétence « Réflexes » devient « Sens des affaires » : +15 % de durée sur les effets positifs par niveau.']},

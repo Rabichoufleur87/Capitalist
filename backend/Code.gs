@@ -52,6 +52,13 @@ function doPost(e) {
       else if (sh.getLastRow() < MAX_ROWS) sh.appendRow(row);
       return json_({ ok: true });
     }
+    if (d.action === 'delete') {
+      const sh = sheet_('Classement', ['id', 'nom', 'record', 'titre', 'stats', 'maj']);
+      const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+      const i = ids.indexOf(id);
+      if (i >= 0) sh.deleteRow(i + 2);
+      return json_({ ok: true });
+    }
     if (d.action === 'avis') {
       const sh = sheet_('Avis', ['date', 'joueur', 'id', 'message', 'infos']);
       if (sh.getLastRow() < MAX_ROWS) sh.appendRow([new Date(), clean_(d.name, 60), id, clean_(d.text, 1500), clean_(d.info, 200)]);
