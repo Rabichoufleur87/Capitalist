@@ -236,7 +236,7 @@ function httpDb(url,pid){
     }}),
     collection:c=>({
       orderBy:()=>({limit:()=>({onSnapshot:(ok,err)=>{
-        const poll=async()=>{ try{ const r=await fetch(url,{redirect:'follow'}),j=await r.json(); if(!j.ok)throw 0; ok({empty:!j.list.length,docs:j.list.map(v=>({id:v.id,data:()=>v}))}); }catch(e){ err&&err(e); } };
+        const poll=async()=>{ try{ const r=await fetch(url,{redirect:'follow'}),j=await r.json(); if(!j.ok)throw 0; LB.remote={}; j.list.forEach(v=>{LB.remote[v.id]=Number(v.best)||0;}); ok({empty:!j.list.length,docs:j.list.map(v=>({id:v.id,data:()=>v}))}); }catch(e){ err&&err(e); } };
         pollFn=poll; poll(); setInterval(poll,30000);
       }})}),
       get:async()=>{ throw new Error('indisponible'); }
@@ -288,21 +288,27 @@ async function pushBoard(){
   const st={sec:g.sectors.slice(),co:g.countries.slice(),pl:Math.round(g.played),rep:g.rep,ach:Object.keys(g.ach).length,cl:g.clicks,tr:g.trades,rz:Math.round(g.realized),cps:Math.round(g.cps()),gd:g.goldens,cr:g.crises,life:Math.round(g.lifetime),own:owned_n(),tt:Object.keys(g.titles).length};
   const doc={name:g.company+' · '+g.boss,best:Math.round(g.best),legacy:0,title:titleName(),st},key=JSON.stringify(doc);
   if(key===LB.last)return;
+  if(LB.remote&&(LB.remote[LB.id]||0)>doc.best)return; // un autre appareil a déjà un meilleur score
   LB.busy=true;
   try{ await LB.db.doc('leaderboard/'+LB.id).set(doc); LB.last=key; }
   catch(e){ $('lb-status').textContent='Accès en lecture seule : demande une invitation Contributeur pour apparaître dans le classement.'; }
   LB.busy=false;
 }
-async function initBoard(){
+function startHttpBoard(){
   const st=$('lb-status');
-  if(typeof claude==='undefined'||!claude.use){
-    if(!BACKEND_URL){ st.textContent='Le classement n\'est pas disponible dans cette version du jeu.'; return; }
-    let pid=localStorage.getItem(SAVE_KEY+'-pid'); if(!pid){ pid='p'+Math.random().toString(36).slice(2,12)+Date.now().toString(36); localStorage.setItem(SAVE_KEY+'-pid',pid); }
-    LB.db=httpDb(BACKEND_URL,pid); LB.id=pid;
-    LB.timer=setTimeout(()=>{ st.textContent='Le classement met du temps à répondre…'; },10000);
-    LB.db.collection('leaderboard').orderBy('best').limit(30).onSnapshot(renderBoard,()=>{ clearTimeout(LB.timer); st.textContent='Classement momentanément injoignable.'; });
-    pushBoard(); setInterval(pushBoard,20000); return;
+  if(!g.pid){ g.pid=localStorage.getItem(SAVE_KEY+'-pid')||('p'+Math.random().toString(36).slice(2,12)+Date.now().toString(36)); }
+  save(); LB.db=httpDb(BACKEND_URL,g.pid); LB.id=g.pid;
+  LB.timer=setTimeout(()=>{ st.textContent='Le classement met du temps à répondre…'; },10000);
+  LB.db.collection('leaderboard').orderBy('best').limit(30).onSnapshot(renderBoard,()=>{ clearTimeout(LB.timer); st.textContent='Classement momentanément injoignable.'; });
+  pushBoard(); setInterval(pushBoard,20000);
+}
+async function initBoard(){
+  const st=$('lb-status'), hasClaude=typeof claude!=='undefined'&&!!claude.use;
+  // Classement commun (Google Sheets) : même liste sur le lien public et sur claude.ai
+  if(BACKEND_URL){
+    try{ const r=await Promise.race([fetch(BACKEND_URL,{redirect:'follow'}),new Promise((_,rej)=>setTimeout(()=>rej(0),7000))]); const j=await r.json(); if(j&&j.ok){ startHttpBoard(); return; } }catch(e){}
   }
+  if(!hasClaude){ st.textContent=BACKEND_URL?'Classement momentanément injoignable.':'Le classement n\'est pas disponible dans cette version du jeu.'; return; }
   LB.timer=setTimeout(()=>{ st.textContent='Le classement met du temps à répondre…'; },10000);
   try{
     const db=await claude.use('db'),user=await claude.use('user'),id=user&&await user.id();
@@ -688,7 +694,7 @@ const EVENTS = [
 
 const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
-  legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
+  pid:'', legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
   shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
@@ -915,8 +921,8 @@ function build(){
 }
 
 function save(){
-  const {tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
+  const {pid,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({pid,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function load(){
   try{
