@@ -228,7 +228,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.4.0'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.1'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1065,7 +1065,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
-  {v:'0.4.0',items:['Nouveau : l\'arbre de compétences 🌳 ! Chaque ⭐ de réputation gagnée est un point à dépenser dans des bonus permanents (revenus, clics, prix réduits, bourse, défis…).','Dépenser des points ne baisse pas ta réputation : tes ⭐ boostent toujours tes revenus.','Plusieurs compétences liées aux défis éclair, aux contrats en or et à l\'effet de levier.','2 nouveaux succès.']},
+  {v:'0.3.1',items:['Nouveau : l\'arbre de compétences 🌳 ! Chaque ⭐ de réputation gagnée est un point à dépenser dans des bonus permanents (revenus, clics, prix réduits, bourse, défis…).','Dépenser des points ne baisse pas ta réputation : tes ⭐ boostent toujours tes revenus.','Plusieurs compétences liées aux défis éclair, aux contrats en or et à l\'effet de levier.','2 nouveaux succès.']},
   {v:'0.3.0',items:['Nouveau : les défis éclair ! De temps en temps, une icône 🎯 apparaît : clique dessus puis fais le nombre de clics demandé avant la fin du chrono.','Trois niveaux de difficulté, avec des récompenses en argent (et une étoile pour le plus dur).','3 nouveaux succès liés aux défis.']},
   {v:'0.2.3',items:['Les repères de « prix réels » ont été retirés : c\'est un jeu, pas un simulateur.','Correctif : cette fenêtre « Quoi de neuf ? » s\'affiche maintenant de façon fiable après chaque mise à jour.']},
   {v:'0.2.2',items:['Cette fenêtre « Quoi de neuf ? » t\'explique ce que chaque mise à jour a changé.']},
