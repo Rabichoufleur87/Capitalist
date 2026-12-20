@@ -259,7 +259,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.8'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.9'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -791,23 +791,54 @@ const RANKS = [
   [0,'Auto-entrepreneur'],[500,'TPE'],[5000,'PME'],[50000,'Grosse PME'],[500000,'ETI'],[5000000,'Grand groupe']
 ];
 
+const evS=n=>Math.max(50,g.cps()*n);                       // n secondes de revenus
+const evPay=x=>{ const c=Math.min(g.cash,x); g.cash-=c; return c; };
+const evGain=x=>{ g.cash+=x; g.total+=x; };
+const evRep=n=>{ g.rep=Math.max(0,g.rep+n); };
+const evFx=(m,d)=>{ const sec=g.sectors[Math.floor(Math.random()*g.sectors.length)],n=Date.now(); g.dec=(g.dec||[]).filter(e=>e.until>n); g.dec.push({sec,m,from:n,until:n+d*1000}); return sector(sec).name; };
 const EVENTS = [
-  { title:'📞 Client mécontent', text:'Un client se plaint d\'un retard de livraison.',
+  { title:'📞 Client mécontent', text:'Un gros client se plaint d\'un retard de livraison et menace de partir.',
     choices:[
-      { label:'Le rembourser (-5 % de trésorerie, +réputation)', run:g=>{g.cash*=0.95;g.rep+=2;return 'Client rassuré, ta réputation grimpe.';} },
-      { label:'Ignorer', run:g=>{g.rep=Math.max(0,g.rep-1);return 'Mauvais avis en ligne… -1 réputation.';} } ] },
+      { label:'Le rembourser en totalité (coûte ~30 s de revenus, +2 ⭐)', run:g=>{ evPay(evS(30)); evRep(2); return 'Client rassuré : tu as payé, mais ta réputation grimpe (+2 ⭐).'; } },
+      { label:'Geste commercial (~10 s de revenus, 50 % de chances de +1 ⭐)', run:g=>{ evPay(evS(10)); if(Math.random()<.5){ evRep(1); return 'Le client apprécie le geste : +1 ⭐.'; } return 'Le client reste mitigé, rien de plus.'; } },
+      { label:'Ignorer (gratuit, 40 % de risque de -1 ⭐)', run:g=>{ if(Math.random()<.4){ evRep(-1); return 'Mauvais avis en ligne : -1 ⭐.'; } return 'Il a fini par se calmer tout seul.'; } } ] },
   { title:'🧾 Contrôle administratif', text:'Un contrôle sur ta comptabilité est annoncé.',
     choices:[
-      { label:'Travail impeccable (si tu as de la réputation)', run:g=>{ if(g.rep>=3){g.rep+=1;return 'Tout est en règle, bravo !';} g.cash*=0.9;return 'Erreurs détectées : pénalité de 10 %.'; } },
-      { label:'Payer un expert-comptable (-2 % )', run:g=>{g.cash*=0.98;return 'L\'expert a tout validé.';} } ] },
+      { label:'Faire appel à un expert-comptable (~40 s de revenus, sans risque)', run:g=>{ evPay(evS(40)); return 'L\'expert a tout validé.'; } },
+      { label:'Gérer toi-même (gratuit, 35 % de risque de pénalité ~150 s)', run:g=>{ if(Math.random()<.35){ const c=evPay(evS(150)); return 'Erreurs détectées : pénalité de '+fmt(c)+'.'; } return 'Tout est en règle, économie réalisée !'; } } ] },
   { title:'🎁 Gros contrat', text:'Une entreprise te propose un contrat exceptionnel.',
     choices:[
-      { label:'Accepter (+ 45 s de revenu)', run:g=>{const x=Math.max(50,g.cps()*45);g.cash+=x;g.total+=x;return `+${fmt(x)} encaissés !`;} },
-      { label:'Négocier (50 % de chances de x2)', run:g=>{ if(Math.random()<.5){const x=Math.max(100,g.cps()*90);g.cash+=x;g.total+=x;return `Négociation réussie : +${fmt(x)} !`;} return 'Le client a refusé… rien gagné.'; } } ] },
-  { title:'💡 Idée d\'équipe', text:'Ton équipe propose d\'organiser une réunion d\'amélioration.',
+      { label:'Accepter tel quel (+45 s de revenus, sûr)', run:g=>{ const x=evS(45); evGain(x); return `+${fmt(x)} encaissés !`; } },
+      { label:'Négocier (50 % : +90 s de revenus, 50 % : rien)', run:g=>{ if(Math.random()<.5){ const x=evS(90); evGain(x); return `Négociation réussie : +${fmt(x)} !`; } return 'Le client a refusé… rien gagné.'; } } ] },
+  { title:'💡 Idée d\'équipe', text:'Ton équipe propose un atelier d\'amélioration d\'une demi-journée : tout s\'arrête pendant ce temps.',
     choices:[
-      { label:'Organiser la réunion (+1 réputation)', run:g=>{g.rep+=1;return 'Bonne ambiance, +1 réputation.';} },
-      { label:'Pas le temps', run:g=>'Tu continues à bosser.' } ] },
+      { label:'Organiser l\'atelier (~30 s de revenus perdus, +1 ⭐)', run:g=>{ evPay(evS(30)); evRep(1); return 'Bonne ambiance et bonnes idées : +1 ⭐.'; } },
+      { label:'Refuser, la production d\'abord (gratuit)', run:g=>'Tu continues à bosser, l\'équipe est un peu déçue.' } ] },
+  { title:'🏭 Rachat d\'un concurrent', text:'Un petit concurrent en difficulté te propose de racheter son activité.',
+    choices:[
+      { label:'Racheter (~150 s de revenus, ×1,4 sur un secteur pendant 8 min)', run:g=>{ evPay(evS(150)); const n=evFx(1.4,480); return 'Intégration réussie : '+n+' ×1,4 pendant 8 min.'; } },
+      { label:'Refuser et garder ta trésorerie', run:g=>'Tu gardes tes économies, le concurrent ira voir ailleurs.' } ] },
+  { title:'📦 Fournisseur', text:'Ton fournisseur habituel augmente ses prix. Un concurrent propose moins cher.',
+    choices:[
+      { label:'Rester chez le fournisseur premium (~60 s, ×1,25 sur un secteur pendant 8 min)', run:g=>{ evPay(evS(60)); const n=evFx(1.25,480); return 'Qualité maintenue : '+n+' ×1,25 pendant 8 min.'; } },
+      { label:'Prendre le moins cher (+30 s de revenus, mais ×0,85 sur un secteur pendant 6 min)', run:g=>{ evGain(evS(30)); const n=evFx(.85,360); return 'Économies faites, mais qualité en baisse : '+n+' ×0,85 pendant 6 min.'; } } ] },
+  { title:'📱 Bad buzz', text:'Un commentaire négatif sur ton entreprise est en train de devenir viral.',
+    choices:[
+      { label:'Campagne avec influenceurs (~80 s de revenus, +1 ⭐ et ×1,2 sur un secteur pendant 5 min)', run:g=>{ evPay(evS(80)); evRep(1); const n=evFx(1.2,300); return 'Retournement de situation : +1 ⭐, '+n+' ×1,2 pendant 5 min.'; } },
+      { label:'Répondre publiquement (~20 s de revenus, 30 % de risque de -1 ⭐)', run:g=>{ evPay(evS(20)); if(Math.random()<.3){ evRep(-1); return 'La réponse passe mal : -1 ⭐.'; } return 'La polémique s\'éteint.'; } },
+      { label:'Laisser passer (gratuit, 60 % de risque de ×0,8 pendant 5 min)', run:g=>{ if(Math.random()<.6){ const n=evFx(.8,300); return 'Des clients boudent : '+n+' ×0,8 pendant 5 min.'; } return 'Personne n\'en parle plus le lendemain.'; } } ] },
+  { title:'🎤 Interview', text:'Un journaliste économique veut t\'interviewer sur ton entreprise.',
+    choices:[
+      { label:'Accepter (60 % : +2 ⭐ / 40 % : -1 ⭐ si ça tourne mal)', run:g=>{ if(Math.random()<.6){ evRep(2); return 'Superbe article : +2 ⭐.'; } evRep(-1); return 'Une phrase mal comprise fait polémique : -1 ⭐.'; } },
+      { label:'Décliner poliment', run:g=>'Pas de risque, pas de visibilité.' } ] },
+  { title:'💼 Investisseur', text:'Un investisseur te propose un chèque immédiat contre une part de tes bénéfices futurs.',
+    choices:[
+      { label:'Accepter (+120 s de revenus tout de suite, mais ×0,9 sur un secteur pendant 10 min)', run:g=>{ evGain(evS(120)); const n=evFx(.9,600); return 'Trésorerie renforcée, mais '+n+' ×0,9 pendant 10 min.'; } },
+      { label:'Refuser et rester indépendant', run:g=>'Tu gardes la main sur tes bénéfices.' } ] },
+  { title:'🔧 Panne informatique', text:'Tes outils informatiques tombent en panne en pleine journée.',
+    choices:[
+      { label:'Dépanneur en urgence (~70 s de revenus)', run:g=>{ evPay(evS(70)); return 'Réparé en une heure, la production repart.'; } },
+      { label:'Attendre le technicien habituel (gratuit, mais ×0,7 sur un secteur pendant 3 min)', run:g=>{ const n=evFx(.7,180); return 'Arrêt prolongé : '+n+' ×0,7 pendant 3 min.'; } } ] },
 ];
 
 const g = {
@@ -1144,6 +1175,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.9',items:['Les événements aléatoires sont maintenant de vrais dilemmes : chaque choix a un coût, un risque ou un contrecoup (plus de choix « gratuit et évident »).','10 situations : client mécontent, contrôle, gros contrat, atelier d\'équipe, rachat d\'un concurrent, fournisseur, bad buzz, interview, investisseur, panne informatique.','Certains choix donnent un bonus ou un malus de production sur un secteur pendant quelques minutes (affiché en haut de l\'écran).']},
   {v:'0.3.8',items:['31 nouveaux titres à débloquer (Millionnaire, Loup de Wall Street, Phénix, Empire total, Légende vivante, Vétéran…) : équipes, actions, fortune, secteurs, pays, réputation, bourse, crises, quêtes, décisions, temps de jeu.','Choisis ton titre dans l\'onglet Succès : il s\'affiche dans le classement.']},
   {v:'0.3.7',items:['Correction : quand tu recommences une partie, ton ancienne ligne disparaît du classement (avant, elle restait en « fantôme »).']},
   {v:'0.3.6',items:['Le jeu dure environ 50 % plus longtemps : les équipes produisent moins vite (-33 %).','Récompenses rééquilibrées pour suivre : quêtes à 0,6 % de l\'argent gagné (au lieu de 1 %), contrats en or à 15 s de revenus, gros contrat à 45 s / 90 s.']},
