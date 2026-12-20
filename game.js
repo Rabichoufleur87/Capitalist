@@ -28,10 +28,11 @@ SECTORS.push(
   {id:'espace',icon:'🚀',name:'Conquête spatiale',desc:'Fusées, satellites et colonies',work:'Lancer une mission',
    buildings:mk('x',[['🧑‍🚀','Astronaute','Missions en orbite'],['🛰️','Satellites','Internet spatial'],['🚀','Fusées réutilisables','Lancements low-cost'],['🌕','Base lunaire','Exploitation minière'],['🪐','Colonie martienne','Une nouvelle planète'],['🌌','Flotte interstellaire','Au-delà du système solaire']])}
 );
-SECTORS.forEach((s,i)=>s.starter=i<5);
+SECTORS.forEach(s=>s.starter=['mode','conseil','resto'].includes(s.id));
 const PROD=0.12; // vitesse de production globale (plus petit = jeu plus long)
 const M=[1,20,300,5000,80000,1.5e6,4e7,1e9,3e10,1e12]; // multiplicateur de revenu selon l'ordre de déblocage
-const PRICES=[0,6e4,6e5,6e6,6e7,2e9,1e11,8e12,6e14,5e16]; // prix des filiales (exorbitants à la fin)
+const SPRICE={mode:6e4,conseil:6e4,resto:6e4,tech:1e6,immo:1e7,hotel:2e8,sante:5e9,energie:2e11,luxe:3e14,espace:5e16}; // prix par filiale
+const PRICES_OLD=[0,6e4,6e5,6e6,6e7,2e9,1e11,8e12,6e14,5e16]; // prix des filiales (exorbitants à la fin)
 const sector=id=>SECTORS.find(s=>s.id===id);
 let BUILDINGS=[];
 function refreshBuildings(){
@@ -519,7 +520,7 @@ let tabsVis='';
 function updateBadges(){
   const vis=(g.legacy>0||tlLevels()>0)+'|'+(g.prestiges>0||g.shares>0)+'|'+g.sectors.length; if(vis!==tabsVis){ tabsVis=vis; renderTabs(); }
   const c=g.cash,cond={
-    filiales:()=>g.sectors.length<SECTORS.length&&c>=sectorPrice(),
+    filiales:()=>SECTORS.some(x=>!g.sectors.includes(x.id)&&c>=sectorPrice(x.id)),
     pays:()=>g.countries.length<COUNTRIES.length&&c>=countryPrice(),
     quetes:()=>!!g.q&&g.q.list.some(q=>q.done&&!q.claimed),
     talents:()=>TL_ALL.some(t=>tl(t.id)<t.max&&tlFree()>=tlCost(t)),
@@ -704,7 +705,7 @@ function setTab(t){
   if(isSector(tab)){ build(); buildTiers(); drawScene(); $('worklbl').textContent=sector(tab).icon+' '+sector(tab).work; }
   render();
 }
-function sectorPrice(){ return Math.ceil(PRICES[g.sectors.length]*cfx('secPrice')*Math.pow(0.95,tl('sec1'))); }
+function sectorPrice(id){ return Math.ceil((SPRICE[id]||6e4)*cfx('secPrice')*Math.pow(0.95,tl('sec1'))); }
 function buildSectors(){
   $('sectors').innerHTML=SECTORS.map(s=>{
     const own=g.sectors.includes(s.id);
@@ -713,7 +714,7 @@ function buildSectors(){
   }).join('');
   $('sectors').onclick=e=>{
     const b=e.target.closest('button'),el=e.target.closest('[data-sec]'); if(!b||!el)return;
-    const p=sectorPrice(); if(g.cash<p)return;
+    const p=sectorPrice(el.dataset.sec); if(g.cash<p)return;
     g.cash-=p; g.sectors.push(el.dataset.sec); g.rep+=1; refreshBuildings(); buildSectors(); setTab(el.dataset.sec); Sound.rank();
     log(`🏢 Nouvelle filiale : ${sector(el.dataset.sec).name} (+1 ⭐)`); render();
   };
@@ -798,7 +799,7 @@ function render(){
   document.querySelectorAll('[data-co] button').forEach(b=>{ b.textContent='S\'implanter · '+fmt(countryPrice()); b.disabled=g.cash<countryPrice(); });
   document.querySelectorAll('[data-tier]').forEach(el=>{ const k=+el.dataset.tier,lv=g.tiers[tab]||0,c=tierCost(tab,k),b=el.querySelector('button'); b.textContent=fmt(c); b.disabled=k!==lv||g.cash<c; });
   if(tab==='prestige')updatePrestige();
-  document.querySelectorAll('[data-sec] button').forEach(b=>{ b.textContent='Débloquer · '+fmt(sectorPrice()); b.disabled=g.cash<sectorPrice(); });
+  document.querySelectorAll('[data-sec] button').forEach(b=>{ const p=sectorPrice(b.closest('[data-sec]').dataset.sec); b.textContent='Débloquer · '+fmt(p); b.disabled=g.cash<p; });
   $('cash').textContent=fmt(g.cash);
   $('cps').textContent=fmt(g.cps());
   if(typeof updateStocks==='function'&&document.querySelector('[data-s]'))updateStocks(false);
