@@ -260,7 +260,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.13'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.14'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1078,9 +1078,34 @@ function save(){
   const {pid,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
   localStorage.setItem(SAVE_KEY,JSON.stringify({pid,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
+function sanitizeSave(s){
+  if(!s||typeof s!=='object'||Array.isArray(s))return null;
+  delete s.__proto__; delete s.constructor; delete s.prototype;
+  const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
+  Object.keys(s).forEach(k=>{
+    if(typeof g[k]==='function'){ delete s[k]; return; }
+    const d=g[k],v=s[k];
+    if(typeof d==='number'){ if(typeof v!=='number'||!isFinite(v)||v<0)delete s[k]; }
+    else if(typeof d==='string'){ if(typeof v!=='string')delete s[k]; else s[k]=v.slice(0,60); }
+    else if(Array.isArray(d)){ if(!Array.isArray(v))delete s[k]; }
+    else if(isObj(d)){ if(!isObj(v))delete s[k]; }
+  });
+  if(Array.isArray(s.sectors))s.sectors=[...new Set(s.sectors)].filter(id=>sector(id));
+  if(Array.isArray(s.countries))s.countries=[...new Set(s.countries)].filter(id=>COUNTRIES.some(c=>c.id===id));
+  if(Array.isArray(s.dec))s.dec=s.dec.filter(e=>e&&sector(e.sec)&&isFinite(e.m)&&e.m>0&&e.m<=10&&isFinite(e.from)&&isFinite(e.until)).slice(0,20); else delete s.dec;
+  ['owned','tiers','talents'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ const n=s[k][i]; if(typeof n!=='number'||!isFinite(n)||n<0)delete s[k][i]; else s[k][i]=Math.floor(n); }); });
+  if(isObj(s.tiers))Object.keys(s.tiers).forEach(i=>{ s.tiers[i]=Math.min(10,s.tiers[i]); });
+  if(isObj(s.talents)&&typeof TL_ALL!=='undefined')Object.keys(s.talents).forEach(i=>{ const t=TL_ALL.find(x=>x.id===i); if(!t)delete s.talents[i]; else s.talents[i]=Math.min(t.max,s.talents[i]); });
+  if(s.q&&!(isObj(s.q)&&Array.isArray(s.q.list)))s.q=null;
+  if(typeof s.last!=='number'||!isFinite(s.last)||s.last>Date.now())s.last=Date.now();
+  ['mkt','pf'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ if(!STOCKS.some(x=>x.id===i))delete s[k][i]; }); });
+  if(isObj(s.mkt))Object.keys(s.mkt).forEach(i=>{ const m=s.mkt[i]; if(!isObj(m)||!isFinite(m.price)||m.price<=0||!Array.isArray(m.hist))delete s.mkt[i]; });
+  if(isObj(s.pf))Object.keys(s.pf).forEach(i=>{ const m=s.pf[i]; if(!isObj(m)||!isFinite(m.qty)||m.qty<0||!isFinite(m.avg))delete s.pf[i]; });
+  return s;
+}
 function load(){
   try{
-    const s=JSON.parse(localStorage.getItem(SAVE_KEY)); if(!s)return;
+    const s=sanitizeSave(JSON.parse(localStorage.getItem(SAVE_KEY))); if(!s)return;
     Object.assign(g,s);
     if(g.company&&!(g.sectors&&g.sectors.length))g.sectors=['conseil'];
     if(g.company&&!(g.countries&&g.countries.length))g.countries=['fr'];
@@ -1178,6 +1203,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.14',items:['Sécurité et fiabilité : une sauvegarde abîmée ou modifiée à la main ne peut plus bloquer le jeu (valeurs invalides, secteurs ou pays inconnus, etc.) : elle est nettoyée au chargement.']},
   {v:'0.3.13',items:['Les prix et les revenus des équipes dépendent maintenant du secteur, plus de l\'ordre dans lequel tu l\'achètes : la Boutique de mode, le Cabinet de conseil et le Restaurant ont les mêmes prix de départ, même si tu les rachètes en dernier.','Les secteurs avancés (Agence web, Immobilier, Hôtellerie, Santé, Énergie, Luxe, Espace) gardent des prix croissants et cohérents.']},
   {v:'0.3.12',items:['Correction : la fiche de statistiques d\'un joueur s\'ouvre de nouveau quand on clique sur sa ligne du classement.','Correction : les noms longs ne sont plus coupés d\'une lettre dans le classement.']},
   {v:'0.3.11',items:['Les effets des décisions et événements sont beaucoup plus courts : 2 minutes maximum pour un petit effet, jusqu\'à 30 secondes pour un effet très fort (×2 ou ×0,5). Moins d\'effets empilés en même temps.']},
