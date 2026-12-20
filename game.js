@@ -31,7 +31,7 @@ SECTORS.push(
 SECTORS.forEach(s=>s.starter=['mode','conseil','resto'].includes(s.id));
 const PROD=0.12; // vitesse de production globale (plus petit = jeu plus long)
 const M=[1,20,300,5000,80000,1.5e6,4e7,1e9,3e10,1e12]; // multiplicateur de revenu selon l'ordre de déblocage
-const SPRICE={mode:6e4,conseil:6e4,resto:6e4,tech:1e6,immo:1e7,hotel:2e8,sante:5e9,energie:2e11,luxe:3e14,espace:5e16}; // prix par filiale
+const SPRICE={mode:6e4,conseil:6e4,resto:6e4,tech:1e6,immo:1e7,hotel:3e8,sante:2e10,energie:2e12,luxe:5e14,espace:1e18}; // prix par filiale
 const PRICES_OLD=[0,6e4,6e5,6e6,6e7,2e9,1e11,8e12,6e14,5e16]; // prix des filiales (exorbitants à la fin)
 const sector=id=>SECTORS.find(s=>s.id===id);
 let BUILDINGS=[];
@@ -234,6 +234,7 @@ function renderBoard(snap){
     row.title='Voir les statistiques'; row.style.cursor='pointer'; row.onclick=()=>showProfile(v,d.id===LB.id); box.appendChild(row);
   });
 }
+const T_play=()=>{ const m=Math.floor(g.played/60); return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'; };
 function showProfile(v,me){
   const n=x=>fmt(Number(x)||0), cnt=x=>Math.floor(Number(x)||0).toLocaleString('fr-FR'), st=v.st, box=$('prof-body'); box.textContent='';
   $('prof-name').textContent=String(v.name||'Anonyme').slice(0,40)+(me?' (toi)':'');
@@ -556,7 +557,7 @@ const INFO={
   team:['Équipe & outils','Chaque recrue rapporte de l\'argent automatiquement. Le prix augmente de 15 % à chaque exemplaire acheté. Utilise ×10, ×100 ou Max pour acheter en lot. La barre sous chaque fiche montre combien d\'argent tu as par rapport au prix.'],
   tiers:['Paliers & améliorations','Les 10 paliers multiplient les revenus de cette entreprise par 1,5 chacun (à acheter dans l\'ordre, chacun coûte 5 fois plus que le précédent). Les améliorations générales boostent tes clics et tes revenus partout.'],
   sectors:['Filiales','Rachète d\'autres entreprises : chacune ajoute un onglet, ses propres équipes et un multiplicateur de revenus bien plus fort. Le prix explose à chaque rachat, jusqu\'à des sommes astronomiques.'],
-  bourse:['Bourse','Les cours sont simulés et changent chaque seconde. Achète bas, vends haut ! Chaque ordre coûte des frais de courtage (0,3 %). Les crises font chuter les cours, les booms les font monter. Attention : tu peux perdre de l\'argent.'],
+  bourse:['Bourse','Les cours sont simulés et changent chaque seconde. Achète bas, vends haut ! Chaque ordre coûte des frais de courtage (0,3 %). Les crises font chuter les cours, les booms les font monter. Attention : tu peux perdre de l\'argent. De temps en temps, une offre d\'effet de levier (×10 à ×100) apparaît : gains énormes possibles, mais une petite variation contre toi efface ta mise. De temps en temps, une offre d\'effet de levier (×10 à ×100) apparaît : gains énormes possibles, mais une petite variation contre toi efface ta mise.'],
   titles:['Titres','Un titre s\'affiche sous le nom de ton entreprise. Chacun se débloque avec un objectif précis ; clique sur un titre débloqué pour l\'afficher.'],
   ach:['Succès','Des défis de plus en plus longs, des quelques minutes jusqu\'à plusieurs semaines de jeu. Les plus difficiles rapportent des points d\'héritage.'],
   pays:['Implantations','Chaque pays donne un bonus permanent (clics, coûts, revenus, bourse…). Les bonus se cumulent. Le prix de chaque nouvelle implantation est bien plus élevé que celui de la précédente.'],
@@ -919,6 +920,14 @@ $('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et 
 
 initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(b)setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
 function bindExtras(){
+  const say=(id,t)=>{ $(id).textContent=t; };
+  const copy=async(txt,ta)=>{ try{ await navigator.clipboard.writeText(txt); return true; }catch(e){ if(ta){ ta.focus(); ta.select(); try{ return document.execCommand('copy'); }catch(_){} } return false; } };
+  $('exp-btn').onclick=async()=>{ save(); const code=btoa(unescape(encodeURIComponent(localStorage.getItem(SAVE_KEY)||''))); $('save-code').value=code; const ok=await copy(code,$('save-code')); say('save-msg',ok?'✅ Code copié ! Garde-le dans un endroit sûr.':'Code généré : sélectionne-le et copie-le à la main.'); };
+  $('imp-btn').onclick=()=>{ const code=$('save-code').value.trim(); if(!code){ say('save-msg','Colle d\'abord un code dans la zone ci-dessus.'); return; }
+    let txt; try{ txt=decodeURIComponent(escape(atob(code))); const o=JSON.parse(txt); if(!o||typeof o!=='object'||!o.company||typeof o.cash!=='number')throw 0; }catch(e){ say('save-msg','❌ Code invalide.'); return; }
+    askConfirm('Remplacer ta partie ?','La partie actuelle sera remplacée par celle du code. Cette action est définitive.','Charger',()=>{ localStorage.setItem(SAVE_KEY,txt); location.reload(); }); };
+  $('fb-btn').onclick=async()=>{ const t=$('fb-text').value.trim(); if(!t){ say('fb-msg','Écris d\'abord ton message 🙂'); return; }
+    const info=`[${g.company} · ${g.boss}] ${T_play()} de jeu, fortune max ${fmt(g.best)}, ${g.sectors.length} secteur(s), onglet ${tab}`; const ta=$('fb-text'); const ok=await copy(t+'\n\n— '+info,ta); say('fb-msg',ok?'✅ Copié ! Colle-le dans un message à Matéo.':'Sélectionne le texte et copie-le à la main.'); };
   $('prof-close').onclick=()=>$('prof').classList.add('hidden'); $('prof').onclick=e=>{ if(e.target===$('prof'))$('prof').classList.add('hidden'); };
   $('set-name').value=g.company;
   $('set-save').onclick=()=>{ const v=$('set-name').value.trim().slice(0,40); if(!v){toast({head:'⚙️',name:'Nom invalide',desc:'Le nom ne peut pas être vide.'});return;} g.company=v; applyNames(); save(); toast({head:'⚙️',name:'Société renommée',desc:v}); };

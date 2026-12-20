@@ -135,6 +135,16 @@
     <label class="hint" for="set-name">Nom de la société</label>
     <div style="display:flex;gap:8px;margin:6px 0"><input id="set-name" maxlength="40" style="flex:1"><button id="set-save" class="gold">Enregistrer</button></div>
     <p class="hint">Le nouveau nom apparaît partout, y compris dans le classement.</p>
+    <h3 class="set-h">💾 Sauvegarde</h3>
+    <p class="hint">Ta partie est enregistrée dans ce navigateur. Pour la garder en sécurité ou la changer d'appareil, copie ce code puis colle-le sur l'autre appareil.</p>
+    <div class="set-row"><button id="exp-btn">📤 Générer mon code de sauvegarde</button><button id="imp-btn">📥 Charger un code</button></div>
+    <textarea id="save-code" rows="3" placeholder="Ton code de sauvegarde apparaît ici (ou colle-en un pour le charger)" spellcheck="false"></textarea>
+    <div id="save-msg" class="hint"></div>
+    <h3 class="set-h">💬 Donner mon avis</h3>
+    <p class="hint">Un bug, une idée, un passage ennuyeux ? Écris-le ici puis copie le message pour l'envoyer à Matéo.</p>
+    <textarea id="fb-text" rows="3" placeholder="Ce qui m'a plu / ce qui m'a bloqué…"></textarea>
+    <div class="set-row"><button id="fb-btn" class="gold">📋 Copier mon avis</button></div>
+    <div id="fb-msg" class="hint"></div>
   </section>
 </main>
 <div id="toasts" class="toasts"></div>
