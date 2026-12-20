@@ -100,8 +100,8 @@ const ACH=[
   {id:'t1t',  icon:'🏦',name:'Billionnaire',          desc:'Gagne 1 Bn€ au total',          prog:()=>[g.lifetime,1e12],   reward:{rep:3}},
   {id:'t1q',  icon:'🌋',name:'Puissance économique',  desc:'Gagne 1 Brd€ au total',         prog:()=>[g.lifetime,1e15],   reward:{rep:9}},
   {id:'t1x',  icon:'🌌',name:'Maître de l\'univers', desc:'Gagne 1 Tn€ au total',          prog:()=>[g.lifetime,1e18],   reward:{rep:30}},
-  {id:'c100k',icon:'🦾',name:'Bras bionique',         desc:'Travaille 100 000 fois',        prog:()=>[g.clicks,1e5],      reward:{rep:5}},
-  {id:'c1m',  icon:'🤖',name:'Cyborg du travail',    desc:'Travaille 1 000 000 de fois',   prog:()=>[g.clicks,1e6],      reward:{rep:6}},
+  {id:'c100k',icon:'🦾',name:'Bras bionique',         desc:'Travaille 25 000 fois',         prog:()=>[g.clicks,25000],    reward:{rep:5}},
+  {id:'c1m',  icon:'🤖',name:'Cyborg du travail',    desc:'Travaille 100 000 fois',        prog:()=>[g.clicks,1e5],      reward:{rep:6}},
   {id:'e500', icon:'🏙️',name:'Ville entreprise',      desc:'Possède 500 employés/outils',   prog:()=>[owned_n(),500],     reward:{rep:10}},
   {id:'e2000',icon:'🌆',name:'Mégalopole',            desc:'Possède 2 000 employés/outils', prog:()=>[owned_n(),2000],    reward:{rep:9}},
   {id:'s10',  icon:'🪐',name:'Omniprésent',           desc:'Possède les 10 secteurs',       prog:()=>[g.sectors.length,10],reward:{rep:15}},
@@ -129,7 +129,7 @@ const ACH=[
   {id:'gold500',icon:'🌈',name:'Main d\'or',           desc:'Attrape 500 contrats en or',    prog:()=>[g.goldens,500],     reward:{rep:15}},
   {id:'pl100',icon:'⌛',name:'Passionné',             desc:'Joue 100 heures',               prog:()=>[g.played/3600,100], reward:{rep:15}},
   {id:'c5k',icon:'🖱️',name:'Doigts agiles',desc:'Travaille 5 000 fois',prog:()=>[g.clicks,5000],reward:{rep:2}},
-  {id:'c500k',icon:'🕹️',name:'Main infatigable',desc:'Travaille 500 000 fois',prog:()=>[g.clicks,5e5],reward:{rep:6}},
+  {id:'c500k',icon:'🕹️',name:'Main infatigable',desc:'Travaille 50 000 fois',prog:()=>[g.clicks,50000],reward:{rep:6}},
   {id:'e25',icon:'🧑‍🤝‍🧑',name:'Équipe soudée',desc:'Possède 25 employés/outils',prog:()=>[owned_n(),25],reward:{rep:1}},
   {id:'e250',icon:'🏢',name:'Siège social',desc:'Possède 250 employés/outils',prog:()=>[owned_n(),250],reward:{rep:5}},
   {id:'e1000',icon:'🏙️',name:'Cité du travail',desc:'Possède 1 000 employés/outils',prog:()=>[owned_n(),1000],reward:{rep:7}},
@@ -299,7 +299,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.20'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.21'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1296,6 +1296,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.21',items:['Succès de clics rééquilibrés : avec la limite de 12 actions par seconde, les objectifs de 100 000 / 500 000 / 1 000 000 de clics étaient trop longs. Ils passent à 25 000 / 50 000 / 100 000 (les succès déjà obtenus sont conservés).']},
   {v:'0.3.20',items:['Les actions (clics et barre d\'espace) sont limitées à 12 par seconde, pour garder un classement équitable.']},
   {v:'0.3.19',items:['Nouveau : les annonces ! Le créateur du jeu peut afficher un message au milieu de l\'écran de tous les joueurs (maintenance, événement, nouveauté).']},
   {v:'0.3.18',items:['La fenêtre de mise à jour fonctionne maintenant aussi depuis la version claude.ai : elle s\'affiche pendant que tu joues dès qu\'une nouvelle version est publiée.']},
