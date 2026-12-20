@@ -299,7 +299,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.18'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.19'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -315,7 +315,7 @@ function httpDb(url,pid){
     }}),
     collection:c=>({
       orderBy:()=>({limit:()=>({onSnapshot:(ok,err)=>{
-        const poll=async()=>{ try{ const r=await fetch(url,{redirect:'follow'}),j=await r.json(); if(!j.ok)throw 0; LB.remote={}; j.list.forEach(v=>{LB.remote[v.id]=Number(v.best)||0;}); ok({empty:!j.list.length,docs:j.list.map(v=>({id:v.id,data:()=>v}))}); }catch(e){ err&&err(e); } };
+        const poll=async()=>{ try{ const r=await fetch(url,{redirect:'follow'}),j=await r.json(); if(!j.ok)throw 0; LB.remote={}; j.list.forEach(v=>{LB.remote[v.id]=Number(v.best)||0;}); try{ checkAnnounce(j.announce); }catch(x){} ok({empty:!j.list.length,docs:j.list.map(v=>({id:v.id,data:()=>v}))}); }catch(e){ err&&err(e); } };
         pollFn=poll; poll(); setInterval(poll,30000);
       }})}),
       get:async()=>{ throw new Error('indisponible'); }
@@ -1243,6 +1243,22 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 // ---- Détection d'une nouvelle version : avertit les joueurs dont la page est restée ouverte ----
 let updShown=false;
+// ---- Annonces du propriétaire (onglet « Annonce » du tableur) ----
+let annOpen=false;
+function checkAnnounce(a){
+  if(annOpen||!a||!a.id||!a.text||!g.company)return;
+  const key=SAVE_KEY+'-ann'; if(localStorage.getItem(key)===a.id)return;
+  if(document.querySelector('#news:not(.hidden),#intro:not(.hidden),#tuto:not(.hidden)'))return; // on réessaiera au prochain relevé
+  annOpen=true;
+  const ov=document.createElement('div'); ov.className='modal'; ov.style.zIndex=90;
+  const card=document.createElement('div'); card.className='card news';
+  const h=document.createElement('h3'); h.textContent='📢 Annonce';
+  const p=document.createElement('p'); p.textContent=String(a.text).slice(0,600); p.style.whiteSpace='pre-wrap';
+  const ok=document.createElement('button'); ok.className='gold'; ok.textContent='J\'ai compris';
+  ok.onclick=()=>{ localStorage.setItem(key,a.id); ov.remove(); annOpen=false; };
+  card.append(h,p,ok); ov.appendChild(card); document.body.appendChild(ov); Sound.rank();
+}
+
 const UPD_URL='https://rabichoufleur87.github.io/Capitalist/game.js'; // source de vérité des versions (marche aussi depuis claude.ai)
 async function checkUpdate(){
   if(updShown||!navigator.onLine)return;
@@ -1270,6 +1286,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.19',items:['Nouveau : les annonces ! Le créateur du jeu peut afficher un message au milieu de l\'écran de tous les joueurs (maintenance, événement, nouveauté).']},
   {v:'0.3.18',items:['La fenêtre de mise à jour fonctionne maintenant aussi depuis la version claude.ai : elle s\'affiche pendant que tu joues dès qu\'une nouvelle version est publiée.']},
   {v:'0.3.17',items:['Gains hors-ligne limités à 45 minutes maximum (la compétence « Direction déléguée » améliore seulement le rendement, plus la durée).','39 nouveaux succès : il y en a maintenant 100 au total (revenu par seconde, fortune, quêtes, bourse, crises, pays, décisions…).']},
   {v:'0.3.16',items:['Dès qu\'une mise à jour sort, une fenêtre s\'affiche au milieu de l\'écran avec ce qui change et un bouton « Recharger maintenant » (vérification toutes les 30 secondes).']},

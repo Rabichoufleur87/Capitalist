@@ -35,6 +35,23 @@ function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
+// Onglet « Annonce » : écris ton message en A2 et mets « oui » en B2 pour l'afficher chez tous les joueurs.
+function announce_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Annonce');
+  if (!sh) {
+    sh = ss.insertSheet('Annonce');
+    sh.appendRow(['message (cellule A2)', 'actif ? (oui / non, cellule B2)']);
+    sh.appendRow(['Écris ici ton message pour tous les joueurs', 'non']);
+    sh.setFrozenRows(1); sh.setColumnWidth(1, 520);
+  }
+  const v = sh.getRange(2, 1, 1, 2).getValues()[0];
+  const text = String(v[0] || '').trim().slice(0, 600), on = String(v[1] || '').trim().toLowerCase() === 'oui';
+  if (!on || !text) return null;
+  let h = 0; for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+  return { id: 'a' + (h >>> 0).toString(36), text: text };
+}
+
 function doGet(e) {
   const sh = sheet_('Classement', ['id', 'nom', 'record', 'titre', 'stats', 'maj']);
   const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues() : [];
@@ -43,7 +60,7 @@ function doGet(e) {
     let st = null; try { st = JSON.parse(r[4]); } catch (err) {}
     return { id: String(r[0]), name: String(r[1]), best: Number(r[2]) || 0, title: String(r[3]), st: st };
   }).sort((a, b) => b.best - a.best).slice(0, 30);
-  return json_({ ok: true, list: list });
+  return json_({ ok: true, list: list, announce: announce_() });
 }
 
 function doPost(e) {
