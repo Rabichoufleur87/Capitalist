@@ -31,13 +31,14 @@ SECTORS.push(
 SECTORS.forEach(s=>s.starter=['mode','conseil','resto'].includes(s.id));
 const PROD=0.08; // vitesse de production globale (plus petit = jeu plus long)
 const M=[1,20,300,5000,80000,1.5e6,4e7,1e9,3e10,1e12]; // multiplicateur de revenu selon l'ordre de déblocage
+const SM={mode:1,conseil:1,resto:1,tech:5000,immo:8e4,hotel:1.5e6,sante:4e7,energie:1e9,luxe:3e10,espace:1e12}; // échelle de prix/revenus FIXE par secteur (indépendante de l'ordre d'achat)
 const SPRICE={mode:6e4,conseil:6e4,resto:6e4,tech:1e6,immo:1e7,hotel:3e8,sante:3e10,energie:5e12,luxe:4e15,espace:6e18}; // prix par filiale
 const PRICES_OLD=[0,6e4,6e5,6e6,6e7,2e9,1e11,8e12,6e14,5e16]; // prix des filiales (exorbitants à la fin)
 const sector=id=>SECTORS.find(s=>s.id===id);
 
 let BUILDINGS=[];
 function refreshBuildings(){
-  BUILDINGS=g.sectors.flatMap((sid,i)=>sector(sid).buildings.map(b=>({...b,base:b.base*M[i],cps:b.cps*M[i]*PROD,sec:sid})));
+  BUILDINGS=g.sectors.flatMap(sid=>sector(sid).buildings.map(b=>({...b,base:b.base*SM[sid],cps:b.cps*SM[sid]*PROD,sec:sid})));
 }
 
 const UPGRADES = [
@@ -259,7 +260,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.12'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.13'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -437,7 +438,7 @@ function buyCountry(id){
 // ---- Paliers (10 par entreprise) ----
 const TIER_MULT=1.5;
 const TIER_NAMES=['Processus optimisés','Formation continue','Outils numériques','Marketing ciblé','Partenariats stratégiques','Certification qualité','Automatisation','Marque forte','Expansion internationale','Excellence mondiale'];
-const tierCost=(sec,k)=>Math.ceil(1000*M[Math.max(0,g.sectors.indexOf(sec))]*Math.pow(5,k)*cfx('upCost')*Math.pow(0.97,tl('tier1')));
+const tierCost=(sec,k)=>Math.ceil(1000*(SM[sec]||1)*Math.pow(5,k)*cfx('upCost')*Math.pow(0.97,tl('tier1')));
 function buildTiers(){
   const el=$('tiers'); if(!isSector(tab)){ el.innerHTML=''; return; }
   const lv=g.tiers[tab]||0;
@@ -1177,6 +1178,7 @@ if(!g.company)startIntro(false); else log(`Content de vous revoir, ${g.boss} !`)
 // ---- Fenêtre « Quoi de neuf ? » : affiche les nouveautés depuis la dernière visite ----
 // À chaque mise à jour : augmenter APP_VERSION et ajouter une entrée EN HAUT de cette liste.
 const CHANGELOG=[
+  {v:'0.3.13',items:['Les prix et les revenus des équipes dépendent maintenant du secteur, plus de l\'ordre dans lequel tu l\'achètes : la Boutique de mode, le Cabinet de conseil et le Restaurant ont les mêmes prix de départ, même si tu les rachètes en dernier.','Les secteurs avancés (Agence web, Immobilier, Hôtellerie, Santé, Énergie, Luxe, Espace) gardent des prix croissants et cohérents.']},
   {v:'0.3.12',items:['Correction : la fiche de statistiques d\'un joueur s\'ouvre de nouveau quand on clique sur sa ligne du classement.','Correction : les noms longs ne sont plus coupés d\'une lettre dans le classement.']},
   {v:'0.3.11',items:['Les effets des décisions et événements sont beaucoup plus courts : 2 minutes maximum pour un petit effet, jusqu\'à 30 secondes pour un effet très fort (×2 ou ×0,5). Moins d\'effets empilés en même temps.']},
   {v:'0.3.10',items:['Les effets en cours (décisions et événements) ont leur propre bandeau lisible sous l\'en-tête, sans masquer tes chiffres : secteur, cause, bonus ▲ en vert ou malus ▼ en rouge, et temps restant.']},
