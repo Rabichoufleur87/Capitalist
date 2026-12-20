@@ -67,6 +67,24 @@
     <p class="hint"></p>
   </section>
 
+  <section class="panel wide" data-tab="planet">
+    <h2 id="pl-title"></h2>
+    <p class="hint" id="pl-desc"></p>
+    <div class="stat-grid">
+      <div class="stat"><span>⚡</span><div><div class="label">Énergie (produite / demandée)</div><b id="pl-en"></b></div></div>
+      <div class="stat"><span>⛏️</span><div><div class="label">Brut en stock</div><b id="pl-raw"></b></div></div>
+      <div class="stat"><span>💠</span><div><div class="label">Raffiné en stock</div><b id="pl-rf"></b></div></div>
+      <div class="stat"><span>💹</span><div><div class="label">Cours du marché</div><b id="pl-mk"></b></div></div>
+    </div>
+    <div id="pl-ev" class="plev"></div>
+    <div class="pl-actions"><button id="pl-prosp" class="big"></button></div>
+    <div class="pl-actions">
+      <button data-sell="raw:0.25"></button><button data-sell="raw:1"></button><button data-sell="rf:0.25"></button><button data-sell="rf:1"></button>
+    </div>
+    <p class="hint">Le cours baisse quand tu vends et remonte doucement : vends par petites quantités quand il est haut. Sans énergie suffisante, tout ralentit.</p>
+    <div id="pl-mods"></div>
+  </section>
+
   <section class="panel wide" data-tab="bourse">
     <div class="bourse-head">
       <h2>Bourse <span class="live">● en direct</span> <button class="i" data-i="bourse" aria-label="Plus d'infos">i</button></h2>
