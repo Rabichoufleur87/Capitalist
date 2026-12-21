@@ -466,7 +466,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.22'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.23'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1305,8 +1305,8 @@ function goEarth(){
   if(!exiled())return; const e=g.earth,col=g.sectors.filter(isPl);
   let sec,e0=e;
   if(!e0){ // joueur déjà parti avant cette mise à jour : on reconstruit sa Terre depuis ses archives (paliers, pays)
-    sec=BASE.filter(b=>(g.tiers&&g.tiers[b.id]>0)||(g.bought&&g.bought[b.id])).map(b=>b.id); if(!sec.includes('conseil'))sec.unshift('conseil');
-    e0={cash:startCash(),owned:{},dec:[],lev:null,regime:null,pf:null,q:null,sec};
+    sec=BASE.filter(b=>(g.tiers&&g.tiers[b.id]>0)||(g.bought&&g.bought[b.id])).map(b=>b.id); if(!sec.includes('conseil'))sec.unshift('conseil'); if(!sec.includes('espace'))sec.push('espace');
+    e0={cash:Math.max(startCash(),g.lifetime*0.05),owned:{},dec:[],lev:null,regime:null,pf:null,q:null,sec};
   }
   g.colSec=col; g.sectors=(e0.sec&&e0.sec.length?e0.sec:['conseil']).filter(x=>sector(x)&&!isPl(x)); g.cash=e0.cash||0; g.owned=e0.owned||{}; g.dec=e0.dec||[]; g.lev=e0.lev||null; g.regime=e0.regime||null;
   if(e0.pf)g.pf=e0.pf; g.q=e0.q||null; g.earth=null; initMarket(); refreshBuildings(); buildSectors(); buildStocks(); renderTabs(); setTab(g.sectors[0]); Sound.rank(); log('🌍 Retour sur Terre'); render(); save();
@@ -1627,7 +1627,7 @@ if(localStorage.getItem(SAVE_KEY+'-mute')==='0'){Sound.on=false;$('mute').textCo
 $('save').onclick=()=>{ save(); log('Partie sauvegardée.'); toast({head:'💾',name:'Sauvegardé',desc:'Ta partie est enregistrée.'}); };
 $('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et tes titres seront supprimés définitivement.','Tout effacer',async()=>{ try{ if(LB.db&&LB.db.drop)await Promise.race([LB.db.drop(),new Promise(r=>setTimeout(r,2500))]); else if(LB.db&&LB.id)await Promise.race([LB.db.doc('leaderboard/'+LB.id).delete(),new Promise(r=>setTimeout(r,2500))]); }catch(e){} localStorage.removeItem(SAVE_KEY); g.company=''; location.reload(); });
 
-initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(!b)return; if(b.dataset.go==='earth'){ askConfirm('Retour sur Terre','Tu retrouves ton empire terrestre. Tes colonies sont mises en pause (rien ne se perd) et tu pourras y retourner quand tu veux.','Retourner',goEarth); return; } if(b.dataset.go==='col'){ goColonies(); return; } setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
+initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(!b)return; if(b.dataset.go==='earth'){ goEarth(); return; } if(b.dataset.go==='col'){ goColonies(); return; } setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
 function bindExtras(){
   if($('chal-offer'))$('chal-offer').onclick=startChallenge;
   $('ver').textContent='Mon Entreprise · version v'+APP_VERSION;
@@ -1732,6 +1732,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.23',items:['🌍 Passer de la Terre aux colonies (et inversement) est instantané, sans confirmation.','Les joueurs déjà partis sur la Lune retrouvent une Terre avec un capital de départ pour tout racheter.','Les colonies perdues à cause d\'un autre onglet sont retrouvées automatiquement.']},
   {v:'0.3.22',items:['🌍 Retour sur Terre : depuis les colonies, le bouton « Terre » te ramène sur ton empire (rien n\'est perdu) et « Colonies » te remet en orbite.','Nouvelles stats : l\'onglet Succès sépare maintenant la Terre et les colonies.','Colonies : carte stratégique, tutoriel et bulles d\'aide, classement des colonies.']},
   {v:'0.3.21',items:['Succès de clics rééquilibrés : avec la limite de 12 actions par seconde, les objectifs de 100 000 / 500 000 / 1 000 000 de clics étaient trop longs. Ils passent à 25 000 / 50 000 / 100 000 (les succès déjà obtenus sont conservés).']},
   {v:'0.3.20',items:['Les actions (clics et barre d\'espace) sont limitées à 12 par seconde, pour garder un classement équitable.']},
