@@ -1502,7 +1502,11 @@ function render(){
   if(tab==='prestige')updatePrestige();
   document.querySelectorAll('[data-sec] button').forEach(b=>{ const id=b.closest('[data-sec]').dataset.sec; if(isPl(id)){ setTx(b,'Coloniser'); const q=planetGoal(id); b.disabled=q[0]<q[1]; return; } const p=sectorPrice(id); setTx(b,'Débloquer · '+fmt(p)); b.disabled=g.cash<p; });
   document.querySelectorAll('[data-live]').forEach(el=>{ const id=el.dataset.live; if(!g.pl||!g.pl[id])return; const s=pst(id),st=pstat(id); setTx(el,'💰 '+fmtS(id,bal(id))+' · ⛏️ '+Math.floor(s.raw)+' · 💠 '+Math.floor(s.rf)+' · cours ×'+s.mk.toFixed(2)+(exiled()?'':' · en activité')); });
-  { const be=document.querySelector('[data-go="earth"]'),bc=document.querySelector('[data-go="col"]');
+  { const bc2=$('bgc'); if(bc2){
+      if(exiled()&&g.earth){ bc2.classList.remove('hidden'); bc2.dataset.go='earth'; setTx($('bgc-l'),'🌍 Terre'); setTx($('bgc-v'),fmt(g.earth.cash)+(g.earth.rate>0?' ↗':'')); }
+      else if(!exiled()&&g.colSec&&g.colSec.length){ const id=g.colSec[g.colSec.length-1],s2=pst(id); bc2.classList.remove('hidden'); bc2.dataset.go='col'; setTx($('bgc-l'),'🪐 Colonies'); setTx($('bgc-v'),sector(id).icon+' '+fmtS(id,bal(id))+' · ⛏️ '+Math.floor(s2.raw)+' · 💠 '+Math.floor(s2.rf)); }
+      else bc2.classList.add('hidden'); } }
+  { const be=document.querySelector('#tabs [data-go="earth"]'),bc=document.querySelector('#tabs [data-go="col"]');
     if(be)setTx(be,'🌍 Terre · '+fmt(g.earth?g.earth.cash:0)+(g.earth&&g.earth.rate>0?' ↗':''));
     if(bc&&g.colSec&&g.colSec.length){ const id=g.colSec[g.colSec.length-1],s=pst(id); setTx(bc,'🪐 Colonies · '+sector(id).icon+' '+fmtS(id,bal(id))+' · ⛏️ '+Math.floor(s.raw)+' · 💠 '+Math.floor(s.rf)); } }
   document.querySelectorAll('[data-goal]').forEach(el=>{ const id=el.dataset.goal,q=planetGoal(id),t='Objectif : gagner '+q[2](q[1])+' au total ('+q[3]+') · '+q[2](Math.min(q[0],q[1]))+' / '+q[2](q[1]); setTx(el,t); const i=document.querySelector('[data-gb="'+id+'"]'); if(i)i.style.width=Math.min(100,q[0]/q[1]*100)+'%'; });
@@ -1663,7 +1667,7 @@ if(localStorage.getItem(SAVE_KEY+'-mute')==='0'){Sound.on=false;$('mute').textCo
 $('save').onclick=()=>{ save(); log('Partie sauvegardée.'); toast({head:'💾',name:'Sauvegardé',desc:'Ta partie est enregistrée.'}); };
 $('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et tes titres seront supprimés définitivement.','Tout effacer',async()=>{ try{ if(LB.db&&LB.db.drop)await Promise.race([LB.db.drop(),new Promise(r=>setTimeout(r,2500))]); else if(LB.db&&LB.id)await Promise.race([LB.db.doc('leaderboard/'+LB.id).delete(),new Promise(r=>setTimeout(r,2500))]); }catch(e){} localStorage.removeItem(SAVE_KEY); g.company=''; location.reload(); });
 
-initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(!b)return; if(b.dataset.go==='earth'){ goEarth(); return; } if(b.dataset.go==='col'){ goColonies(); return; } setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
+initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('bgc').onclick=()=>{ if($('bgc').dataset.go==='earth')goEarth(); else goColonies(); }; $('tabs').onclick=e=>{const b=e.target.closest('button'); if(!b)return; if(b.dataset.go==='earth'){ goEarth(); return; } if(b.dataset.go==='col'){ goColonies(); return; } setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
 function bindExtras(){
   if($('chal-offer'))$('chal-offer').onclick=startChallenge;
   $('ver').textContent='Mon Entreprise · version v'+APP_VERSION;

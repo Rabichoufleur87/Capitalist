@@ -473,3 +473,9 @@ header{border-bottom:0}
 .lb-metrics{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
 .lb-metrics button{padding:6px 12px;border:0;border-radius:999px;background:#ffffff08;color:var(--mute);font:500 .8rem Inter,sans-serif;cursor:pointer}
 .lb-metrics button.on{background:var(--sur2,#181c26);color:var(--acc,#e3bf5a)}
+
+.stats .bgc{display:flex;flex-direction:column;text-align:left;font:inherit;color:inherit;cursor:pointer;border:0;background:var(--sur,#12151d);border-radius:12px;padding:9px 14px;min-width:0;transition:background .15s}
+.stats .bgc:hover{background:var(--sur2,#181c26)}
+.stats .bgc.hidden{display:none}
+.stats .bgc strong{font-size:.82rem;font-weight:600;color:var(--acc,#e3bf5a);white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:2px}
+@media(max-width:760px){.stats .bgc{grid-column:1/-1}}
