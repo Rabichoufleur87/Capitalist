@@ -1506,9 +1506,6 @@ function render(){
       if(exiled()&&g.earth){ bc2.classList.remove('hidden'); bc2.dataset.go='earth'; setTx($('bgc-l'),'🌍 Terre'); setTx($('bgc-v'),fmt(g.earth.cash)+(g.earth.rate>0?' ↗':'')); }
       else if(!exiled()&&g.colSec&&g.colSec.length){ const id=g.colSec[g.colSec.length-1],s2=pst(id); bc2.classList.remove('hidden'); bc2.dataset.go='col'; setTx($('bgc-l'),'🪐 Colonies'); setTx($('bgc-v'),sector(id).icon+' '+fmtS(id,bal(id))+' · ⛏️ '+Math.floor(s2.raw)+' · 💠 '+Math.floor(s2.rf)); }
       else bc2.classList.add('hidden'); } }
-  { const be=document.querySelector('#tabs [data-go="earth"]'),bc=document.querySelector('#tabs [data-go="col"]');
-    if(be)setTx(be,'🌍 Terre · '+fmt(g.earth?g.earth.cash:0)+(g.earth&&g.earth.rate>0?' ↗':''));
-    if(bc&&g.colSec&&g.colSec.length){ const id=g.colSec[g.colSec.length-1],s=pst(id); setTx(bc,'🪐 Colonies · '+sector(id).icon+' '+fmtS(id,bal(id))+' · ⛏️ '+Math.floor(s.raw)+' · 💠 '+Math.floor(s.rf)); } }
   document.querySelectorAll('[data-goal]').forEach(el=>{ const id=el.dataset.goal,q=planetGoal(id),t='Objectif : gagner '+q[2](q[1])+' au total ('+q[3]+') · '+q[2](Math.min(q[0],q[1]))+' / '+q[2](q[1]); setTx(el,t); const i=document.querySelector('[data-gb="'+id+'"]'); if(i)i.style.width=Math.min(100,q[0]/q[1]*100)+'%'; });
   { const pb=$('pcur'); if(pb){ if(false){ const sc=sector(tab); pb.classList.remove('hidden'); const v=sc.icon+' '+sc.cur.name+' : '+fmtS(tab,bal(tab)); if(pb.textContent!==v)pb.textContent=v; } else pb.classList.add('hidden'); } }
   if(exiled()){
