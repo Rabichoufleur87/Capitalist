@@ -467,7 +467,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.25'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.26'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1153,7 +1153,7 @@ const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
   pid:'', cur:{}, curTot:{}, pl:{}, sells:0, plPeak:0, plEv:0, plCon:0, pact:0, ptal:{}, ptlPaid:0, susReg:0, susOver:0, dec:[], tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
-  shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false, ptuto:false, earth:null, colSec:null, gift3:false, bonusE:0,
+  shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false, ptuto:false, earth:null, colSec:null, gift3:false, gift90:false, bonusE:0,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
   owned:{}, bought:{}, mkt:{}, pf:{}, last:Date.now(),
   cps(){ return BUILDINGS.reduce((s,b)=>isPl(b.sec)?s:s+b.cps*(this.owned[b.id]||0)*Math.pow(TIER_MULT,this.tiers[b.sec]||0)*secFx(b.sec),0)*globalMult(); },
@@ -1527,8 +1527,8 @@ function build(){
 }
 
 function save(){
-  const {gift3,bonusE,earth,colSec,ptuto,pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({gift3,bonusE,earth,colSec,ptuto,pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
+  const {gift90,gift3,bonusE,earth,colSec,ptuto,pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({gift90,gift3,bonusE,earth,colSec,ptuto,pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function sanitizeSave(s){
   if(!s||typeof s!=='object'||Array.isArray(s))return null;
@@ -1561,6 +1561,7 @@ function sanitizeSave(s){
   ['cur','curTot'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ const n=s[k][i]; if(!isPl(i)||typeof n!=='number'||!isFinite(n)||n<0)delete s[k][i]; }); });
   if(isObj(s.talents)&&typeof TL_ALL!=='undefined')Object.keys(s.talents).forEach(i=>{ const t=TL_ALL.find(x=>x.id===i); if(!t)delete s.talents[i]; else s.talents[i]=Math.min(t.max,s.talents[i]); });
   if(typeof s.gift3!=='boolean')delete s.gift3;
+  if(typeof s.gift90!=='boolean')delete s.gift90;
   if(Array.isArray(s.colSec))s.colSec=[...new Set(s.colSec)].filter(isPl); else s.colSec=null;
   if(s.colSec&&!s.colSec.length)s.colSec=null;
   if(isObj(s.earth)){ const e=s.earth,n=v=>typeof v==='number'&&isFinite(v)&&v>=0?v:0;
@@ -1583,6 +1584,7 @@ function load(){
     { const have=new Set([...g.sectors,...(g.colSec||[])]),lost=PLANETS.map(p=>p.id).filter(id=>g.pl&&g.pl[id]&&!have.has(id)); // colonies orphelines (ancienne version ouverte dans un autre onglet) : on les retrouve
       if(lost.length)g.colSec=[...(g.colSec||[]),...lost]; }
     if(g.company&&!g.gift3){ g.gift3=true; g.bonusE=(g.bonusE||0)+3e21; } // cadeau : 3 Qd € à tous les joueurs (une seule fois)
+    if(g.company&&!g.gift90){ g.gift90=true; g.bonusE=(g.bonusE||0)+9e22; } // 2e cadeau : 90 Qd €
     if(exiled())wipeEarth(); else refreshBuildings();
     if(!exiled()&&g.bonusE>0){ g.cash+=g.bonusE; g.bonusE=0; }
     const away=Math.min((Date.now()-s.last)/1000,2700),fac=exiled()?0.5+0.1*pt('poff'):(g.perks.offline?Math.max(1,(0.5+0.1*tl('off1'))*cfx('offline')):Math.min(1.5,(0.5+0.1*tl('off1'))*cfx('offline')));
@@ -1736,6 +1738,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.26',items:['🎁 Nouveau cadeau : 90 Qd € offerts à chaque joueur, sur ta Terre (ils t\'attendent si tu es en colonie).']},
   {v:'0.3.25',items:['🎁 Cadeau : 3 Qd € offerts à chaque joueur, à récupérer sur ta Terre (ils t\'attendent si tu es en colonie).']},
   {v:'0.3.24',items:['🪐 Sur Terre, l\'onglet Planètes et le classement des colonies restent débloqués si tu as déjà colonisé.']},
   {v:'0.3.23',items:['🌍 Passer de la Terre aux colonies (et inversement) est instantané, sans confirmation.','Les joueurs déjà partis sur la Lune retrouvent une Terre avec un capital de départ pour tout racheter.','Les colonies perdues à cause d\'un autre onglet sont retrouvées automatiquement.']},
