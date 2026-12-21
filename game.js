@@ -157,7 +157,7 @@ function plTick(id,dt,off){
   s.con=(s.con||[]).filter(c=>s.t<c.until);
   if(s.d&&s.con.length<2&&s.t>=s.conAt){ const rfOk=st.hasRef&&Math.random()<0.5,k=rfOk?'rf':'raw',q=Math.max(k==='rf'?8:15,Math.floor(st.cap*(k==='rf'?0.12+Math.random()*0.15:0.3+Math.random()*0.25))),m=2+Math.random();
     s.con.push({id:++s.cid,k,q,v:Math.round(q*(k==='rf'?5:1)*PSC[id]*m*(1+0.1*pt('pcon'))),until:s.t+170+Math.random()*60}); s.conAt=s.t+(90+Math.random()*70)*(1-0.08*pt('pcfq')); }
-  if(id==='lune'&&st.sp>0&&exiled()){ s.au+=dt; if(s.au>=40/(1+st.sp)){ s.au=0; plSell(id,'raw',0.4,0.9); plSell(id,'rf',0.4,0.9); } }
+  if(id==='lune'&&st.sp>0){ s.au+=dt; if(s.au>=40/(1+st.sp)){ s.au=0; plSell(id,'raw',0.4,0.9); plSell(id,'rf',0.4,0.9); } }
 }
 function plDeliver(id,cid){ const s=pst(id),c=(s.con||[]).find(x=>x.id===cid); if(!c||s.t>=c.until)return false; if((c.k==='raw'?s.raw:s.rf)<c.q)return false;
   if(c.k==='raw')s.raw-=c.q; else s.rf-=c.q; s.con=s.con.filter(x=>x!==c); earnP(id,c.v); g.plCon=(g.plCon||0)+1; g.goldens++; g.pact=(g.pact||0)+1; return true; }
@@ -1316,7 +1316,7 @@ function leaveEarth(){ g.earth={rate:g.cps(),c0:g.cash,cash:g.cash,owned:g.owned
 // Travail en arrière-plan : la Terre rapporte pendant qu'on est en colonie, et les colonies produisent pendant qu'on est sur Terre
 const BGF=0.5;
 function bgTick(dt){
-  (g.colSec||[]).forEach(sc=>plTick(sc,dt)); // écosystème complet (marché, événements, contrats) ; seule la catapulte ne tire pas quand on est sur Terre
+  (g.colSec||[]).forEach(sc=>plTick(sc,dt)); // écosystème complet (marché, événements, contrats) ; la catapulte tire aussi
   if(g.earth&&g.earth.rate>0){ const x=g.earth.rate*dt*BGF; g.earth.cash+=x; g.total+=x; g.lifetime+=x; }
 }
 function goColonies(){
