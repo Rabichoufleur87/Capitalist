@@ -467,7 +467,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.29'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.30'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1297,26 +1297,32 @@ function updatePlanet(){
   (s.con||[]).forEach(c=>{ const el=box.querySelector('[data-cid="'+c.id+'"]'); if(!el)return; setTx(el.querySelector('.owned'),'· '+Math.max(0,Math.ceil(c.until-s.t))+' s'); el.querySelector('button').disabled=(c.k==='raw'?s.raw:s.rf)<c.q; });
 }
 // En colonie, plus de réputation : les récompenses sont des crédits ajoutés à chaque colonie (sans compter dans l'objectif)
-function colBonus(n){ g.cur=g.cur||{}; PLANETS.forEach(p=>{ if(g.sectors.includes(p.id))g.cur[p.id]=(g.cur[p.id]||0)+n*60*PSC[p.id]; }); return n*60+' crédits (×échelle de chaque colonie)'; }
+function colBonus(n){ g.cur=g.cur||{}; PLANETS.forEach(p=>{ if(g.sectors.includes(p.id)||(g.colSec||[]).includes(p.id))g.cur[p.id]=(g.cur[p.id]||0)+n*60*PSC[p.id]; }); return n*60+' crédits (×échelle de chaque colonie)'; }
 function wipeEarth(){
   g.cash=0; g.owned={}; g.dec=[]; // on garde paliers, améliorations et pays en archive (succès) g.lev=null; g.regime=null;
   STOCKS.forEach(x=>{ g.pf[x.id]={qty:0,avg:0}; });
   g.sectors=g.sectors.filter(isPl); refreshBuildings();
 }
-function leaveEarth(){ g.earth={cash:g.cash,owned:g.owned,dec:g.dec,lev:g.lev,regime:g.regime,pf:g.pf,q:g.q,sec:g.sectors.filter(x=>!isPl(x))}; g.colSec=null; }
+function leaveEarth(){ g.earth={rate:g.cps(),c0:g.cash,cash:g.cash,owned:g.owned,dec:g.dec,lev:g.lev,regime:g.regime,pf:g.pf,q:g.q,sec:g.sectors.filter(x=>!isPl(x))}; g.colSec=null; }
+// Travail en arrière-plan : la Terre rapporte pendant qu'on est en colonie, et les colonies produisent pendant qu'on est sur Terre
+const BGF=0.5;
+function bgTick(dt){
+  (g.colSec||[]).forEach(sc=>plTick(sc,dt,true));
+  if(g.earth&&g.earth.rate>0){ const x=g.earth.rate*dt*BGF; g.earth.cash+=x; g.total+=x; g.lifetime+=x; }
+}
 function goColonies(){
   const col=g.colSec||[]; if(!col.length)return; leaveEarth(); g.sectors=[...col]; g.colSec=null; g.q=null; wipeEarth(); g.lev=null; g.regime=null;
   const pid=plLastId&&g.sectors.includes(plLastId)?plLastId:g.sectors[0]; refreshBuildings(); renderTabs(); setTab(pid); Sound.rank(); log('🪐 Retour dans les colonies'); render(); save();
 }
 function goEarth(){
-  if(!exiled())return; const e=g.earth,col=g.sectors.filter(isPl);
+  if(!exiled())return; const e=g.earth,col=g.sectors.filter(isPl),gained=e&&e.c0!=null?e.cash-e.c0:0;
   let sec,e0=e;
   if(!e0){ // joueur déjà parti avant cette mise à jour : on reconstruit sa Terre depuis ses archives (paliers, pays)
     sec=BASE.filter(b=>(g.tiers&&g.tiers[b.id]>0)||(g.bought&&g.bought[b.id])).map(b=>b.id); if(!sec.includes('conseil'))sec.unshift('conseil'); if(!sec.includes('espace'))sec.push('espace');
     e0={cash:Math.max(startCash(),g.lifetime*0.05),owned:{},dec:[],lev:null,regime:null,pf:null,q:null,sec};
   }
   g.colSec=col; g.sectors=(e0.sec&&e0.sec.length?e0.sec:['conseil']).filter(x=>sector(x)&&!isPl(x)); g.cash=e0.cash||0; g.owned=e0.owned||{}; g.dec=e0.dec||[]; g.lev=e0.lev||null; g.regime=e0.regime||null;
-  if(e0.pf)g.pf=e0.pf; g.q=e0.q||null; g.earth=null; if(g.bonusE>0){ g.cash+=g.bonusE; g.bonusE=0; } initMarket(); refreshBuildings(); buildSectors(); buildStocks(); renderTabs(); setTab(g.sectors[0]); Sound.rank(); log('🌍 Retour sur Terre'); render(); save();
+  if(e0.pf)g.pf=e0.pf; g.q=e0.q||null; g.earth=null; if(g.bonusE>0){ g.cash+=g.bonusE; g.bonusE=0; } initMarket(); refreshBuildings(); buildSectors(); buildStocks(); renderTabs(); setTab(g.sectors[0]); Sound.rank(); log('🌍 Retour sur Terre'); if(gained>0){ log('💶 Pendant ton absence, ta Terre a rapporté '+fmt(gained)); toast({head:'🌍',name:'Retour sur Terre',desc:'+'+fmt(gained)+' gagnés pendant ton absence'}); } render(); save();
 }
 function colonize(p){
   g.sectors.push(p.id); g.cur=g.cur||{}; g.cur[p.id]=(g.cur[p.id]||0)+160*PSC[p.id]; // capital de départ // petit capital de départ
@@ -1572,7 +1578,7 @@ function sanitizeSave(s){
   if(Array.isArray(s.colSec))s.colSec=[...new Set(s.colSec)].filter(isPl); else s.colSec=null;
   if(s.colSec&&!s.colSec.length)s.colSec=null;
   if(isObj(s.earth)){ const e=s.earth,n=v=>typeof v==='number'&&isFinite(v)&&v>=0?v:0;
-    s.earth={cash:n(e.cash),owned:isObj(e.owned)?Object.fromEntries(Object.entries(e.owned).filter(([k,v])=>typeof v==='number'&&isFinite(v)&&v>=0).map(([k,v])=>[k,Math.floor(v)])):{},dec:Array.isArray(e.dec)?e.dec.filter(x=>x&&sector(x.sec)&&isFinite(x.m)&&x.m>0&&x.m<=10&&isFinite(x.from)&&isFinite(x.until)).slice(0,20):[],lev:null,regime:null,
+    s.earth={rate:n(e.rate),c0:n(e.c0),cash:n(e.cash),owned:isObj(e.owned)?Object.fromEntries(Object.entries(e.owned).filter(([k,v])=>typeof v==='number'&&isFinite(v)&&v>=0).map(([k,v])=>[k,Math.floor(v)])):{},dec:Array.isArray(e.dec)?e.dec.filter(x=>x&&sector(x.sec)&&isFinite(x.m)&&x.m>0&&x.m<=10&&isFinite(x.from)&&isFinite(x.until)).slice(0,20):[],lev:null,regime:null,
       pf:isObj(e.pf)?Object.fromEntries(Object.entries(e.pf).filter(([k,m])=>STOCKS.some(x=>x.id===k)&&isObj(m)&&isFinite(m.qty)&&m.qty>=0&&isFinite(m.avg))):null,q:(isObj(e.q)&&Array.isArray(e.q.list))?e.q:null,
       sec:Array.isArray(e.sec)?[...new Set(e.sec)].filter(x=>sector(x)&&!isPl(x)):['conseil']}; } else s.earth=null;
   if(s.q&&!(isObj(s.q)&&Array.isArray(s.q.list)))s.q=null;
@@ -1595,7 +1601,8 @@ function load(){
     if(exiled())wipeEarth(); else refreshBuildings();
     if(!exiled()&&g.bonusE>0){ g.cash+=g.bonusE; g.bonusE=0; }
     const away=Math.min((Date.now()-s.last)/1000,2700),fac=exiled()?0.5+0.1*pt('poff'):(g.perks.offline?Math.max(1,(0.5+0.1*tl('off1'))*cfx('offline')):Math.min(1.5,(0.5+0.1*tl('off1'))*cfx('offline')));
-    if(away>10)g.sectors.forEach(sc=>{ if(isPl(sc))for(let i=0,n=Math.floor(away*fac);i<n;i++)plTick(sc,1,true); });
+    if(away>10)[...g.sectors,...(g.colSec||[])].forEach(sc=>{ if(isPl(sc))for(let i=0,n=Math.floor(away*fac);i<n;i++)plTick(sc,1,true); });
+    if(away>10&&g.earth&&g.earth.rate>0){ const x=g.earth.rate*away*fac*BGF; g.earth.cash+=x; g.total+=x; g.lifetime+=x; }
     if(away>10&&g.cps()>0){ const x=g.cps()*away*fac; gain(x); log(`Pendant ton absence (${Math.round(away/60)} min), l'entreprise a rapporté ${fmt(x)}.`);}
   }catch(e){}
 }
@@ -1745,6 +1752,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.30',items:['⚙️ Travail en arrière-plan : ta Terre continue de rapporter (à moitié vitesse) pendant que tu es en colonie, et tes colonies continuent de produire pendant que tu es sur Terre.','✨ Nouveau style plus sobre : une seule police, moins de bordures, un seul accent doré.','Notifications plus discrètes, bloc « Progression » plus compact.']},
   {v:'0.3.29',items:['✨ Interface plus sobre : onglets alignés par rangée, panneaux épurés, journal plus compact.','🐛 Correction : l\'en-tête affichait encore « Crédits lunaires » après un retour sur Terre.']},
   {v:'0.3.28',items:['🧭 Onglets mieux rangés : « Mes entreprises » (de la moins chère à la plus chère), « Mes conquêtes » (Mondes, Colonies, Colonie lunaire) et « Gestion ».']},
   {v:'0.3.27',items:['🏴 Nouvel onglet « Mes conquêtes » : tes mondes conquis (la Lune…) et des ??? pour ceux qui restent à découvrir. Tu peux t\'y rendre directement depuis la Terre.']},
@@ -1796,7 +1804,7 @@ function showNews(){
 }
 showNews();
 let t=Date.now();
-setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); g.sectors.forEach(sc=>{ if(isPl(sc))plTick(sc,Math.min(dt,5)); }); g.played+=dt; if(perkOn('autoclick')&&g.company)gain(g.click()*10*dt); render(); },100);
+setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); g.sectors.forEach(sc=>{ if(isPl(sc))plTick(sc,Math.min(dt,5)); }); bgTick(Math.min(dt,5)); g.played+=dt; if(perkOn('autoclick')&&g.company)gain(g.click()*10*dt); render(); },100);
 
 document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   const id=tab,b=e.target.closest('button'); if(!b||!isPl(id)||!isSector(id))return; const s=pst(id);
