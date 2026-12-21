@@ -233,7 +233,7 @@ function plTick(id,dt,off){
       const inc=((st.mineR+0.3-st.refR)*st.unit+st.refR/st.ratio*5*st.unit)*s.mk,put=(k,v)=>{ (ph.d[k]=ph.d[k]||[]).push(v); if(ph.d[k].length>72)ph.d[k].shift(); };
       put('cred',(g.cur&&g.cur[id])||0); put('inc',inc); put('raw',s.raw); put('rf',s.rf); put('mk',s.mk); put('pop',s.pop); put('fd',s.fd); put('cat',s.catR||0); put('en',st.demand>0?100*st.supply/st.demand:100); } }
   s.ma=(s.ma||0)+dt; // le cours évolue d'un coup toutes les secondes
-  while(s.ma>=1){ s.ma-=1; s.trg=Math.min(1.9,Math.max(0.2,(s.trg||1)+(1-(s.trg||1))*0.015+(Math.random()-0.5)*0.16)); /* tendance lente (haussière / baissière) */ s.mk+=(s.trg-s.mk)*0.12+(Math.random()-0.5)*0.1; s.mk=Math.min(2,Math.max(0.02,s.mk)); { const prev=s.hist.length?s.hist[s.hist.length-1]:1; s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>40)s.hist.shift(); if(s.mk>(s.bestMk||1))s.bestMk=s.mk; if(s.mk>prev+0.02&&tab===id&&!off)Sound.up(); } }
+  while(s.ma>=1){ s.ma-=1; s.trg=Math.min(2,Math.max(0.03,(s.trg||1)+(1-(s.trg||1))*0.02+(Math.random()-0.5)*0.5)); /* tendance lente (haussière / baissière) */ s.mk+=(s.trg-s.mk)*0.2+(Math.random()-0.5)*0.06; s.mk=Math.min(2,Math.max(0.02,s.mk)); { const prev=s.hist.length?s.hist[s.hist.length-1]:1; s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>40)s.hist.shift(); if(s.mk>(s.bestMk||1))s.bestMk=s.mk; if(s.mk>prev+0.02&&tab===id&&!off)Sound.up(); } }
   s.con=(s.con||[]).filter(c=>s.t<c.until);
   if(s.d&&s.con.length<2&&s.t>=s.conAt){ const rfOk=st.hasRef&&Math.random()<0.5,k=rfOk?'rf':'raw',q=Math.max(k==='rf'?8:15,Math.floor(st.cap*(k==='rf'?0.12+Math.random()*0.15:0.3+Math.random()*0.25))),m=2+Math.random();
     s.con.push({id:++s.cid,k,q,v:Math.round(2.5*q*(k==='rf'?5:1)*PSC[id]*m*(1+0.1*pt('pcon'))*(1+0.08*(st.ant||0)+st.R.con)),until:s.t+170+Math.random()*60}); s.conAt=s.t+(90+Math.random()*70)*(1-0.08*pt('pcfq'))/(1+0.1*(st.ant||0)); }
@@ -547,7 +547,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.4.2'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.4.3'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1907,6 +1907,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.4.3',items:['💹 Colonie lunaire : le cours du minerai varie maintenant vraiment de 1 à 100, avec de vrais pics et de vraies chutes.']},
   {v:'0.4.2',items:['🎨 Thèmes : une seule police partout, textes et boutons plus lisibles en thème clair.','🐛 Classement : correction de l\'affichage cassé en thème clair (lignes superposées).']},
   {v:'0.4.1',items:['🔬 L\'arbre de recherche est retiré : le laboratoire donne désormais +10 % de minerai aux mines collées à lui.','💸 Les technologies déjà étudiées et tes points de recherche sont convertis en crédits automatiquement.']},
   {v:'0.4.0',items:['🎬 La grande mise à jour des colonies : une animation te présente tout (Paramètres → revoir l\'animation).','🌑 Colonies simplifiées : cases grises, 4 bâtiments (centrale, mine, entrepôt, laboratoire) et 2 ressources (énergie, minerai). Plus de colons, vivres, alliage ni incidents.','💹 Cours du minerai de 1 à 100, qui change chaque seconde, avec vente automatique.','🔬 Nouvel arbre de recherche : 20 technologies, alimentées par tes laboratoires.','🌗 Thèmes clair et sombre (bouton rond en haut à droite) et nouveaux décors pour la Terre et la Lune.','💸 Les bâtiments supprimés (habitats, raffineries, serres, comptoirs, boucliers, antennes, catapulte) et ton alliage sont remboursés automatiquement.']},
