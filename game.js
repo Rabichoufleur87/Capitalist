@@ -466,7 +466,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.21'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.22'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1730,6 +1730,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.22',items:['🌍 Retour sur Terre : depuis les colonies, le bouton « Terre » te ramène sur ton empire (rien n\'est perdu) et « Colonies » te remet en orbite.','Nouvelles stats : l\'onglet Succès sépare maintenant la Terre et les colonies.','Colonies : carte stratégique, tutoriel et bulles d\'aide, classement des colonies.']},
   {v:'0.3.21',items:['Succès de clics rééquilibrés : avec la limite de 12 actions par seconde, les objectifs de 100 000 / 500 000 / 1 000 000 de clics étaient trop longs. Ils passent à 25 000 / 50 000 / 100 000 (les succès déjà obtenus sont conservés).']},
   {v:'0.3.20',items:['Les actions (clics et barre d\'espace) sont limitées à 12 par seconde, pour garder un classement équitable.']},
   {v:'0.3.19',items:['Nouveau : les annonces ! Le créateur du jeu peut afficher un message au milieu de l\'écran de tous les joueurs (maintenance, événement, nouveauté).']},
