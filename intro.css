@@ -1,0 +1,63 @@
+/* ===== Vidéo d'introduction des mondes (toujours sombre) ===== */
+.pv .pvs{overflow:hidden}
+.pv-space{position:absolute;inset:-40px;background:radial-gradient(1.5px 1.5px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 70%,#fff9,transparent),radial-gradient(1.5px 1.5px at 55% 12%,#fff,transparent),radial-gradient(1px 1px at 72% 60%,#fff9,transparent),radial-gradient(2px 2px at 88% 25%,#ffe9b8,transparent),radial-gradient(1px 1px at 20% 90%,#fff9,transparent),radial-gradient(1px 1px at 92% 88%,#fff,transparent),radial-gradient(1px 1px at 45% 45%,#fff6,transparent);animation:pvdrift 18s linear infinite alternate}
+@keyframes pvdrift{to{transform:translate(-22px,-14px)}}
+.pv-ball{position:absolute;left:50%;top:40px;width:270px;height:270px;margin-left:-135px;border-radius:50%;animation:pvzoom 3.2s cubic-bezier(.2,.8,.2,1) both;box-shadow:inset -46px -24px 60px #000c,0 0 80px 6px var(--glow,#ffffff22)}
+.pv-ball.small{top:30px;width:130px;height:130px;margin-left:-65px;animation:pvzoom 1.6s both}
+@keyframes pvzoom{from{transform:scale(.15);opacity:0;filter:blur(6px)}to{transform:none;opacity:1;filter:none}}
+@keyframes pvspin{to{background-position:260px 0,0 0}}
+.b-moon{--glow:#9fb0ff33;background:radial-gradient(circle at 30% 28%,#f2f2f6,#aaaab8 55%,#50505c)}
+.b-moon::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle 22px at 30% 40%,#0003,transparent 70%),radial-gradient(circle 34px at 62% 28%,#0003,transparent 70%),radial-gradient(circle 16px at 54% 70%,#0004,transparent 70%),radial-gradient(circle 26px at 24% 72%,#0003,transparent 70%)}
+.b-mars{--glow:#ff6a2a55;background:radial-gradient(circle at 30% 28%,#ffb78a,#d05a2c 52%,#5a1f0e);background-blend-mode:normal}
+.b-mars::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse 70px 26px at 36% 54%,#7a2a1288,transparent 70%),radial-gradient(ellipse 50px 20px at 66% 34%,#7a2a1266,transparent 70%),radial-gradient(ellipse 60px 18px at 30% 24%,#ffffff55,transparent 70%)}
+.b-marsgreen{background:radial-gradient(circle at 30% 28%,#c4f5a8,#4cae4a 52%,#13421f);opacity:0;animation:pvgreen 5s 1.2s ease-in-out forwards}
+@keyframes pvgreen{to{opacity:1}}
+.b-venus{--glow:#ffc94a66;background:radial-gradient(circle at 30% 28%,#fff6c4,#f2c14a 52%,#9a5c12)}
+.b-venus::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(172deg,#ffffff30 0 8px,transparent 8px 22px,#a8681a30 22px 30px,transparent 30px 44px)}
+.b-europe{--glow:#8fdcff55;background:radial-gradient(circle at 30% 28%,#ffffff,#bfe0f2 52%,#486f90)}
+.b-europe::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(35deg,transparent 0 30px,#3a6a9a55 30px 32px),repeating-linear-gradient(-48deg,transparent 0 44px,#3a6a9a44 44px 46px)}
+.b-titan{--glow:#ff9a2a66;background:radial-gradient(circle at 30% 28%,#ffe0a0,#e8923c 52%,#6a300a)}
+.b-titan::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse 80px 30px at 40% 60%,#3a1a0455,transparent 70%),repeating-linear-gradient(8deg,#ffffff20 0 10px,transparent 10px 26px)}
+.b-proxima{--glow:#b98cff66;background:radial-gradient(circle at 30% 28%,#e6d2ff,#7a56c8 52%,#1e0c40)}
+.b-proxima::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle 4px at 30% 40%,#6ef0ff,transparent 70%),radial-gradient(circle 5px at 60% 55%,#ff8ad8,transparent 70%),radial-gradient(circle 3px at 48% 28%,#8affc9,transparent 70%),radial-gradient(circle 4px at 70% 72%,#6ef0ff,transparent 70%)}
+.pv-earth{position:absolute;right:90px;top:48px;width:70px;height:70px;border-radius:50%;background:radial-gradient(ellipse 14px 9px at 34% 42%,#46b36a 0 60%,transparent 62%),radial-gradient(circle at 30% 30%,#8fdcff,#2a78d8 50%,#0a2c6e 80%);box-shadow:inset -14px -8px 20px #000b,0 0 40px 4px #4aa0ff44;animation:vfade 1.6s 1.6s both}
+.pv-jup{position:absolute;left:40px;top:60px;width:170px;height:170px;border-radius:50%;background:repeating-linear-gradient(180deg,#e8c9a0 0 18px,#c98a58 18px 30px,#f3e2c4 30px 46px,#a85f3a 46px 58px);box-shadow:inset -30px -16px 40px #000c;animation:vfade 1.6s 1s both}
+.pv-ring{position:absolute;left:50%;top:128px;width:520px;height:120px;margin-left:-260px;border-radius:50%;border:14px solid #e8cf9a88;transform:rotate(-14deg);box-shadow:0 0 0 6px #b8956044;animation:vfade 1.6s 1.4s both;pointer-events:none}
+.pv-star{position:absolute;left:-30px;top:-70px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#fff0e0 0 9%,#ff8a5a 15%,#d4381f 26%,#ff4a2a66 46%,transparent 68%);animation:vfade 1.6s 1s both}
+.pv-title{position:absolute;left:0;right:0;top:330px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.pv-title small{letter-spacing:.3em;text-transform:uppercase;color:#e3bf5a;font-size:14px;animation:vfade 1s .6s both}
+.pv-title h1{margin:0;font-size:52px;line-height:1.05;font-weight:800;letter-spacing:-.02em;text-shadow:0 6px 40px #000;animation:vzoom 1.2s 1.2s cubic-bezier(.2,.8,.2,1) both}
+.pv-title span{font-size:21px;color:#c9c2b0;animation:vfade 1s 2s both}
+.pv-title.end{top:200px}.pv-title.end h1{font-size:46px}
+.pv-title .v-go{margin-top:18px}
+.pv-pills{top:108px!important;left:0!important;right:0!important;flex-direction:row!important;justify-content:center}
+.pv-map{top:196px!important;transform:translateX(-50%) scale(1.3)!important}
+.pv .vt svg{animation:none;opacity:1;transform:none}
+.pv .vt.tile{position:relative;width:58px;height:58px;padding:0;pointer-events:none}
+.pv-map .vt svg{opacity:0;transform:translateY(-30px) scale(.6);animation:vdrop .6s var(--d,0s) cubic-bezier(.3,1.4,.5,1) forwards}
+.pv-map{grid-template-columns:repeat(7,58px)}
+/* démos de la particularité */
+.pvd{position:absolute;left:60px;right:60px;top:112px;height:290px;display:flex;align-items:center;justify-content:center;gap:34px}
+.pvd-grid{display:grid;gap:6px;padding:10px;border-radius:14px;background:#0008;position:relative}
+.pvd-grid.g3{grid-template-columns:repeat(3,74px)}.pvd-grid.g3 .vt.tile{width:74px;height:74px}
+.pvd-grid.g7{grid-template-columns:repeat(7,58px)}
+.pvd-plus{position:absolute;top:3px;right:5px;color:#4ade80;font-size:15px;font-weight:800;opacity:0;animation:vfade .6s var(--d) both;text-shadow:0 1px 6px #000}
+.pvd-jet{position:absolute;top:10px;bottom:10px;left:10px;width:58px;border-radius:10px;background:linear-gradient(180deg,#8fdcff55,#8fdcff22);box-shadow:0 0 22px #8fdcff88,inset 0 0 0 2px #8fdcffaa;animation:pvjet 4.2s steps(7,end) .4s infinite}
+@keyframes pvjet{from{transform:translateX(0)}to{transform:translateX(448px)}}
+.pvd-terra{position:relative;width:190px;height:190px}
+.pvd-terra .pv-ball{left:0;top:0;margin:0;width:190px;height:190px;animation:none;box-shadow:inset -34px -18px 44px #000c,0 0 60px 4px #ff6a2a44}
+.pvd-terra .b-marsgreen{animation:pvgreen 4.2s .8s ease-in-out forwards}
+.pvd-bars{display:flex;flex-direction:column;gap:12px;width:300px}
+.pvd-bars i{font-style:normal;position:relative;display:block;padding:11px 16px;border-radius:10px;background:#181c26;font-size:17px;overflow:hidden;border:1px solid #ffffff14}
+.pvd-bars i::before{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:#16301f;animation:pvfill 2.6s .8s ease-out forwards;z-index:0}
+.pvd-bars i{z-index:0}
+@keyframes pvfill{to{width:var(--w)}}
+.pvd-dis{display:flex;gap:16px}
+.pvd-dis div{display:flex;flex-direction:column;align-items:center;gap:8px;width:120px;padding:20px 10px;border-radius:16px;background:#12151d;border:1px solid #ffffff18;opacity:0;animation:vfade .7s var(--d) both}
+.pvd-dis span{font-size:46px}.pvd-dis b{font-size:24px;color:#4ade80}
+.pvd-fuel{display:flex;align-items:center;gap:26px}
+.pvd-src{display:flex;flex-direction:column;align-items:center;font-size:20px;animation:vzoom .8s both}.pvd-src span{font-size:80px;filter:drop-shadow(0 0 18px #ff9a2a)}
+.pvd-dst{display:flex;align-items:center;gap:10px;opacity:0;animation:vfade .7s var(--d) both;font-size:30px}.pvd-dst i{font-style:normal;color:#e3bf5a;font-size:34px}.pvd-dst b{font-size:22px;color:#4ade80}
+.pvd-stars{position:absolute;inset:0;pointer-events:none}.pvd-stars i{position:absolute;top:10%;left:var(--x);font-style:normal;color:#c9a4ff;animation:vfall 3s var(--d) linear infinite;font-size:20px}
+.pvd-price{position:absolute;left:0;right:0;bottom:-34px;text-align:center;font-size:24px;color:#4ade80;font-weight:700;opacity:0;animation:vfade .7s 2.4s both}
+.pv-perk{bottom:40px!important;font-size:20px!important}

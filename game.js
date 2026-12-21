@@ -1354,7 +1354,7 @@ const TIC={plain:'',ore:'⛏️',ice:'🧊',geo:'🌋',sun:'☀️'},TNAME={plai
 function buildPlanetTab(){
   const id=tab,P=sector(id); if(!P||!P.planet)return; const s=pst(id); plSel=-1;
   $('pl-title').textContent=P.icon+' '+P.name; $('pl-desc').textContent=P.desc+' · monnaie : '+P.cur.name+' ('+P.cur.sym+') · rien ne vient de la Terre ni des autres mondes';
-  $('pl-help').onclick=startTuto; $('pl-docb').textContent=s.d?PDOC[s.d].i+' Doctrine '+PDOC[s.d].n.toLowerCase():'';
+  $('pl-help').onclick=startTuto; { const pi=$('pl-intro'); if(pi)pi.onclick=()=>playPlanetIntro(id); } $('pl-docb').textContent=s.d?PDOC[s.d].i+' Doctrine '+PDOC[s.d].n.toLowerCase():'';
   $('pl-doc').classList.toggle('hidden',!!s.d); $('pl-main').classList.toggle('hidden',!s.d);
   $('pl-doc').innerHTML='<div class="label">Choisis la doctrine de cette colonie (définitif) <button class="i" data-i="p_doc" aria-label="Plus d\'infos">i</button></div><div class="pl-docs">'+Object.keys(PDOC).map(k=>`<div class="item" data-doc="${k}"><div class="ic">${PDOC[k].i}</div><div class="info"><div class="name">${PDOC[k].n}</div><div class="desc">${PDOC[k].d}</div></div><button>Choisir</button></div>`).join('')+'</div>';
   $('pl-map').innerHTML=Array.from({length:PN},(_,i)=>`<button class="tile" data-i="${i}"><span class="tt"></span><span class="tb"></span><span class="tl"></span></button>`).join('');
@@ -1519,7 +1519,7 @@ function colonize(p){
   g.sectors.push(p.id); g.cur=g.cur||{}; g.cur[p.id]=(g.cur[p.id]||0)+160*PSC[p.id]; // capital de départ // petit capital de départ
   if(p.id==='lune'){ g.sectors=g.sectors.filter(x=>x!=='lune'); leaveEarth(); g.sectors.push('lune'); wipeEarth(); g.q=null; }
   refreshBuildings(); buildPlanets(); setTab(p.id); Sound.rank();
-  if(p.id==='lune'&&!g.ptuto)setTimeout(startTuto,700);
+  { const after=()=>{ if(p.id==='lune'&&!g.ptuto)setTimeout(startTuto,700); }; if(!pvSeen(p.id)){ pvAfter=after; setTimeout(()=>playPlanetIntro(p.id),450); } else after(); }
   log(`🪐 Nouvelle colonie : ${p.name}`); toast({head:'🪐',name:'Nouvelle colonie',desc:p.name}); render();
 }
 function buildPlanets(){
@@ -2051,6 +2051,60 @@ function playVid(direct){ if($('vid'))return; const e=document.createElement('di
   if(direct){ vidGo(0); return; }
   const cv=document.createElement('div'); cv.id='vid-cover'; cv.className='vid-cover'; cv.innerHTML='<div class="v-earth"></div><small>Mon Entreprise</small><h1>La grande mise à jour</h1><p>Une petite animation pour découvrir les nouveautés.</p><button id="vid-play" class="v-go" type="button">▶ Lancer · avec le son 🔊</button>'; $('vid-stage').appendChild(cv);
   $('vid-play').onclick=()=>{ try{ Sound.ctx=Sound.ctx||new (window.AudioContext||window.webkitAudioContext)(); Sound.ctx.resume&&Sound.ctx.resume(); }catch(e){} cv.remove(); vidGo(0); }; }
+
+
+// ===== Vidéo d'introduction : se lance la première fois qu'on arrive sur un monde (rejouable depuis la colonie) =====
+const PINTRO={
+  lune:{tag:'Le premier pas hors de la Terre',root:130.8,sc:[0,2,4,7,9,12],ball:'moon',perk:{ic:'🔬',t:'Le laboratoire',d:'Colle-le à tes mines : chaque mine voisine produit +10 % de minerai.'},demo:'lune'},
+  mars:{tag:'La planète rouge devient ton chantier',root:110,sc:[0,3,5,7,10,12],ball:'mars',perk:{ic:'🌱',t:'La terraformation',d:'L\'atelier fait verdir la planète : +5 % d\'eau et de stockage sur TOUTE la colonie, à chaque niveau.'},demo:'mars'},
+  venus:{tag:'Des villes flottantes dans les nuages',root:123.5,sc:[0,2,4,6,7,11],ball:'venus',perk:{ic:'🌀',t:'Le jet-stream',d:'Un vent puissant balaie une colonne de la carte toutes les 45 s : +50 % de production sur son passage. La station météo l\'amplifie.'},demo:'venus'},
+  europe:{tag:'Un océan caché sous la glace',root:196,sc:[0,2,4,7,9,14],ball:'europe',perk:{ic:'🧬',t:'Les découvertes',d:'Le labo biologique fait une découverte toutes les 2 minutes : +4 % d\'extraction, pour toujours. Le cours est plus stable ici.'},demo:'europe'},
+  titan:{tag:'Des lacs de méthane à perte de vue',root:82.4,sc:[0,3,5,7,10,12],ball:'titan',perk:{ic:'⛽',t:'Le carburant',d:'La raffinerie orbitale alimente tout ton empire : +4 % de prix de vente dans TOUTES tes colonies, à chaque niveau.'},demo:'titan'},
+  proxima:{tag:'Le premier monde d\'une autre étoile',root:146.8,sc:[0,4,7,11,14,16],ball:'proxima',perk:{ic:'🔭',t:'L\'observatoire',d:'Il booste ses voisines de +10 % et fait grimper de +3 % le prix de vente de toute la colonie, à chaque niveau.'},demo:'proxima'}
+};
+const PV_KEY='mon-entreprise-pintro';
+const pvSeen=id=>{ try{ return JSON.parse(localStorage.getItem(PV_KEY)||'[]').includes(id); }catch(e){ return false; } };
+const pvMark=id=>{ try{ const a=JSON.parse(localStorage.getItem(PV_KEY)||'[]'); if(!a.includes(id)){ a.push(id); localStorage.setItem(PV_KEY,JSON.stringify(a)); } }catch(e){} };
+let pvI=0,pvT=null,pvP=null,pvPad=null,pvFx=[],pvId=null,pvSc=[],pvAfter=null;
+function pvScenes(id){
+  const P=PINTRO[id],sec=sector(id),c=pcu(id),a=c.a,sy=sec.cur.sym,boss=g.boss||'chef';
+  const cell=(k,d)=>`<div class="vt tile"><span class="tb" style="--d:${d}s">${k?bArt(k,id):''}</span></div>`;
+  const map=(cells)=>cells.map((k,i)=>cell(k,(.5+i*.16).toFixed(2))).join('');
+  const demo={
+    lune:`<div class="pvd-grid g3">${['mine','mine','mine','mine','lab','mine','mine','mine','mine'].map((k,i)=>`<div class="vt tile"><span class="tb">${bArt(k,id)}</span>${k==='mine'?`<b class="pvd-plus" style="--d:${1+i*.12}s">+10 %</b>`:''}</div>`).join('')}</div>`,
+    mars:`<div class="pvd-terra"><div class="pv-ball b-mars"></div><div class="pv-ball b-marsgreen"></div></div><div class="pvd-bars"><i style="--w:70%">💧 +5 %</i><i style="--w:55%">📦 +5 %</i><i style="--w:90%">🌱 Terraformation</i></div>`,
+    venus:`<div class="pvd-grid g7">${Array.from({length:21},(_,i)=>`<div class="vt tile">${i%7===1?`<span class="tb">${bArt('mine',id)}</span>`:''}</div>`).join('')}<div class="pvd-jet"></div></div>`,
+    europe:`<div class="pvd-dis">${[1,2,3,4,5].map(n=>`<div style="--d:${.6+n*.9}s"><span>🧬</span><b>+${n*4} %</b></div>`).join('')}</div>`,
+    titan:`<div class="pvd-fuel"><div class="pvd-src"><span>⛽</span><small>Titan</small></div>${[['🌕','Lune'],['🔴','Mars'],['🟡','Vénus']].map((x,i)=>`<div class="pvd-dst" style="--d:${.8+i*.6}s"><i>➜</i><span>${x[0]}</span><b>+4 %</b></div>`).join('')}</div>`,
+    proxima:`<div class="pvd-grid g3">${['mine','mine','mine','mine','lab','mine','mine','mine','mine'].map((k,i)=>`<div class="vt tile"><span class="tb">${bArt(k,id)}</span>${k==='mine'?`<b class="pvd-plus" style="--d:${1+i*.12}s">+10 %</b>`:''}</div>`).join('')}</div><div class="pvd-stars">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*71)%100}%;--d:${(i*.37).toFixed(2)}s">✦</i>`).join('')}</div><div class="pvd-price">+3 % prix de vente</div>`
+  }[P.demo];
+  return [
+    {d:5600,h:()=>`<div class="pv-space"></div><div class="pv-ball b-${P.ball}"></div>${P.ball==='moon'?'<div class="pv-earth"></div>':''}${P.ball==='europe'?'<div class="pv-jup"></div>':''}${P.ball==='titan'?'<div class="pv-ring"></div>':''}${P.ball==='proxima'?'<div class="pv-star"></div>':''}<div class="pv-title"><small>Nouvelle colonie</small><h1>${sec.name}</h1><span>${P.tag}</span></div><p class="v-note">Monnaie locale : <b>${sec.cur.name} ${sy}</b></p>`},
+    {d:6600,h:()=>`<div class="v-head"><small>Ici, c'est simple</small><h2>Deux ressources, <em>quatre bâtiments</em></h2></div><div class="v-pills pv-pills"><b>⚡ Énergie</b><b>${c.ic} ${c.cap}</b></div><div class="v-map pv-map">${map(['sol','mine','mine','sto','mine','mine','lab','mine','sto','mine','sol','mine','lab','mine'])}</div><div class="v-legend">${['sol','mine','sto','lab'].map((k,i)=>`<span style="--d:${1.4+i*.35}s">${a[k][1]} ${a[k][0]}</span>`).join('')}</div>`},
+    {d:6800,h:()=>`<div class="v-head"><small>La particularité</small><h2>${P.perk.ic} <em>${P.perk.t}</em></h2></div><div class="pvd pvd-${P.demo}">${demo}</div><p class="v-note xl pv-perk">${P.perk.d}</p>`},
+    {d:5600,h:()=>`<div class="v-head"><small>Le marché</small><h2>Le cours ${c.du}, <em>de 1 à 100</em></h2></div><div class="v-chart"><svg viewBox="0 0 600 220" preserveAspectRatio="none"><line x1="0" x2="600" y1="110" y2="110" stroke="#ffffff14"/><polyline class="v-line" fill="none" stroke="#e3bf5a" stroke-width="3" stroke-linejoin="round" points="0,150 30,120 60,170 90,90 120,130 150,60 180,110 210,40 240,120 270,170 300,100 330,150 360,70 390,20 420,80 450,140 480,110 510,50 540,30 570,60 600,35"/></svg><div class="v-price" id="pv-price">50 ${sy}</div><div class="v-hi">▲ Vends quand il est haut !</div></div><div class="v-btns"><span>Vendre la moitié</span><span class="ok">💰 Vendre tout</span><span>🤖 Vente automatique</span></div><p class="v-note">Vendre ne fait <b>jamais baisser</b> le cours.</p>`},
+    {d:0,h:()=>`<div class="pv-space"></div><div class="pv-ball b-${P.ball} small"></div><div class="pv-title end"><small>${sec.name}</small><h1>Bonne colonisation,<br>${boss.replace(/[<>&]/g,'')} !</h1><button id="pv-go" class="v-go" type="button">🚀 Commencer</button></div>`}
+  ];
+}
+function pvSfx(i){ pvFx.forEach(clearTimeout); pvFx=[]; const P=PINTRO[pvId],S=Sound,at=(ms,f)=>pvFx.push(setTimeout(f,ms)),r=P.root,n=k=>r*2*Math.pow(2,P.sc[k%P.sc.length]/12)*(k>=P.sc.length?2:1);
+  if(pvPad)pvPad(); pvPad=S.pad([r,r*Math.pow(2,P.sc[2]/12),r*2,r*2*Math.pow(2,P.sc[3]/12)],i===4?0.05:0.035);
+  if(i===0){ S.sweep(r,r*8,2.2,0.07,'sawtooth',0.1); at(2100,()=>{ S.tone(r/2,1.6,'sine',0.18); [0,2,4].forEach((k,j)=>S.tone(n(k)*2,1.0,'triangle',0.07,j*0.1)); }); }
+  if(i===1){ for(let k=0;k<14;k++)at(500+k*160+330,()=>{ S.tone(150,0.12,'sine',0.1); S.tone(n(k%6),0.4,'triangle',0.06,0.04); }); [0,1,2,3].forEach(k=>at(1500+k*350,()=>S.tone(n(k+2)*2,0.5,'sine',0.05))); }
+  if(i===2){ for(let k=0;k<12;k++)at(800+k*420,()=>{ S.tone(n(k)*2,0.5,'triangle',0.05); S.tone(n(k)*3,0.3,'sine',0.025,0.04); }); }
+  if(i===3){ let t=0; const el=()=>$('pv-price'); const iv=setInterval(()=>{ t++; const v=Math.max(2,Math.min(98,50+42*Math.sin(t/3.3)+12*Math.sin(t/1.4))); const e=el(); if(e){ e.textContent=Math.round(v)+' '+sector(pvId).cur.sym; e.style.color=v>60?'#4ade80':v<35?'#f87171':'#e3bf5a'; } if(t%2===0)S.tone(300+v*9,0.04,'triangle',0.025); },200); pvFx.push({iv}); at(3600,()=>[0,2,4].forEach((k,j)=>S.tone(n(k+2)*2,0.5,'triangle',0.08,j*0.1))); }
+  if(i===4){ [0,1,2,3,4].forEach(k=>S.tone(n(k)*2,0.7,'triangle',0.09,0.15+k*0.11)); at(800,()=>{ [0,2,4,5].forEach((k,j)=>S.tone(n(k)*4,1.0,'sine',0.05,j*0.07)); S.tone(r/2,1.4,'sine',0.1); }); } }
+function pvClear(){ clearTimeout(pvT); pvFx.forEach(x=>{ if(x&&x.iv)clearInterval(x.iv); else clearTimeout(x); }); pvFx=[]; if(pvPad){ pvPad(); pvPad=null; } }
+function pvEnd(){ pvClear(); const e=$('pvid'); if(e)e.remove(); document.removeEventListener('keydown',pvKey); if(pvId)pvMark(pvId); pvId=null; const f=pvAfter; pvAfter=null; if(f)f(); }
+function pvKey(e){ if(e.key==='Escape')pvEnd(); else if(e.key==='ArrowRight'||e.key===' '){ e.preventDefault(); pvGo(pvI+1); } else if(e.key==='ArrowLeft')pvGo(pvI-1); }
+function pvGo(i){ i=Math.max(0,Math.min(pvSc.length-1,i)); pvI=i; pvClear(); const sc=pvSc[i],st=$('pv-scene'); if(!st)return; pvSfx(i); st.className='vid-scene pvs s'+i; st.innerHTML=sc.h();
+  document.querySelectorAll('#pvid .vid-dots i').forEach((d,k)=>d.classList.toggle('on',k===i)); const pb=$('pv-bar'); pb.style.transition='none'; pb.style.width='0'; void pb.offsetWidth; if(sc.d){ pb.style.transition='width '+sc.d+'ms linear'; pb.style.width='100%'; } else pb.style.width='100%';
+  const go=$('pv-go'); if(go)go.onclick=pvEnd; if(sc.d)pvT=setTimeout(()=>pvGo(i+1),sc.d); }
+function playPlanetIntro(id){ if($('pvid')||!PINTRO[id]||!sector(id))return; pvId=id; pvSc=pvScenes(id); try{ Sound.ctx=Sound.ctx||new (window.AudioContext||window.webkitAudioContext)(); Sound.ctx.resume&&Sound.ctx.resume(); }catch(e){}
+  const e=document.createElement('div'); e.id='pvid'; e.className='vid pv pv-'+id; e.innerHTML=`<div class="vid-sky"></div><div class="vid-stage" id="pv-stage"><div class="vid-scene" id="pv-scene"></div></div><div class="vid-ui"><div class="vid-prog"><div id="pv-bar"></div></div><div class="vid-dots">${pvSc.map((_,i)=>`<i data-i="${i}"></i>`).join('')}</div><button id="pv-skip" class="vid-skip" type="button">Passer ⏭</button></div>`;
+  document.body.appendChild(e); document.addEventListener('keydown',pvKey);
+  const fit=()=>{ const s=Math.min(innerWidth/960,(innerHeight-90)/540),st=$('pv-stage'); if(st)st.style.transform='scale('+Math.max(.35,s)+')'; }; fit(); addEventListener('resize',fit);
+  e.querySelector('.vid-dots').onclick=ev=>{ const i=ev.target.dataset&&ev.target.dataset.i; if(i!==undefined)pvGo(+i); };
+  $('pv-skip').onclick=pvEnd; pvGo(0); }
 
 function vidAuto(){ let seen=null; try{ seen=localStorage.getItem(VID_KEY); }catch(e){} if(!seen&&g.company&&g.tuto)playVid(); }
 function showNews(){
