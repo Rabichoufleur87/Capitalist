@@ -419,3 +419,43 @@ main .panel h2{font-size:1.2rem}
 .toasts{max-width:250px}
 .toasts .toast{padding:8px 12px;font-size:.74rem;opacity:.95}
 .toasts .toast b{font-size:.92rem}
+
+/* ===== Skin sobre (aperçu) : un seul style, une seule police, très peu de bordures ===== */
+:root{--sur:#12151d;--sur2:#181c26;--acc:#e3bf5a}
+body{background:#0a0c11}
+header{padding-top:18px}
+.brand h1{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:1.7rem;letter-spacing:-.01em;background:none;-webkit-background-clip:initial;color:var(--txt)}
+.boss{letter-spacing:.12em;font-size:.68rem;margin:2px 0 0}
+.title-badge{color:var(--acc)}
+.stats{gap:10px}
+.stats div{border:0;background:var(--sur);border-radius:12px;min-width:132px;padding:9px 16px}
+.stats strong{color:var(--txt);font-size:1.25rem}
+.label{letter-spacing:.12em;font-size:.64rem}
+main .panel{background:var(--sur);border:0;border-radius:16px;padding:22px}
+main .panel h2,.panel h2.rank{font-family:Inter,system-ui,sans-serif;font-weight:600;font-size:1.02rem;letter-spacing:0;color:var(--txt);margin-bottom:16px}
+.panel h2.rank{text-align:center;color:var(--acc);font-size:1.1rem}
+.panel h2 .live{font-family:inherit}
+.big{border:0;border-radius:14px;background:var(--acc);box-shadow:0 5px 0 #8a6d1c;letter-spacing:.02em;font-size:1.05rem;padding:26px 12px}
+.big:active,.big.kpress{box-shadow:0 1px 0 #8a6d1c;transform:translateY(4px)}
+.item{background:var(--sur2);border:0;border-radius:12px;padding:11px 14px;margin-bottom:8px}
+.item:hover{transform:none;background:#1e2330}
+.item .name{font-weight:600;font-size:.92rem}
+.item button{border:0;background:#e3bf5a1f;color:var(--acc);border-radius:9px}
+.item button:hover:not(:disabled){background:var(--acc);color:#14110a}
+.item button:disabled{background:#ffffff0a;color:#ffffff40}
+.tabs .tabrow{border-top:0;padding:4px 0}
+.tabs .tabrow.menu{border-top:1px solid #ffffff0f;margin-top:4px;padding-top:8px}
+.tabs .tabrow button,.tabs .tabrow.menu button{background:transparent;border:0;border-radius:8px;padding:6px 11px}
+.tabs .tabrow button:hover{background:#ffffff0a}
+.tabs .tabrow button.on{background:var(--sur2);color:var(--acc);border:0}
+.tabs .tabcap{color:#6f6a5e}
+.qty button{border:0;background:var(--sur2);border-radius:8px}
+.qty button.on{background:var(--acc);color:#14110a}
+.bar,.goal .bar{background:#ffffff10}
+.log{border-top:0;max-height:84px}
+#scene{opacity:.9}
+.title-badge{font-family:Inter,sans-serif;letter-spacing:.14em;font-size:.62rem;text-transform:uppercase}
+#cycle,.cycle{border:0;background:var(--sur);border-radius:12px}
+header{border-bottom:0}
+.toast,.toasts .toast{border:0;background:#1c2130;box-shadow:0 8px 24px #000a;font-family:Inter,sans-serif}
+.toast b,.toasts .toast b{font-family:Inter,sans-serif;font-weight:600;color:var(--acc)}
