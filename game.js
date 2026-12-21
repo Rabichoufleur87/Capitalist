@@ -1297,6 +1297,10 @@ function renderTabs(){
     '<div class="tabrow"><span class="tabcap">Mes conquêtes</span><div class="tabset">'+row2+'</div></div>'+
     '<div class="tabrow menu"><span class="tabcap">Gestion</span><div class="tabset">'+fixed.map(([id,l])=>btn(id,l)).join('')+'</div></div>';
 }
+const THEME_KEY='mon-entreprise-theme';
+function applyTheme(t){ document.body.classList.toggle('light',t==='light'); const b=document.getElementById('theme-btn'); if(b){ b.textContent=t==='light'?'☀️':'🌙'; b.title=t==='light'?'Passer en thème sombre':'Passer en thème clair'; } }
+(function(){ let t=null; try{ t=localStorage.getItem(THEME_KEY); }catch(e){} if(!t)t='dark'; applyTheme(t);
+  const b=document.getElementById('theme-btn'); if(b)b.addEventListener('click',()=>{ const n=document.body.classList.contains('light')?'dark':'light'; try{ localStorage.setItem(THEME_KEY,n); }catch(e){} applyTheme(n); }); })();
 function setTab(t){
   tab=t; renderTabs();
   document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('off',!(el.dataset.tab==='sector'?isTer(tab):el.dataset.tab==='planet'?isPl(tab)&&isSector(tab):el.dataset.tab===tab)));
