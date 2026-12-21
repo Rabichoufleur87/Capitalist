@@ -138,7 +138,7 @@ const plAdj=i=>{ const c=i%PW,r=Math.floor(i/PW),a=[]; if(c>0)a.push(i-1); if(c<
 const plCnt=(s,k)=>s.map.reduce((n,x)=>n+(x&&x[0]===k?1:0),0);
 const plStored=s=>Array.isArray(s.store)?s.store:(s.store=[]);
 const plCost=(id,k)=>{ const s=pst(id); return Math.ceil(BLD[k].b*PSC[id]*Math.pow(1.22,plCnt(s,k)+plStored(s).filter(x=>x[0]===k).length)); }; // les bâtiments rangés comptent dans le prix (pas d'astuce)
-function plStore(id,i){ const s=pst(id),x=s.map[i]; if(!x)return false; plStored(s).push([x[0],x[1]]); s.map[i]=0; s.v++; return true; }
+function plStore(id,i){ const s=pst(id),x=s.map[i]; if(!x||(s.bad&&s.bad[i]))return false; plStored(s).push([x[0],x[1]]); s.map[i]=0; s.v++; return true; }
 function plPlace(id,i,n){ const s=pst(id),st=plStored(s); if(s.map[i]||!plVis(id,i)||!st[n])return false; s.map[i]=st.splice(n,1)[0]; s.v++; g.pact=(g.pact||0)+1; return true; }
 const plUpCost=(id,k,l)=>Math.ceil(BLD[k].b*PSC[id]*1.5*Math.pow(1.9,l));
 const plExCost=id=>Math.ceil(300*PSC[id]*Math.pow(4,pst(id).ex||0));
@@ -202,7 +202,7 @@ function chBanner(t,sub){ const e=document.createElement('div'); e.className='ch
 function plBuild(id,i,k){ const s=pst(id),d=BLD[k]; if(!d||!bOpen(s,k)||s.map[i]||!plVis(id,i)||(d.only&&pter(id)[i].t!==d.only)||(k==='spc'&&plCnt(s,'spc')))return false;
   const c=plCost(id,k); if(bal(id)<c)return false; spend(id,c); s.map[i]=[k,1]; s.v++; g.pact=(g.pact||0)+1; return true; }
 function plUp(id,i){ const s=pst(id),x=s.map[i]; if(!x||x[1]>=10)return false; const c=plUpCost(id,x[0],x[1]); if(bal(id)<c)return false; spend(id,c); x[1]++; s.v++; g.pact=(g.pact||0)+1; return true; }
-function plDel(id,i){ const s=pst(id),x=s.map[i]; if(!x)return false; g.cur[id]=(g.cur[id]||0)+Math.floor(0.4*BLD[x[0]].b*PSC[id]*x[1]); s.map[i]=0; s.v++; return true; }
+function plDel(id,i){ const s=pst(id),x=s.map[i]; if(!x)return false; if(s.bad)delete s.bad[i]; g.cur[id]=(g.cur[id]||0)+Math.floor(0.4*BLD[x[0]].b*PSC[id]*x[1]); s.map[i]=0; s.v++; return true; }
 function plExplore(id){ const s=pst(id); if((s.ex||0)>=4)return false; const c=plExCost(id); if(bal(id)<c)return false; spend(id,c); s.ex++; s.v++; g.pact=(g.pact||0)+1; return true; }
 const pEvFx=(s,k)=>(s.ev&&s.t<s.ev.until&&s.ev.fx[k])||1;
 const plCare=id=>Math.ceil(120*PSC[id]*(1-0.1*pt('pcare')));
@@ -212,7 +212,7 @@ function pbase(id){ // totaux de la carte (recalculés seulement quand elle chan
   const s=pst(id); let c=PCACHE.get(s); if(c&&c.v===s.v)return c; const T=pter(id);
   c={v:s.v,en:0,dem:0,wk:0,mine:0,ref:0,hab:6,food:0,cap:150,pad:0,sto:0,sp:0,nb:0,shd:0,ant:0,rec:0,labs:0};
   const lb=i=>plLab(id,s,i),LS=s.map.reduce((a,x)=>a+(x&&x[0]==='lab'?lvM(x[1]):0),0),jetB=Math.min(1.2,0.5+0.1*LS);
-  s.map.forEach((x,i)=>{ if(!x)return; const k=x[0],l=x[1],m=lvM(l); c.nb++;
+  s.map.forEach((x,i)=>{ if(!x)return; const k=x[0],l=x[1],m=lvM(l)*(s.bad?(s.bad[i]===2?0:s.bad[i]===1?0.5:1):1); c.nb++;
     if(k==='sol')c.en+=4*m*(T[i].t==='sun'?1.5:1); else if(k==='geo')c.en+=14*m;
     else if(k==='mine')c.mine+=0.8*2*m*lb(i)*(id==='venus'&&s.jet===(i%PW)?1+jetB:1);
     else if(k==='ref'){ const am=plAdj(i).filter(j=>s.map[j]&&s.map[j][0]==='mine').length; c.ref+=1.2*m*(1+0.15*Math.min(4,am))*lb(i); }
@@ -244,6 +244,20 @@ function plSell(id,kind,frac,fac,dry,auto){
   earnP(id,rev); if(auto){ s.catU=(s.catU||0)+amt; if(kind==='raw')s.catUr=(s.catUr||0)+amt; else s.catUf=(s.catUf||0)+amt; s.catR=(s.catR||0)+rev; } else { s.soldU=(s.soldU||0)+amt; s.soldR=(s.soldR||0)+rev; if(rev>(s.bestSale||0))s.bestSale=rev; }
   g.sells=(g.sells||0)+1; g.pact=(g.pact||0)+1; return rev;
 }
+// Incidents sur Mars : météorite (case abîmée, réparation payante), panne (case à relancer, gratuit), nappe d'eau (petit bonus)
+const incRepair=(id,i)=>{ const s=pst(id),x=s.map[i]; return x&&s.bad&&s.bad[i]===1?Math.ceil(0.15*BLD[x[0]].b*PSC[id]*x[1]):0; };
+function marsIncident(id,s,st){
+  const idx=[]; s.map.forEach((x,i)=>{ if(x&&!(s.bad&&s.bad[i]))idx.push(i); });
+  const nbad=s.bad?Object.keys(s.bad).length:0;
+  if(s.map.filter(Boolean).length<3||idx.length<1||nbad>=2){ s.iAt=s.t+60; return; }
+  s.iAt=s.t+240+Math.random()*180; const r=Math.random(),stg=terraStage(s);
+  if(r<0.2){ const add=Math.min(Math.max(0,st.cap-s.raw),Math.max(15,45*st.mineR)); s.raw+=add; toast({head:'💧',name:'Nappe d\'eau découverte !',desc:'Tes foreuses ont trouvé une poche : +'+Math.round(add)+' 💧 dans le stock.'}); Sound.rank(); return; }
+  const i=idx[Math.floor(Math.random()*idx.length)];
+  if(r<0.6){
+    if(Math.random()<0.2*stg){ toast({head:'☄️',name:'Météorite détruite',desc:'L\'atmosphère a fait son travail : elle s\'est consumée avant l\'impact.'}); return; }
+    s.bad=s.bad||{}; s.bad[i]=1; s.v++; toast({head:'☄️',name:'Pluie de météorites !',desc:'Une case est endommagée (production −50 %). Clique-la pour la réparer.'}); Sound.sell(0.3);
+  } else { s.bad=s.bad||{}; s.bad[i]=2; s.v++; toast({head:'⚙️',name:'Panne de matériel',desc:'Un bâtiment s\'est arrêté. Clique-le pour le relancer (gratuit).'}); Sound.sell(0.3); }
+}
 const MKP={d:[0.9,0.02,2,0.01],europe:[0.16,0.35,1.65,0.04]}; // [amplitude, min, max, rappel]
 function plTick(id,dt,off){
   const s=pst(id),st=pstat(id);
@@ -257,6 +271,7 @@ function plTick(id,dt,off){
   if(id==='venus'){ s.jt=(s.jt||0)+dt; if(s.jet==null||s.jt>=45){ s.jt=0; s.jet=Math.floor(Math.random()*PCOLS[s.ex||0]); s.v++; } }
   if(off){ s.mk+=(1-s.mk)*0.1*dt; return; }
   s.t+=dt;
+  if(id==='mars'){ if(s.iAt==null)s.iAt=s.t+150+Math.random()*120; else if(s.t>=s.iAt)marsIncident(id,s,st); }
   { const ph=CRV[id]||(CRV[id]={a:0,n:0,d:{}}); ph.a+=dt; if(ph.a>=5){ ph.a=0; ph.n++;
       const inc=((st.mineR+0.3-st.refR)*st.unit+st.refR/st.ratio*5*st.unit)*s.mk,put=(k,v)=>{ (ph.d[k]=ph.d[k]||[]).push(v); if(ph.d[k].length>72)ph.d[k].shift(); };
       put('cred',(g.cur&&g.cur[id])||0); put('inc',inc); put('raw',s.raw); put('rf',s.rf); put('mk',s.mk); put('pop',s.pop); put('fd',s.fd); put('cat',s.catR||0); put('en',st.demand>0?100*st.supply/st.demand:100); } }
@@ -1436,7 +1451,8 @@ function renderSide(id,s){
   let h=`<div class="sd-h"><span class="sd-i">${TIC[T.t]||'▫️'}</span><div><b>${TNAME[T.t]}</b>${T.t==='ore'?' · richesse '+'●'.repeat(T.r)+'○'.repeat(3-T.r):''}<div class="hint">Case ${c+1}-${r+1}</div></div></div>`;
   if(!x){ const stv=plStored(s); if(stv.length)h+='<div class="label">📦 Bâtiments rangés · à reposer gratuitement</div>'+stv.map((y,n)=>{ const d=bdef(id,y[0]); return `<div class="bcard"><div class="ic">${bArt(y[0],id)}</div><div class="info"><div class="name">${d.n} <span class="lvl">niv. ${y[1]} / 10</span></div><div class="desc">${d.d}</div></div><button data-act="put:${n}">Poser</button></div>`; }).join('')+'<p class="hint">Ils gardent leur niveau : repose-les là où leur bonus sert le plus.</p>'; h+='<div class="label">Construire</div>'+BORDER.filter(k=>!(BLD[k].only&&T.t!==BLD[k].only)&&!(k==='spc'&&plCnt(s,'spc'))).map(k=>{ const d=bdef(id,k); if(!bOpen(s,k))return `<div class="bcard locked"><div class="ic">🔒</div><div class="info"><div class="name">${d.n}</div><div class="desc">Se débloque au chapitre ${BU[k]+1} de la campagne</div></div></div>`; return `<div class="bcard"><div class="ic">${bArt(k,id)}</div><div class="info"><div class="name">${d.n}</div><div class="desc">${d.d}</div></div><button data-act="b:${k}"><span class="cc"></span></button></div>`; }).join(''); }
   else{ const d=bdef(id,x[0]); h+=`<div class="bcard cur"><div class="ic">${bArt(x[0],id)}</div><div class="info"><div class="name">${d.n} <span class="lvl">niv. ${x[1]} / 10</span></div><div class="desc">${d.d}</div><div class="sd-stat"></div></div></div>`+
-    (x[1]<10?`<button class="sd-btn" data-act="up">Améliorer → niv. ${x[1]+1} · <span class="cc"></span></button>`:'<p class="hint">Niveau maximum atteint.</p>')+`<button class="sd-btn" data-act="store">📦 Ranger pour le déplacer (gratuit)</button><button class="sd-btn ghost" data-act="del">Démolir (rend 40 %)</button>`; }
+    (s.bad&&s.bad[plSel]===1?'<p class="hint">☄️ Endommagé par une météorite : production −50 %.</p><button class="sd-btn" data-act="fix">🔧 Réparer · <span class="cc"></span></button>':'')+(s.bad&&s.bad[plSel]===2?'<p class="hint">⚙️ En panne : ce bâtiment ne produit plus.</p><button class="sd-btn" data-act="fix">🔧 Relancer (gratuit)</button>':'')+
+    (x[1]<10?`<button class="sd-btn" data-act="up">Améliorer → niv. ${x[1]+1} · <span class="cc"></span></button>`:'<p class="hint">Niveau maximum atteint.</p>')+(s.bad&&s.bad[plSel]?'':`<button class="sd-btn" data-act="store">📦 Ranger pour le déplacer (gratuit)</button>`)+`<button class="sd-btn ghost" data-act="del">Démolir (rend 40 %)</button>`; }
   box.innerHTML=h;
 }
 function updatePlanet(){
@@ -1480,14 +1496,14 @@ function updatePlanet(){
     setHt($('pl-tip'),tip); }
   // carte
   const warn=st.pw<0.999;
-  document.querySelectorAll('#pl-map .tile').forEach(el=>{ const i=+el.dataset.i,T=pter(id)[i],x=s.map[i],vis=plVis(id,i),jt=id==='venus'&&s.jet===(i%PW),k=(vis?1:0)+'|'+(x?x[0]+x[1]:'')+'|'+(plSel===i?1:0)+'|'+(x&&warn&&BLD[x[0]].wk?1:0)+'|'+(jt?1:0);
+  document.querySelectorAll('#pl-map .tile').forEach(el=>{ const i=+el.dataset.i,T=pter(id)[i],x=s.map[i],vis=plVis(id,i),jt=id==='venus'&&s.jet===(i%PW),k=(vis?1:0)+'|'+(x?x[0]+x[1]:'')+'|'+(plSel===i?1:0)+'|'+(x&&warn&&BLD[x[0]].wk?1:0)+'|'+(jt?1:0)+'|'+(s.bad&&s.bad[i]||0);
     if(el.dataset.k===k)return; el.dataset.k=k;
-    el.className='tile '+(vis?'t-'+T.t:'fog')+(plSel===i?' sel':'')+(x&&warn&&BLD[x[0]].wk?' warn':'')+(jt&&vis?' jet':'');
+    el.className='tile '+(vis?'t-'+T.t:'fog')+(plSel===i?' sel':'')+(x&&warn&&BLD[x[0]].wk?' warn':'')+(jt&&vis?' jet':'')+(x&&s.bad&&s.bad[i]===1?' dmg':'')+(x&&s.bad&&s.bad[i]===2?' brk':'');
     el.querySelector('.tt').innerHTML=vis?terrArt(T,i,id):'<span class="q">?</span>'; el.querySelector('.tb').innerHTML=x?bArt(x[0],id):''; el.querySelector('.tl').textContent=x?x[1]:(vis&&T.t==='ore'?'●'.repeat(T.r):''); el.disabled=!vis; });
   const ex=$('pl-explore'); if(ex){ if((s.ex||0)>=4)ex.classList.add('hidden'); else { ex.classList.remove('hidden'); setTx(ex,'🧭 Explorer plus loin · '+fmtS(id,plExCost(id))); ex.disabled=bal(id)<plExCost(id); } }
   // panneau de la case
   { const key=plSel+':'+s.v+':'+(plSel>=0&&s.map[plSel]?1:0),sd=$('pl-side'); if(sd.dataset.k!==key){ sd.dataset.k=key; renderSide(id,s); }
-    sd.querySelectorAll('[data-act]').forEach(b=>{ const a=b.dataset.act,cc=b.querySelector('.cc'); let c=0; if(a.startsWith('b:'))c=plCost(id,a.slice(2)); else if(a==='up'){ const x=s.map[plSel]; c=x?plUpCost(id,x[0],x[1]):0; } if(cc){ setTx(cc,fmtS(id,c)); b.disabled=bal(id)<c; } });
+    sd.querySelectorAll('[data-act]').forEach(b=>{ const a=b.dataset.act,cc=b.querySelector('.cc'); let c=0; if(a.startsWith('b:'))c=plCost(id,a.slice(2)); else if(a==='up'){ const x=s.map[plSel]; c=x?plUpCost(id,x[0],x[1]):0; } else if(a==='fix')c=incRepair(id,plSel); if(cc){ setTx(cc,fmtS(id,c)); b.disabled=bal(id)<c; } });
     const ss=sd.querySelector('.sd-stat'); if(ss&&plSel>=0)setHt(ss,bStat(id,plSel)); }
   // incident
   document.querySelectorAll('[data-sell]').forEach(b=>{ const [k2,f]=b.dataset.sell.split(':'),q=plSell(id,k2,+f,1,true); setTx(b,'Vendre la moitié'+(q?' · +'+fmtS(id,q):'')); b.disabled=!q; });
@@ -1775,7 +1791,7 @@ function sanitizeSave(s){
       const map=Array.from({length:PN},(_,j)=>{ const x=Array.isArray(p.map)?p.map[j]:0; if(!Array.isArray(x)||!BLD[x[0]])return 0; const k=x[0],l=Math.min(10,Math.max(1,Math.floor(Number(x[1])||1)));
         if(BLD[k].only&&T[j].t!==BLD[k].only)return 0; if(k==='spc'){ if(spc)return 0; spc=1; } return [k,l]; });
       const t=ok(p.t,0,1e9)?p.t:0;
-      out[i]={map,ex:ok(p.ex,0,4)?Math.floor(p.ex):0,v:0,pop:ok(p.pop,0,1e6)?p.pop:6,fd:ok(p.fd,0,150)?p.fd:60,raw:ok(p.raw,0,1e9)?p.raw:0,rf:ok(p.rf,0,1e9)?p.rf:0,mk:ok(p.mk,0.02,2.2)?p.mk:1,t,ev:null,evAt:t+90,au:0,d:['ind','com','res'].includes(p.d)?p.d:null,con:[],conAt:t+60,cid:0,cat:ok(p.cat,0,1e9)?Math.floor(p.cat):0,catU:ok(p.catU,0,1e18)?p.catU:0,catUr:ok(p.catUr,0,1e18)?p.catUr:0,catUf:ok(p.catUf,0,1e18)?p.catUf:0,catR:ok(p.catR,0,1e30)?p.catR:0,soldU:ok(p.soldU,0,1e18)?p.soldU:0,soldR:ok(p.soldR,0,1e30)?p.soldR:0,bestMk:ok(p.bestMk,0.02,2.2)?p.bestMk:1,bestSale:ok(p.bestSale,0,1e30)?p.bestSale:0,auto:p.auto===false?false:true,ch:ok(p.ch,0,40)?Math.floor(p.ch):0,rp:ok(p.rp,0,1e9)?p.rp:0,tech:(()=>{ const o={}; if(p.tech&&typeof p.tech==='object')TECH.forEach(t=>{ if(p.tech[t.id]===true)o[t.id]=true; }); return o; })(),terra:ok(p.terra,0,1e12)?p.terra:0,store:Array.isArray(p.store)?p.store.filter(x=>Array.isArray(x)&&BORDER.includes(x[0])&&isFinite(x[1])).slice(0,60).map(x=>[x[0],Math.min(10,Math.max(1,Math.floor(x[1])))]):[],dis:ok(p.dis,0,30)?Math.floor(p.dis):0,dt:ok(p.dt,0,1e6)?p.dt:0,evN:ok(p.evN,0,1e6)?Math.floor(p.evN):0,conN:ok(p.conN,0,1e6)?Math.floor(p.conN):0,hist:Array.isArray(p.hist)?p.hist.filter(v=>ok(v,0.02,2.2)).slice(-30):[]}; });
+      out[i]={map,ex:ok(p.ex,0,4)?Math.floor(p.ex):0,v:0,pop:ok(p.pop,0,1e6)?p.pop:6,fd:ok(p.fd,0,150)?p.fd:60,raw:ok(p.raw,0,1e9)?p.raw:0,rf:ok(p.rf,0,1e9)?p.rf:0,mk:ok(p.mk,0.02,2.2)?p.mk:1,t,ev:null,evAt:t+90,au:0,d:['ind','com','res'].includes(p.d)?p.d:null,con:[],conAt:t+60,cid:0,cat:ok(p.cat,0,1e9)?Math.floor(p.cat):0,catU:ok(p.catU,0,1e18)?p.catU:0,catUr:ok(p.catUr,0,1e18)?p.catUr:0,catUf:ok(p.catUf,0,1e18)?p.catUf:0,catR:ok(p.catR,0,1e30)?p.catR:0,soldU:ok(p.soldU,0,1e18)?p.soldU:0,soldR:ok(p.soldR,0,1e30)?p.soldR:0,bestMk:ok(p.bestMk,0.02,2.2)?p.bestMk:1,bestSale:ok(p.bestSale,0,1e30)?p.bestSale:0,auto:p.auto===false?false:true,ch:ok(p.ch,0,40)?Math.floor(p.ch):0,rp:ok(p.rp,0,1e9)?p.rp:0,tech:(()=>{ const o={}; if(p.tech&&typeof p.tech==='object')TECH.forEach(t=>{ if(p.tech[t.id]===true)o[t.id]=true; }); return o; })(),terra:ok(p.terra,0,1e12)?p.terra:0,iAt:ok(p.iAt,0,1e9)?p.iAt:undefined,bad:(()=>{ const o={}; if(p.bad&&typeof p.bad==='object')Object.keys(p.bad).forEach(k=>{ const n=+k; if(Number.isInteger(n)&&n>=0&&n<PN&&(p.bad[k]===1||p.bad[k]===2)&&map[n])o[n]=p.bad[k]; }); return Object.keys(o).length?o:undefined; })(),store:Array.isArray(p.store)?p.store.filter(x=>Array.isArray(x)&&BORDER.includes(x[0])&&isFinite(x[1])).slice(0,60).map(x=>[x[0],Math.min(10,Math.max(1,Math.floor(x[1])))]):[],dis:ok(p.dis,0,30)?Math.floor(p.dis):0,dt:ok(p.dt,0,1e6)?p.dt:0,evN:ok(p.evN,0,1e6)?Math.floor(p.evN):0,conN:ok(p.conN,0,1e6)?Math.floor(p.conN):0,hist:Array.isArray(p.hist)?p.hist.filter(v=>ok(v,0.02,2.2)).slice(-30):[]}; });
     s.pl=out; } else delete s.pl;
   ['cur','curTot'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ const n=s[k][i]; if(!isPl(i)||typeof n!=='number'||!isFinite(n)||n<0)delete s[k][i]; }); });
   if(isObj(s.talents)&&typeof TL_ALL!=='undefined')Object.keys(s.talents).forEach(i=>{ const t=TL_ALL.find(x=>x.id===i); if(!t)delete s.talents[i]; else s.talents[i]=Math.min(t.max,s.talents[i]); });
@@ -2172,6 +2188,7 @@ document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   const a=b.dataset.act; if(!a||plSel<0)return;
   if(a.startsWith('b:')){ if(plBuild(id,plSel,a.slice(2))){ Sound.buy(); const q=b.getBoundingClientRect(); floatText('🏗️ Construit !',q.left+q.width/2-40,q.top); render(); } }
   else if(a==='up'){ if(plUp(id,plSel)){ Sound.buy(); const q=b.getBoundingClientRect(); floatText('⬆️ Niveau '+pst(id).map[plSel][1],q.left+q.width/2-40,q.top); render(); } }
+  else if(a==='fix'){ const bd=pst(id).bad&&pst(id).bad[plSel],c=incRepair(id,plSel); if(bd&&bal(id)>=c){ if(c)spend(id,c); delete pst(id).bad[plSel]; pst(id).v++; Sound.buy(); floatText('🔧 Réparé !',innerWidth/2-30,innerHeight/2); render(); } }
   else if(a==='store'){ if(plStore(id,plSel)){ Sound.buy(); floatText('📦 Rangé',innerWidth/2-30,innerHeight/2); render(); } }
   else if(a.startsWith('put:')){ if(plPlace(id,plSel,+a.slice(4))){ Sound.buy(); const q=b.getBoundingClientRect(); floatText('📍 Posé !',q.left+q.width/2-30,q.top); render(); } }
   else if(a==='del'){ askConfirm('Démolir ce bâtiment ?','Tu récupères 40 % de sa valeur.','Démolir',()=>{ if(plDel(id,plSel)){ render(); } }); }
