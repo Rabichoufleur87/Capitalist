@@ -467,7 +467,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.28'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.29'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1203,9 +1203,9 @@ function renderTabs(){
   const row1=exiled()?'<button data-go="earth" title="Retourner sur Terre">🌍 Terre</button>':ter.map(secBtn).join('');
   const away=!exiled()&&g.colSec&&g.colSec.length;
   const row2=btn('planetes',spOk()?'🗺️ Mondes':'🔒 ???','Carte de tes conquêtes')+(away?'<button data-go="col" title="Retourner dans les colonies">🪐 Colonies</button>':'')+pls.map(secBtn).join('');
-  $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span>'+row1+'</div>'+
-    '<div class="tabrow"><span class="tabcap">Mes conquêtes</span>'+row2+'</div>'+
-    '<div class="tabrow menu"><span class="tabcap">Gestion</span>'+fixed.map(([id,l])=>btn(id,l)).join('')+'</div>';
+  $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span><div class="tabset">'+row1+'</div></div>'+
+    '<div class="tabrow"><span class="tabcap">Mes conquêtes</span><div class="tabset">'+row2+'</div></div>'+
+    '<div class="tabrow menu"><span class="tabcap">Gestion</span><div class="tabset">'+fixed.map(([id,l])=>btn(id,l)).join('')+'</div></div>';
 }
 function setTab(t){
   tab=t; renderTabs();
@@ -1494,7 +1494,9 @@ function render(){
     const t1=sc.cur.name,t2='Production / seconde',n1=lb[0].firstChild,n2=lb[1].firstChild; if(n1&&n1.nodeType===3&&n1.textContent!==t1+' ')n1.textContent=t1+' '; if(n2&&n2.nodeType===3&&n2.textContent!==t2+' ')n2.textContent=t2+' ';
     setTx($('cash'),sc.icon+' '+fmtS(pid,bal(pid)));
     setTx($('cps'),fmtS(pid,(st.mineR+0.3-st.refR)*st.unit+st.refR/st.ratio*5*st.unit));
-  } else { $('cash').textContent=fmt(g.cash); $('cps').textContent=fmt(g.cps()); }
+  } else { const lb=document.querySelectorAll('.stats .label'),n1=lb[0]&&lb[0].firstChild,n2=lb[1]&&lb[1].firstChild;
+    if(n1&&n1.nodeType===3&&n1.textContent!=='Trésorerie ')n1.textContent='Trésorerie '; if(n2&&n2.nodeType===3&&n2.textContent!=='Revenu / seconde ')n2.textContent='Revenu / seconde ';
+    $('cash').textContent=fmt(g.cash); $('cps').textContent=fmt(g.cps()); }
   if(typeof updateStocks==='function'&&document.querySelector('[data-s]'))updateStocks(false);
   $('rep').textContent='⭐ '+g.rep;
   if(isPl(tab)&&isSector(tab))updatePlanet(); else $('clickval').textContent='+'+fmt(g.click());
@@ -1743,6 +1745,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.29',items:['✨ Interface plus sobre : onglets alignés par rangée, panneaux épurés, journal plus compact.','🐛 Correction : l\'en-tête affichait encore « Crédits lunaires » après un retour sur Terre.']},
   {v:'0.3.28',items:['🧭 Onglets mieux rangés : « Mes entreprises » (de la moins chère à la plus chère), « Mes conquêtes » (Mondes, Colonies, Colonie lunaire) et « Gestion ».']},
   {v:'0.3.27',items:['🏴 Nouvel onglet « Mes conquêtes » : tes mondes conquis (la Lune…) et des ??? pour ceux qui restent à découvrir. Tu peux t\'y rendre directement depuis la Terre.']},
   {v:'0.3.26',items:['🎁 Nouveau cadeau : 90 Qd € offerts à chaque joueur, sur ta Terre (ils t\'attendent si tu es en colonie).']},
