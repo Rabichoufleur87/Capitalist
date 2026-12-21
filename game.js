@@ -1943,6 +1943,41 @@ const CHANGELOG=[
   {v:'0.2.0',items:['Classement commun à tous les joueurs : clique sur un joueur pour voir ses statistiques.','Bouton « Envoyer mon avis » dans ⚙️ Paramètres pour remonter bugs et idées.','5 quêtes par jour, sauvegarde par code, effet de levier en bourse.']}
 ];
 const vNum=v=>v.split('.').reduce((a,n)=>a*1000+(+n||0),0);
+
+// ---- Animation de présentation de la grande mise à jour (une fois par joueur, rejouable dans Paramètres) ----
+const VID_KEY='mon-entreprise-vid-0.4';
+const VID=(()=>{
+  const ic=k=>bArt(k,'lune');
+  const tiles=(on)=>Array.from({length:35},(_,i)=>{ const b=on[i]; return `<div class="vt${b?' on':''}" style="--d:${b?(.4+on.order.indexOf(i)*.55).toFixed(2):0}s">${b?ic(b):''}</div>`; }).join('');
+  const on={3:'sol',11:'mine',17:'sto',24:'lab',order:[3,11,17,24]};
+  const lbl=['Centrale solaire','Mine','Entrepôt','Laboratoire'];
+  return [
+   {d:4600,h:()=>`<div class="v-earth"></div><div class="v-title"><small>Mon Entreprise</small><h1>La grande<br>mise à jour</h1><span>version 0.4</span></div>`},
+   {d:6200,h:()=>`<div class="v-head"><small>Colonies</small><h2>Une base simple, <em>enfin</em> lisible</h2></div><div class="v-map">${tiles(on)}</div><div class="v-legend">${lbl.map((l,i)=>`<span style="--d:${(.6+i*.55).toFixed(2)}s">${l}</span>`).join('')}</div><div class="v-pills"><b>⚡ Énergie</b><b>⛏️ Minerai</b></div><p class="v-note">Cases grises, 4 bâtiments, 2 ressources. Plus de colons, de vivres, d'alliage ni d'incidents.</p>`},
+   {d:6800,h:()=>`<div class="v-head"><small>Marché</small><h2>Le cours du minerai, <em>de 1 à 100</em></h2></div><div class="v-chart"><svg viewBox="0 0 600 220" preserveAspectRatio="none"><line x1="0" x2="600" y1="110" y2="110" stroke="#ffffff22" stroke-dasharray="6"/><polyline class="v-line" fill="none" stroke="#e3bf5a" stroke-width="4" stroke-linejoin="round" points="0,150 50,120 100,160 150,90 200,110 250,60 300,100 350,170 400,130 450,70 500,95 550,40 600,60"/></svg><div class="v-price" id="v-price">50 ☾</div><div class="v-hi">Vends haut !</div></div><div class="v-btns"><span>Vendre la moitié</span><span>Vendre tout</span><span class="g">🤖 Vente automatique</span></div>`},
+   {d:6000,h:()=>`<div class="v-head"><small>Recherche</small><h2>Un laboratoire, <em>20 technologies</em></h2></div><div class="v-tech">${['⛏️ Extraction','⚡ Énergie','📦 Logistique','💹 Commerce','🛡️ Systèmes'].map((b,c)=>`<div class="vtc"><i>${b}</i>${[0,1,2,3].map(r=>`<u style="--d:${(.5+c*.25+r*.35).toFixed(2)}s"></u>`).join('')}</div>`).join('')}</div><div class="v-lab">${ic('lab')}<span>+ points de recherche</span></div>`},
+   {d:5600,h:()=>`<div class="v-head"><small>Ambiance</small><h2>Un thème <em>sombre</em> ou <em>clair</em></h2></div><div class="v-themes"><div class="vth dark"><div class="sun">🌙</div><div class="sky"></div><b>Sombre</b></div><div class="vth light"><div class="sun">☀️</div><div class="sky"></div><b>Clair</b></div></div><p class="v-note">Et un nouveau décor pour la Terre comme pour la Lune. Le bouton rond en haut à droite change le thème.</p>`},
+   {d:5600,h:()=>`<div class="v-head"><small>Pour toi</small><h2>Rien n'est perdu : <em>tout est remboursé</em></h2></div><div class="v-coins">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*7+6)%92}%;--d:${(i*.23).toFixed(2)}s">🪙</i>`).join('')}</div><p class="v-note xl">Les bâtiments supprimés (habitats, raffineries, serres, comptoir, catapulte…) et ton alliage sont convertis en crédits automatiquement.</p>`},
+   {d:0,h:()=>`<div class="v-title end"><h1>Bon jeu !</h1><button class="v-go" id="v-go">C'est parti 🚀</button></div>`}
+  ];
+})();
+let vidI=0,vidT=null,vidP=null;
+function vidClose(){ clearTimeout(vidT); clearInterval(vidP); const e=$('vid'); if(e)e.remove(); document.removeEventListener('keydown',vidKey); try{ localStorage.setItem(VID_KEY,'1'); }catch(e){} if(window.__newsLater)window.__newsLater(); }
+function vidKey(e){ if(e.key==='Escape')vidClose(); else if(e.key==='ArrowRight'||e.key===' ')vidGo(vidI+1); else if(e.key==='ArrowLeft')vidGo(vidI-1); }
+function vidGo(i){ i=Math.max(0,Math.min(VID.length-1,i)); vidI=i; clearTimeout(vidT); clearInterval(vidP); const sc=VID[i],st=$('vid-scene'); if(!st)return;
+  st.className='vid-scene s'+i; st.innerHTML=sc.h(); document.querySelectorAll('.vid-dots i').forEach((d,k)=>d.classList.toggle('on',k===i));
+  const pb=$('vid-bar'); pb.style.transition='none'; pb.style.width='0'; void pb.offsetWidth; if(sc.d){ pb.style.transition='width '+sc.d+'ms linear'; pb.style.width='100%'; }
+  if(i===2){ let p=50,t=0; const el=$('v-price'); vidP=setInterval(()=>{ t++; p=Math.max(4,Math.min(96,50+40*Math.sin(t/3.4)+10*Math.sin(t/1.3))); if(el)el.textContent=Math.round(p)+' ☾'; if(el)el.style.color=p>60?'#4ade80':p<35?'#f87171':'#e3bf5a'; },200); }
+  const go=$('v-go'); if(go)go.onclick=vidClose;
+  if(sc.d)vidT=setTimeout(()=>vidGo(i+1),sc.d); }
+function playVid(){ if($('vid'))return; const e=document.createElement('div'); e.id='vid'; e.className='vid';
+  e.innerHTML=`<div class="vid-sky"></div><div class="vid-stage" id="vid-stage"><div class="vid-scene" id="vid-scene"></div></div><div class="vid-ui"><div class="vid-prog"><div id="vid-bar"></div></div><div class="vid-dots">${VID.map((_,i)=>`<i data-i="${i}"></i>`).join('')}</div><button id="vid-skip" class="vid-skip" type="button">Passer ⏭</button></div>`;
+  document.body.appendChild(e); document.addEventListener('keydown',vidKey);
+  const fit=()=>{ const s=Math.min(innerWidth/960,(innerHeight-90)/540); const st=$('vid-stage'); if(st)st.style.transform='scale('+Math.max(.35,s)+')'; }; fit(); addEventListener('resize',fit);
+  e.querySelector('.vid-dots').onclick=ev=>{ const i=ev.target.dataset&&ev.target.dataset.i; if(i!==undefined)vidGo(+i); };
+  $('vid-skip').onclick=vidClose; vidGo(0); }
+
+function vidAuto(){ let seen=null; try{ seen=localStorage.getItem(VID_KEY); }catch(e){} if(!seen&&g.company&&g.tuto)playVid(); }
 function showNews(){
   const seenKey=SAVE_KEY+'-seen',seen=localStorage.getItem(seenKey);
   if(!g.company){ localStorage.setItem(seenKey,APP_VERSION); return; } // nouveau joueur : rien à annoncer
@@ -1954,13 +1989,15 @@ function showNews(){
   box.textContent='';
   list.forEach(c=>{ const h=document.createElement('b'); h.textContent='Version '+c.v; const ul=document.createElement('ul'); c.items.forEach(t=>{ const li=document.createElement('li'); li.textContent=t; ul.appendChild(li); }); box.append(h,ul); });
   ok.onclick=()=>{ modal.classList.add('hidden'); localStorage.setItem(seenKey,APP_VERSION); };
-  setTimeout(()=>modal.classList.remove('hidden'),700);
+  const open=()=>setTimeout(()=>modal.classList.remove('hidden'),700);
+  if($('vid'))window.__newsLater=()=>{ window.__newsLater=null; open(); }; else open();
 }
-showNews();
+vidAuto();showNews();
 if(REFUND.length)setTimeout(()=>{ REFUND.forEach(([pid,n])=>{ toast({head:'💸',name:'Remboursement',desc:'Colonie '+sector(pid).name+' : +'+fmtS(pid,n)+' (habitats, raffineries, serres et alliage supprimés)'}); log('💸 Remboursement '+sector(pid).name+' : +'+fmtS(pid,n)); }); },1500);
 let t=Date.now();
 setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); g.sectors.forEach(sc=>{ if(isPl(sc))plTick(sc,Math.min(dt,5)); }); bgTick(Math.min(dt,5)); g.played+=dt; if(perkOn('autoclick')&&g.company)gain(g.click()*10*dt); render(); },100);
 
+{ const rv=$('replay-vid'); if(rv)rv.onclick=playVid; }
 document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   const id=tab,b=e.target.closest('button'); if(!b||!isPl(id)||!isSector(id))return; const s=pst(id);
   const dc=b.closest('[data-doc]'); if(dc&&!s.d){ s.d=dc.dataset.doc; g.pact=(g.pact||0)+1; Sound.rank(); buildPlanetTab(); render(); return; }
