@@ -1374,7 +1374,7 @@ function bStat(id,i){ // ce que produit un bâtiment, en clair
 }
 function renderSide(id,s){
   const box=$('pl-side'),r1=n=>Math.round(n*10)/10;
-  if(plSel<0){ box.innerHTML='<p class="hint">👆 Clique une case de la carte pour construire ou améliorer.</p><ul class="pl-guide"><li>⛏️ Les <b>mines</b> ne se posent que sur un gisement.</li><li>🔋 Pas d\'énergie, pas de production : les <b>centrales</b> d\'abord.</li><li>📦 Un <b>entrepôt</b> te laisse attendre un meilleur cours (de 1 à 100).</li><li>💹 Vends quand le cours est haut, ou laisse la <b>vente automatique</b> le faire.</li><li>🧭 Explore pour découvrir de nouveaux gisements.</li></ul>'; return; }
+  if(plSel<0){ box.innerHTML='<p class="hint">👆 Clique une case de la carte pour construire ou améliorer.</p>'; return; }
   const T=pter(id)[plSel],x=s.map[plSel],c=plSel%PW,r=Math.floor(plSel/PW);
   let h=`<div class="sd-h"><span class="sd-i">${TIC[T.t]||'▫️'}</span><div><b>${TNAME[T.t]}</b>${T.t==='ore'?' · richesse '+'●'.repeat(T.r)+'○'.repeat(3-T.r):''}<div class="hint">Case ${c+1}-${r+1}</div></div></div>`;
   if(!x){ h+='<div class="label">Construire</div>'+BORDER.filter(k=>!(BLD[k].only&&T.t!==BLD[k].only)&&!(k==='spc'&&plCnt(s,'spc'))).map(k=>{ const d=bdef(id,k); if(!bOpen(s,k))return `<div class="bcard locked"><div class="ic">🔒</div><div class="info"><div class="name">${d.n}</div><div class="desc">Se débloque au chapitre ${BU[k]+1} de la campagne</div></div></div>`; return `<div class="bcard"><div class="ic">${bArt(k,id)}</div><div class="info"><div class="name">${d.n}</div><div class="desc">${d.d}</div></div><button data-act="b:${k}"><span class="cc"></span></button></div>`; }).join(''); }
@@ -1388,7 +1388,8 @@ function updatePlanet(){
   { const el=$('pl-camp'); if(el){ const L=chaps(id),c=L[s.ch];
       const html=c?`<div class="camp-h"><span class="camp-n">📖 Chapitre ${s.ch+1} / ${L.length}</span><b>${c.t}</b><span class="camp-r">Récompense : ${fmtS(id,c.cr*PSC[id])} · ${c.rp} RP${c.un?' · '+c.un:''}</span></div><div class="camp-s">${c.st}</div><div class="camp-o">`+c.obj.map(o=>{ const [a,b]=o[1](s),ok=a>=b,f=n=>n>=1e4?fmtS(id,n).replace(/ \S+$/,''):Math.floor(n).toLocaleString('fr-FR'); return `<div class="co ${ok?'ok':''}"><span>${ok?'✅':'⬜'} ${o[0]}</span><b>${typeof b==='number'&&b>=1e4?fmtS(id,Math.min(a,b))+' / '+fmtS(id,b):Math.floor(Math.min(a,b)).toLocaleString('fr-FR')+' / '+Math.floor(b).toLocaleString('fr-FR')}</b><i style="width:${Math.min(100,100*a/b)}%"></i></div>`; }).join('')+'</div>':`<div class="camp-h"><span class="camp-n">📖 Campagne terminée</span><b>Maître de la colonie</b></div><div class="camp-s">Toute la campagne de ${PLANETS.find(p=>p.id===id).name} est accomplie. Continue de produire pour coloniser le monde suivant !</div>`;
       if(el.dataset.k!==html){ el.dataset.k=html; el.innerHTML=html; } } }
-  { const tw=$('pl-tech'); if(tw){ setTx($('pl-rp'),'🔬 '+Math.floor(s.rp||0)+' RP'+(st.rpR>0?' · +'+r1(st.rpR*60)+' /min':' · construis un laboratoire'));
+  { const tw=$('pl-tech'); if(tw){ { const n=TECH.filter(t=>!(s.tech&&s.tech[t.id])&&techOpen(s,t)&&(s.rp||0)>=t.c).length; setTx($('pl-techn'),n?'· '+n+' disponible'+(n>1?'s':''):''); }
+  setTx($('pl-rp'),'🔬 '+Math.floor(s.rp||0)+' RP'+(st.rpR>0?' · +'+r1(st.rpR*60)+' /min':' · construis un laboratoire'));
       const key=id+':'+TECH.map(t=>(s.tech&&s.tech[t.id]?'d':techOpen(s,t)?((s.rp||0)>=t.c?'a':'p'):'l')).join('');
       if(tw.dataset.k!==key){ tw.dataset.k=key;
         tw.innerHTML=Object.keys(TBR).map(b=>'<div class="tbr"><div class="tbr-h">'+TBR[b][0]+' '+TBR[b][1]+'</div>'+TECH.filter(t=>t.b===b).map(t=>{ const done=s.tech&&s.tech[t.id],open=techOpen(s,t),can=open&&!done&&(s.rp||0)>=t.c; return `<button class="tn ${done?'done':open?'open':'lock'}" data-tech="${t.id}" ${can?'':'disabled'}><b>${t.n}</b><span>${t.d}</span><em>${done?'✓ étudié':(open?t.c+' RP':'🔒')}</em></button>`; }).join('')+'</div>').join(''); } } }
@@ -1827,7 +1828,7 @@ function bindExtras(){
       catch(e){ say('fb-msg','Envoi impossible (accès en lecture seule ?). Message copié à la place, envoie-le à Matéo.'); }
     }
     const ok=await copy(t+'\n\n— ['+g.company+' · '+g.boss+'] '+info,ta); if(!LB.db)say('fb-msg',ok?'Envoi automatique indisponible ici : message copié, colle-le dans un message à Matéo.':'Sélectionne le texte et copie-le à la main.'); };
-  $('pl-curves').addEventListener('click',e=>{ const c=e.target.closest('.crv'); if(!c)return; crvOpen={id:tab,k:c.dataset.k,n:-1}; $('crv-modal').classList.remove('hidden'); drawCrvBig(); });
+  $('pl-curves')&&$('pl-curves').addEventListener('click',e=>{ const c=e.target.closest('.crv'); if(!c)return; crvOpen={id:tab,k:c.dataset.k,n:-1}; $('crv-modal').classList.remove('hidden'); drawCrvBig(); });
   $('crv-close').onclick=()=>{ crvOpen=null; $('crv-modal').classList.add('hidden'); }; $('crv-modal').onclick=e=>{ if(e.target===$('crv-modal')){ crvOpen=null; $('crv-modal').classList.add('hidden'); } };
   setInterval(()=>{ if(crvOpen)drawCrvBig(); },2500);
   $('prof-close').onclick=()=>$('prof').classList.add('hidden'); $('prof').onclick=e=>{ if(e.target===$('prof'))$('prof').classList.add('hidden'); };
@@ -1980,6 +1981,7 @@ document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   const id=tab,b=e.target.closest('button'); if(!b||!isPl(id)||!isSector(id))return; const s=pst(id);
   const dc=b.closest('[data-doc]'); if(dc&&!s.d){ s.d=dc.dataset.doc; g.pact=(g.pact||0)+1; Sound.rank(); buildPlanetTab(); render(); return; }
   if(b.classList.contains('tile')){ plSel=(plSel===+b.dataset.i)?-1:+b.dataset.i; $('pl-map').querySelectorAll('.tile').forEach(t=>t.dataset.k=''); render(); return; }
+  if(b.id==='pl-techh'){ $('pl-techw').classList.toggle('collapsed'); return; }
   if(b.dataset.tech){ if(techBuy(id,b.dataset.tech)){ Sound.rank(); $('pl-tech').dataset.k=''; render(); } return; }
   if(b.id==='pl-explore'){ if(plExplore(id)){ Sound.rank(); render(); } return; }
   if(b.id==='pl-auto'){ s.auto=s.auto===false; Sound.rank(); render(); return; }
