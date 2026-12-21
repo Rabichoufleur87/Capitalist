@@ -2068,7 +2068,7 @@ const pvSeen=id=>{ try{ return JSON.parse(localStorage.getItem(PV_KEY)||'[]').in
 const pvMark=id=>{ try{ const a=JSON.parse(localStorage.getItem(PV_KEY)||'[]'); if(!a.includes(id)){ a.push(id); localStorage.setItem(PV_KEY,JSON.stringify(a)); } }catch(e){} };
 let pvI=0,pvT=null,pvP=null,pvPad=null,pvFx=[],pvId=null,pvSc=[],pvAfter=null;
 function pvScenes(id){
-  const P=PINTRO[id],sec=sector(id),c=pcu(id),a=c.a,sy=sec.cur.sym,boss=g.boss||'chef';
+  const P=PINTRO[id],sec=sector(id),c=pcu(id),a=c.a,sy=sec.cur.sym;
   const cell=(k,d)=>`<div class="vt tile"><span class="tb" style="--d:${d}s">${k?bArt(k,id):''}</span></div>`;
   const map=(cells)=>cells.map((k,i)=>cell(k,(.5+i*.16).toFixed(2))).join('');
   const demo={
@@ -2085,7 +2085,7 @@ function pvScenes(id){
     {d:7600,h:()=>`<div class="v-head"><small>Mini tutoriel</small><h2>Démarrer en <em>4 gestes</em></h2></div><div class="pvt">${[[bArt('sol',id),'1','Produis de l\'énergie','Construis « '+a.sol[0]+' » : sans énergie, rien ne tourne.'],[bArt('mine',id),'2','Extrais '+c.le,'Place « '+a.mine[0]+' » sur n\'importe quelle case grise.'],['<span class="pvt-ic">💰</span>','3','Vends quand le cours est haut','Ou active la vente automatique.'],['<span class="pvt-ic">🔬</span>','4','Améliore et explore','« '+a.lab[0]+' » booste ta colonie.']].map((x,i)=>`<div class="pvt-c" style="--d:${.6+i*1.4}s"><div class="pvt-n">${x[1]}</div><div class="pvt-a">${x[0]}</div><b>${x[2]}</b><small>${x[3]}</small></div>`).join('')}</div><p class="v-note">Clique une case, puis choisis un bâtiment dans le panneau de droite.</p>`},
     {d:6800,h:()=>`<div class="v-head"><small>La particularité</small><h2>${P.perk.ic} <em>${P.perk.t}</em></h2></div><div class="pvd pvd-${P.demo}">${demo}</div><p class="v-note xl pv-perk">${P.perk.d}</p>`},
     {d:5600,h:()=>`<div class="v-head"><small>Le marché</small><h2>Le cours ${c.du}, <em>de 1 à 100</em></h2></div><div class="v-chart"><svg viewBox="0 0 600 220" preserveAspectRatio="none"><line x1="0" x2="600" y1="110" y2="110" stroke="#ffffff14"/><polyline class="v-line" fill="none" stroke="#e3bf5a" stroke-width="3" stroke-linejoin="round" points="0,150 30,120 60,170 90,90 120,130 150,60 180,110 210,40 240,120 270,170 300,100 330,150 360,70 390,20 420,80 450,140 480,110 510,50 540,30 570,60 600,35"/></svg><div class="v-price" id="pv-price">50 ${sy}</div><div class="v-hi">▲ Vends quand il est haut !</div></div><div class="v-btns"><span>Vendre la moitié</span><span class="ok">💰 Vendre tout</span><span>🤖 Vente automatique</span></div><p class="v-note">Vendre ne fait <b>jamais baisser</b> le cours.</p>`},
-    {d:0,h:()=>`<div class="pv-space"></div><div class="pv-ball b-${P.ball} small"></div><div class="pv-title end"><small>${sec.name}</small><h1>Bonne colonisation,<br>${boss.replace(/[<>&]/g,'')} !</h1><button id="pv-go" class="v-go" type="button">🚀 Commencer</button></div>`}
+    {d:0,h:()=>`<div class="pv-space"></div><div class="pv-ball b-${P.ball} small"></div><div class="pv-title end"><small>${sec.name}</small><h1>Bonne colonisation !</h1><button id="pv-go" class="v-go" type="button">🚀 Commencer</button></div>`}
   ];
 }
 function pvSfx(i){ pvFx.forEach(clearTimeout); pvFx=[]; const P=PINTRO[pvId],S=Sound,at=(ms,f)=>pvFx.push(setTimeout(f,ms)),r=P.root,n=k=>r*2*Math.pow(2,P.sc[k%P.sc.length]/12)*(k>=P.sc.length?2:1);
