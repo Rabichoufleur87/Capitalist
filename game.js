@@ -87,7 +87,7 @@ function pter(id){ // carte du monde : toujours la même pour une planète donn�
 const PSPEC={lune:['🚀','Catapulte électromagnétique','Expédie seule une partie du stock (−10 %), de plus en plus souvent'],mars:['🌱','Terraformeur','+6 % de production et de stockage par niveau'],venus:['☁️','Stabilisateur de nuages','Moins d\'incidents, et plus courts'],europe:['📡','Sonde profonde','+10 % d\'extraction, bonnes surprises plus fréquentes'],titan:['❄️','Raffinerie cryogénique','Il faut moins de brut pour 1 raffiné'],proxima:['🛰️','Relais interstellaire','Prix de base +10 % et marché plus profond']};
 const PEVB={lune:{n:'Éclipse prolongée',d:'Les panneaux solaires ne produisent presque plus.',fx:{gen:0.35}},mars:{n:'Tempête de sable',d:'Poussière partout : énergie et extraction ralenties.',fx:{gen:0.6,ext:0.6}},venus:{n:'Pluie acide',d:'Les extracteurs rouillent à vue d\'œil.',fx:{ext:0.5}},europe:{n:'Séisme glaciaire',d:'La banquise craque : extraction très réduite.',fx:{ext:0.4}},titan:{n:'Tempête de méthane',d:'Les générateurs et les foreuses souffrent.',fx:{gen:0.5,ext:0.8}},proxima:{n:'Sursaut stellaire',d:'Énergie coupée et clients inquiets.',fx:{gen:0.4,price:0.7}}};
 const PEVG=[{n:'Filon exceptionnel',d:'Veine riche : extraction doublée.',fx:{ext:2}},{n:'Pénurie sur le marché',d:'Les acheteurs paient plus cher.',fx:{price:1.7}}];
-const PDOC={ind:{i:'🏗️',n:'Industrielle',d:'+25 % d\'extraction, mais prix de vente −10 %.'},com:{i:'💼',n:'Commerciale',d:'Prix +15 %, marché 30 % plus profond, mais extraction −10 %.'},res:{i:'🛡️',n:'Résiliente',d:'Stockage +20 %, incidents moins fréquents et 40 % plus courts.'}};
+const PDOC={ind:{i:'🏗️',n:'Industrielle',d:'+25 % d\'extraction, mais prix de vente −10 %.'},com:{i:'💼',n:'Commerciale',d:'Prix +15 %, marché 30 % plus profond, mais extraction −10 %.'},res:{i:'🛡️',n:'Résiliente',d:'Stockage +20 %.'}};
 const exiled=()=>g.sectors.includes('lune');
 const spOk=()=>g.sectors.includes('espace')||g.sectors.includes('lune')||!!(g.colSec&&g.colSec.length);
 // Aller-retour Terre <-> colonies : l'état de l'autre monde est mis de côté (g.earth / g.colSec)
@@ -548,7 +548,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.34'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.4.0'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1082,18 +1082,14 @@ function renderStats(){
 // ---- Bulles d'information ----
 const INFO={
   p_doc:['Doctrine','Un choix définitif par colonie. Industrielle : +25 % d\'extraction mais prix −10 %. Commerciale : prix +15 %, marché 30 % plus profond, mais extraction −10 %. Résiliente : +20 % de stockage, incidents moins fréquents et 40 % plus courts.'],
-  p_en:['Énergie','Les bâtiments consomment de l\'énergie, les centrales en produisent (une petite quantité est toujours disponible). Si la production est inférieure à la consommation, tous les bâtiments tournent au ralenti. Construis des 🔋 centrales solaires (meilleures sur une dune ☀️) ou une ♨️ centrale géothermique sur une faille.'],
-  p_pop:['Colons','Les habitats logent les colons. Chaque bâtiment productif demande des colons pour fonctionner : s\'il y en a moins que de postes, la production baisse. Les nouveaux colons arrivent progressivement dans les logements libres, à condition d\'avoir à manger.'],
-  p_fd:['Vivres','Les colons mangent en permanence. Les 🌱 serres produisent les vivres (+50 % à côté de la glace 🧊). Quand la réserve est vide et que la production ne suffit pas, les colons partent. Le chiffre après le point est le bilan par seconde.'],
-  p_raw:['Minerai','Extrait par les mines posées sur les gisements. Se vend tel quel, ou se raffine. Quand le stock est plein, la production s\'arrête : vends, ou construis un 📦 entrepôt. Un petit ramassage de base (+0,3/s) ne s\'arrête jamais.'],
-  p_rf:['Alliage','Produit par les raffineries à partir du minerai (2 minerai → 1 alliage, moins sur Titan avec son module). Il se vend bien plus cher que le minerai. Une raffinerie placée à côté de mines produit +15 % par mine voisine.'],
-  p_mk:['Cours du marché','Le prix de vente varie tout seul. Chaque vente fait baisser le cours, qui remonte ensuite lentement : vendre tout d\'un coup rapporte moins que vendre par petites parts. Un entrepôt rend le marché plus profond (il encaisse mieux les grosses ventes).'],
-  p_map:['Carte de la colonie','Chaque case a un terrain. ⛏️ gisement : seul endroit pour les mines (plus il est riche, plus il rapporte). 🧊 glace : bonus pour les serres voisines. 🌋 faille : centrale géothermique. ☀️ dune : solaire ×1,5. Le placement compte : les raffineries aiment les mines voisines, les comptoirs aiment les entrepôts. Une case rouge signale un bâtiment qui manque d\'énergie ou de colons.'],
+  p_en:['Énergie','Les bâtiments consomment de l\'énergie, les centrales 🔋 en produisent (une petite quantité est toujours disponible). Si la production est inférieure à la consommation, tout tourne au ralenti : construis des centrales solaires.'],
+  p_raw:['Minerai','Extrait par tes mines, sur n\'importe quelle case. Quand le stock est plein, la production s\'arrête : vends, ou construis un 📦 entrepôt. Un petit ramassage de base (+0,3/s) ne s\'arrête jamais.'],
+  p_mk:['Cours du marché','Le prix du minerai varie de 1 à 100 ☾ chaque seconde. Chaque vente le fait baisser, il remonte ensuite : vendre tout d\'un coup rapporte moins que par petites parts. La vente automatique vend quand le cours dépasse 60 ou que le stock est plein.'],
+  p_map:['Carte de la colonie','Des cases grises : tu construis où tu veux. Le placement compte un peu : un 🔬 laboratoire donne +10 % aux mines collées. Explore pour agrandir la carte.'],
   p_side:['Case sélectionnée','Construis ou améliore ici. Chaque nouveau bâtiment d\'un même type coûte un peu plus cher. Les niveaux vont jusqu\'à 10 : chaque niveau augmente l\'effet du bâtiment. Démolir rend 40 % de la valeur.'],
-  p_mkt:['Marché','Vends ton minerai et ton alliage contre des crédits de la colonie. Le bouton affiche le gain estimé. Les crédits servent à construire, et tout ce que tu gagnes compte pour l\'objectif de la colonisation suivante.'],
+  p_mkt:['Marché','Vends ton minerai contre des crédits de la colonie. Le bouton affiche le gain estimé. Les crédits servent à construire, et tout ce que tu gagnes compte pour l\'objectif de la colonisation suivante.'],
   p_con:['Contrats','Des clients demandent une quantité précise avant une date limite. Ils paient 2 à 3 fois le prix du marché sans faire baisser le cours. Garde donc une réserve de stock pour les honorer.'],
-  p_ev:['Événements','Chaque monde a ses incidents (éclipse, tempête, pluie acide…) qui ralentissent une partie de la production pendant quelques dizaines de secondes. Tu peux payer une intervention d\'urgence pour les arrêter. Il y a aussi de bonnes surprises (filon, pénurie sur le marché).'],
-  p_exp:['Exploration','Au début, seules 3 colonnes de la carte sont visibles. Chaque exploration en révèle une de plus (jusqu\'à 7), pour un prix qui augmente. Les meilleurs gisements se cachent souvent plus loin.'],
+  p_exp:['Exploration','Au début, seules 3 colonnes de la carte sont visibles. Chaque exploration en révèle une de plus (jusqu\'à 7), pour un prix qui augmente. '],
   cash:['Trésorerie','L\'argent dont tu disposes. Tu l\'utilises pour recruter des équipes, acheter des paliers, racheter des filiales, t\'implanter à l\'étranger ou investir en bourse.'],
   cps:['Revenu par seconde','Ce que ton entreprise gagne toute seule, même quand tu ne cliques pas. Il augmente avec tes équipes, tes paliers, ta réputation, ton héritage et les bonus des pays.'],
   pf:['Portefeuille','La valeur de toutes tes actions au cours actuel. Elle monte et descend en temps réel : c\'est un investissement, pas de l\'argent disponible.'],
@@ -1152,13 +1148,13 @@ const TUTO=[
 ];
 const TUTO_P=[
   {t:'Bienvenue sur ta colonie !',x:'Tu as quitté la Terre : tout repart de zéro, avec <b>sa propre monnaie</b> et ses propres règles. Ici, plus de clics : tu <b>gères une colonie</b> comme dans un jeu de stratégie. Ton but : gagner assez pour <b>coloniser les 6 mondes</b>. Ce tuto de 9 étapes explique tout (rejouable avec <b>❓ Tuto</b>).'},
-  {t:'Choisis ta doctrine',x:'Au premier contact avec chaque colonie, tu choisis une <b>doctrine définitive</b> : <b>Industrielle</b> (extraction +25 %), <b>Commerciale</b> (meilleurs prix, marché plus profond) ou <b>Résiliente</b> (stockage et incidents moins pénibles). Chaque monde peut avoir la sienne.',el:'#pl-doc'},
-  {t:'Tes indicateurs',x:'⚡ <b>Énergie</b> : produite / consommée, sinon tout ralentit. ⛏️ <b>Minerai</b> et 💠 <b>alliage</b> en stock, et le 💹 <b>cours</b> du marché. Un cadre <b>rouge</b> signale un problème, un conseil s\'affiche juste dessous.',el:'.pl-hud'},
-  {t:'La carte de la colonie',x:'Chaque case a un terrain : ⛏️ <b>gisement</b> (mines uniquement ici), 🧊 <b>glace</b> (serres +50 % à côté), 🌋 <b>faille</b> (centrale géothermique), ☀️ <b>dune</b> (solaire ×1,5). Les cases « ? » sont inconnues : <b>explore</b> pour les découvrir. Clique une case pour la sélectionner.',el:'#pl-map'},
-  {t:'Construire et améliorer',x:'Le panneau de droite te propose les bâtiments possibles sur la case choisie. Ordre conseillé : 🔋 <b>centrale</b> → ⛏️ <b>mine</b> → 🏠 <b>habitat</b> → 🌱 <b>serre</b> → 🏭 <b>raffinerie</b>. Une raffinerie <b>collée à des mines</b> produit plus. Tu peux ensuite <b>améliorer</b> chaque bâtiment jusqu\'au niveau 10.',el:'#pl-side'},
-  {t:'Vendre au bon moment',x:'Le <b>marché</b> : vends ton minerai et ton alliage (bien plus cher). <b>Chaque vente fait baisser le cours</b>, qui remonte lentement. Vends par petites parts quand le cours est haut ↗, attends quand il est bas ↘.',el:'#pl-mkt'},
-  {t:'Contrats et incidents',x:'Les <b>contrats</b> sont payés bien plus cher que le marché et ne font pas baisser le cours : garde du stock en réserve ! Les <b>incidents</b> (tempête, éclipse…) ralentissent ta colonie un moment : tu peux payer une <b>intervention d\'urgence</b> pour les arrêter.',el:'#pl-con'},
-  {t:'Explorer plus loin',x:'Au départ tu ne vois que 3 colonnes. <b>Explorer</b> coûte des crédits mais révèle de nouveaux gisements, glaces et failles. Les meilleures cases sont souvent cachées !',el:'#pl-explore'},
+  {t:'Choisis ta doctrine',x:'Au premier contact avec chaque colonie, tu choisis une <b>doctrine définitive</b> : <b>Industrielle</b> (extraction +25 %), <b>Commerciale</b> (meilleurs prix, marché plus profond) ou <b>Résiliente</b> (stockage +20 %). Chaque monde peut avoir la sienne.',el:'#pl-doc'},
+  {t:'Tes indicateurs',x:'⚡ <b>Énergie</b> : produite / consommée, sinon tout ralentit. ⛏️ <b>Minerai</b> en stock et 💹 <b>cours</b> du marché (de 1 à 100). Un cadre <b>rouge</b> signale un problème, un conseil s\'affiche juste dessous.',el:'.pl-hud'},
+  {t:'La carte de la colonie',x:'Des cases grises, toutes constructibles. Les cases « ? » sont inconnues : <b>explore</b> pour les découvrir. Clique une case pour la sélectionner.',el:'#pl-map'},
+  {t:'Construire et améliorer',x:'Le panneau de droite te propose 4 bâtiments : 🔋 <b>centrale</b> (énergie), ⛏️ <b>mine</b> (minerai), 📦 <b>entrepôt</b> (stockage) et 🔬 <b>laboratoire</b> (points de recherche, +10 % aux mines voisines). Tu peux <b>améliorer</b> chaque bâtiment jusqu\'au niveau 10.',el:'#pl-side'},
+  {t:'Vendre au bon moment',x:'Le <b>cours</b> varie de 1 à 100 chaque seconde. <b>Chaque vente le fait baisser</b>. Vends quand il est haut ↗, attends quand il est bas ↘, ou active la <b>vente automatique</b>.',el:'#pl-mkt'},
+  {t:'Contrats et recherche',x:'Les <b>contrats</b> sont payés bien plus cher que le marché et ne font pas baisser le cours : garde du stock en réserve ! Les <b>laboratoires</b> produisent des points pour l\'<b>arbre de recherche</b> (en bas de page).',el:'#pl-con'},
+  {t:'Explorer plus loin',x:'Au départ tu ne vois que 3 colonnes. <b>Explorer</b> coûte des crédits et révèle de nouvelles cases pour construire.',el:'#pl-explore'},
   {t:'Et pour coloniser la suite ?',x:'Ta monnaie est en haut à droite. Dans l\'onglet <b>Planètes</b>, une barre te montre combien tu dois <b>gagner au total</b> sur cette colonie pour fonder la suivante (rien n\'est dépensé). Les monnaies ne se mélangent jamais. Bonne conquête !',el:'.stats'}
 ];
 let TUT=TUTO;
@@ -1916,6 +1912,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.4.0',items:['🎬 La grande mise à jour des colonies : une animation te présente tout (Paramètres → revoir l\'animation).','🌑 Colonies simplifiées : cases grises, 4 bâtiments (centrale, mine, entrepôt, laboratoire) et 2 ressources (énergie, minerai). Plus de colons, vivres, alliage ni incidents.','💹 Cours du minerai de 1 à 100, qui change chaque seconde, avec vente automatique.','🔬 Nouvel arbre de recherche : 20 technologies, alimentées par tes laboratoires.','🌗 Thèmes clair et sombre (bouton rond en haut à droite) et nouveaux décors pour la Terre et la Lune.','💸 Les bâtiments supprimés (habitats, raffineries, serres, comptoirs, boucliers, antennes, catapulte) et ton alliage sont remboursés automatiquement.']},
   {v:'0.3.34',items:['🏅 Classement : 4 palmarès sur Terre — Fortune, Revenu / seconde, Temps de jeu et Succès débloqués.']},
   {v:'0.3.33',items:['💹 Colonies : le cours du marché évolue maintenant toutes les secondes.']},
   {v:'0.3.32',items:['💹 Colonies : le marché (cours + boutons de vente) est maintenant à côté de la carte, pour regarder le cours et vendre en même temps.']},
