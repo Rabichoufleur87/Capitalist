@@ -409,3 +409,13 @@ main .panel{border-color:#ffffff12;box-shadow:none}
 main .panel h2{font-size:1.2rem}
 .log{max-height:96px}
 .hint{opacity:.75}
+
+/* aperçu : version épurée */
+.stats .i{display:none}
+#upgrades .item{padding:8px 12px;border-radius:10px}
+#upgrades .item .desc{font-size:.74rem}
+#upgrades .item .name{font-size:.92rem}
+#tiers .tier-sum{font-size:.8rem;opacity:.8;margin-bottom:6px}
+.toasts{max-width:250px}
+.toasts .toast{padding:8px 12px;font-size:.74rem;opacity:.95}
+.toasts .toast b{font-size:.92rem}

@@ -329,8 +329,8 @@ function toast(a){
   const box=$('toasts'),t=document.createElement('div'); t.className='toast';
   t.innerHTML=`<b>${a.head||'🏆'} ${a.name}</b>${a.desc}${a.reward?' · Récompense '+rewardTxt(a.reward):''}`;
   box.appendChild(t); requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('show')));
-  while(box.children.length>3)box.firstChild.remove();
-  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),450); },4500);
+  while(box.children.length>2)box.firstChild.remove();
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),450); },3200);
 }
 const PA_IDS=['topsecret','pcol1','pcol2','pcol3','pcol4','pcol5','pcol6','psell1','ppeak','pstorm','pmod50','pspec','pcon','pall'];
 ACH.forEach(a=>{ a.type=PA_IDS.includes(a.id)?'p':a.id==='perf'?'g':'t'; });
@@ -710,7 +710,7 @@ function buildTiers(){
   const el=$('tiers'); if(!isSector(tab)){ el.innerHTML=''; return; }
   const lv=g.tiers[tab]||0;
   let html=`<div class="tier-sum">Paliers atteints : <b>${lv} / 10</b> · revenus de l'entreprise ×${Math.pow(TIER_MULT,lv).toFixed(2)}</div>`;
-  for(let k=lv;k<Math.min(10,lv+3);k++) html+=`<div class="item ${k>lv?'locked':''}" data-tier="${k}"><div class="info"><div class="name">Palier ${k+1} · ${TIER_NAMES[k]}</div><div class="desc">${k>lv?'Débloque d\'abord le palier précédent':'Revenus de l\'entreprise ×'+TIER_MULT}</div></div><button></button></div>`;
+  for(let k=lv;k<Math.min(10,lv+1);k++) html+=`<div class="item ${k>lv?'locked':''}" data-tier="${k}"><div class="info"><div class="name">Palier ${k+1} · ${TIER_NAMES[k]}</div><div class="desc">${k>lv?'Débloque d\'abord le palier précédent':'Revenus de l\'entreprise ×'+TIER_MULT}</div></div><button></button></div>`;
   if(lv>=10) html+='<p class="hint">🔝 Tous les paliers sont atteints pour cette entreprise.</p>';
   el.innerHTML=html;
 }
