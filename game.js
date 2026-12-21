@@ -145,8 +145,8 @@ function plTick(id,dt,off){
   if(s.fd<=0&&st.food<st.eat)s.pop=Math.max(3,s.pop-0.12*dt); else if(s.pop<st.popCap)s.pop=Math.min(st.popCap,s.pop+Math.max(0.15,0.04*(st.popCap-s.pop))*dt); else if(s.pop>st.popCap)s.pop=Math.max(st.popCap,s.pop-0.1*dt);
   if(off)return;
   s.t+=dt;
-  s.mk+=(1-s.mk)*0.03*dt+(Math.random()-0.5)*0.07*Math.sqrt(dt); s.mk=Math.min(2.2,Math.max(0.3,s.mk));
-  if(Math.floor(s.t/3)!==Math.floor((s.t-dt)/3)){ s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>30)s.hist.shift(); }
+  s.ma=(s.ma||0)+dt; // le cours évolue d'un coup toutes les secondes
+  while(s.ma>=1){ s.ma-=1; s.mk+=(1-s.mk)*0.03+(Math.random()-0.5)*0.07; s.mk=Math.min(2.2,Math.max(0.3,s.mk)); s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>40)s.hist.shift(); }
   if(s.ev&&s.t>=s.ev.until){ g.evCount++; if(s.ev.bad){ g.plEv=(g.plEv||0)+1; g.crises++; } s.ev=null; }
   if(!s.ev&&s.t>=s.evAt){
     const sp=st.sp,good=Math.random()<Math.min(0.7,0.35*(id==='europe'?1+0.1*sp:1)*(1+0.06*pt('pluck')));
@@ -467,7 +467,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.32'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.33'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1262,7 +1262,7 @@ function updatePlanet(){
   const net=st.food-st.eat; setTx($('pl-fd'),Math.floor(s.fd)+' · '+(net>=0?'+':'')+r1(net)+'/s'); $('pl-fd').closest('.pill').classList.toggle('bad',net<0&&s.fd<40);
   setTx($('pl-raw'),Math.floor(s.raw)+' / '+st.cap+' · +'+r1(st.mineR+0.3)+'/s'); setTx($('pl-rf'),Math.floor(s.rf)+' / '+st.cap+(st.refR?' · +'+r1(st.refR/st.ratio)+'/s':''));
   const tr=s.hist.length>1?(s.mk>s.hist[s.hist.length-2]+0.005?'↗':s.mk<s.hist[s.hist.length-2]-0.005?'↘':'→'):'→';
-  setTx($('pl-mk'),'×'+s.mk.toFixed(2)+' '+tr); { const sp=$('pl-spk'),k=s.hist.length+':'+s.hist[s.hist.length-1]; if(sp.dataset.k!==k){ sp.dataset.k=k; sp.innerHTML=sparkSvg(s.hist); } }
+  setTx($('pl-mk'),'×'+s.mk.toFixed(2)+' '+tr); { const sp=$('pl-spk'),k=s.hist.length+':'+s.hist[s.hist.length-1]+':'+Math.floor(s.t); if(sp.dataset.k!==k){ sp.dataset.k=k; sp.innerHTML=sparkSvg(s.hist); } }
   // conseil du moment
   { const nm=plCnt(s,'mine'); let tip;
     if(st.eta<0.999)tip='⚡ <b>Manque d\'énergie</b> : construis une <b>Centrale solaire</b> (🔋), idéalement sur une dune ☀️.';
@@ -1752,6 +1752,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.33',items:['💹 Colonies : le cours du marché évolue maintenant toutes les secondes.']},
   {v:'0.3.32',items:['💹 Colonies : le marché (cours + boutons de vente) est maintenant à côté de la carte, pour regarder le cours et vendre en même temps.']},
   {v:'0.3.31',items:['🐛 Colonies : le nombre de colons s\'affiche proprement (63 / 63 au lieu de 63.5999…).']},
   {v:'0.3.30',items:['⚙️ Travail en arrière-plan : ta Terre continue de rapporter (à moitié vitesse) pendant que tu es en colonie, et tes colonies continuent de produire pendant que tu es sur Terre.','✨ Nouveau style plus sobre : une seule police, moins de bordures, un seul accent doré.','Notifications plus discrètes, bloc « Progression » plus compact.']},
