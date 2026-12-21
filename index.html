@@ -76,7 +76,7 @@
       <div class="pl-hud">
         <div class="pill" title="Énergie produite / consommée. Si elle manque, tout ralentit."><span>⚡</span><div><small>Énergie <button class="i" data-i="p_en" aria-label="Plus d'infos">i</button></small><b id="pl-en"></b></div></div>
         <div class="pill" title="Colons / logements. Ils font tourner les bâtiments."><span>👥</span><div><small>Colons <button class="i" data-i="p_pop" aria-label="Plus d'infos">i</button></small><b id="pl-pop"></b></div></div>
-        <div class="pill" title="Réserve de vivres et bilan par seconde."><span>🌱</span><div><small>Vivres <button class="i" data-i="p_fd" aria-label="Plus d'infos">i</button></small><b id="pl-fd"></b></div></div>
+        <div class="pill" hidden title="Réserve de vivres et bilan par seconde."><span>🌱</span><div><small>Vivres <button class="i" data-i="p_fd" aria-label="Plus d'infos">i</button></small><b id="pl-fd"></b></div></div>
         <div class="pill" title="Minerai en stock / capacité"><span>⛏️</span><div><small>Minerai <button class="i" data-i="p_raw" aria-label="Plus d'infos">i</button></small><b id="pl-raw"></b></div></div>
         <div class="pill" title="Alliage raffiné en stock / capacité"><span>💠</span><div><small>Alliage <button class="i" data-i="p_rf" aria-label="Plus d'infos">i</button></small><b id="pl-rf"></b></div></div>
         <div class="pill" id="pl-catp" style="display:none" title="Prochain tir de la catapulte électromagnétique"><span>🚀</span><div><small>Catapulte</small><b id="pl-cat"></b><small id="pl-cat2" class="pl-sub"></small></div></div>
@@ -93,6 +93,7 @@
           <div class="pl-card pl-market" id="pl-mkt">
             <div class="mk-top"><div><div class="label">💹 Cours du marché <button class="i" data-i="p_mk" aria-label="Plus d'infos">i</button></div><b id="pl-mk" class="mk-val"></b></div><span id="pl-spk" class="spk-box"></span></div>
             <div class="pl-sell"><button data-sell="raw:0.25"></button><button data-sell="raw:1"></button><button data-sell="rf:0.25"></button><button data-sell="rf:1"></button><button data-sell="all" class="sell-all"></button></div>
+            <button id="pl-auto" class="pl-auto"></button>
             <p class="hint">Chaque vente fait baisser le cours, qui remonte doucement.</p>
           </div>
           <div class="label">Case sélectionnée <button class="i" data-i="p_side" aria-label="Plus d'infos">i</button></div>
