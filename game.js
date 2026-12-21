@@ -66,7 +66,7 @@ const BLD={
   farm:{n:'Serre',i:'🌱',b:70,dem:2,wk:2,d:'Nourrit les colons · +50 % à côté de la glace 🧊'},
   sto:{n:'Entrepôt',i:'📦',b:90,dem:0,d:'+120 de stockage et un marché plus profond'},
   pad:{n:'Comptoir commercial',i:'🏪',b:220,dem:1,wk:2,d:'+6 % sur les prix de vente · ×2 à côté d\'un entrepôt'},
-  lab:{n:'Laboratoire',i:'🔬',b:260,dem:3,wk:3,d:'+10 % de minerai aux mines voisines (cases collées) et génère des points de recherche'},
+  lab:{n:'Laboratoire',i:'🔬',b:260,dem:3,wk:3,d:'+10 % de minerai aux mines voisines (cases collées)'},
   shd:{n:'Bouclier anti-météorites',i:'🛡️',b:200,dem:2,d:'Les incidents durent moins longtemps (−12 % par niveau, cumulable)'},
   ant:{n:'Antenne de commerce',i:'📡',b:180,dem:1,wk:1,d:'Plus de contrats, mieux payés (+8 % de valeur, +10 % de fréquence par niveau)'},
   rec:{n:'Dôme de loisirs',i:'🎡',b:150,dem:2,d:'Loge 4 colons et les rend plus efficaces (+3 % de rendement par niveau, jusqu\'à 5)'},
@@ -226,7 +226,6 @@ function plTick(id,dt,off){
   s.fd=150;
   if(s.pop<st.popCap)s.pop=Math.min(st.popCap,s.pop+Math.max(0.15,0.04*(st.popCap-s.pop))*dt); else if(s.pop>st.popCap)s.pop=Math.max(st.popCap,s.pop-0.1*dt);
   if(id==='lune'&&st.sp>0){ s.au+=dt; if(s.au>=st.cper){ s.au=0; s.cat=(s.cat||0)+1; plSell(id,'raw',0.4,0.9,false,true); plSell(id,'rf',0.4,0.9,false,true); } } // la catapulte tire aussi hors ligne : revenu passif
-  s.rp=(s.rp||0)+st.rpR*dt;
   if(!off&&s.auto!==false){ s.as=(s.as||0)+dt; if(s.as>=2){ s.as=0; if(s.raw>=20&&(s.mk>=1.2||s.raw>=st.cap*0.9))plSell(id,'raw',0.6); } }
   if(off){ s.mk+=(1-s.mk)*0.1*dt; return; }
   s.t+=dt;
@@ -548,7 +547,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.4.0'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.4.1'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1151,9 +1150,9 @@ const TUTO_P=[
   {t:'Choisis ta doctrine',x:'Au premier contact avec chaque colonie, tu choisis une <b>doctrine définitive</b> : <b>Industrielle</b> (extraction +25 %), <b>Commerciale</b> (meilleurs prix, marché plus profond) ou <b>Résiliente</b> (stockage +20 %). Chaque monde peut avoir la sienne.',el:'#pl-doc'},
   {t:'Tes indicateurs',x:'⚡ <b>Énergie</b> : produite / consommée, sinon tout ralentit. ⛏️ <b>Minerai</b> en stock et 💹 <b>cours</b> du marché (de 1 à 100). Un cadre <b>rouge</b> signale un problème, un conseil s\'affiche juste dessous.',el:'.pl-hud'},
   {t:'La carte de la colonie',x:'Des cases grises, toutes constructibles. Les cases « ? » sont inconnues : <b>explore</b> pour les découvrir. Clique une case pour la sélectionner.',el:'#pl-map'},
-  {t:'Construire et améliorer',x:'Le panneau de droite te propose 4 bâtiments : 🔋 <b>centrale</b> (énergie), ⛏️ <b>mine</b> (minerai), 📦 <b>entrepôt</b> (stockage) et 🔬 <b>laboratoire</b> (points de recherche, +10 % aux mines voisines). Tu peux <b>améliorer</b> chaque bâtiment jusqu\'au niveau 10.',el:'#pl-side'},
+  {t:'Construire et améliorer',x:'Le panneau de droite te propose 4 bâtiments : 🔋 <b>centrale</b> (énergie), ⛏️ <b>mine</b> (minerai), 📦 <b>entrepôt</b> (stockage) et 🔬 <b>laboratoire</b> (+10 % aux mines voisines). Tu peux <b>améliorer</b> chaque bâtiment jusqu\'au niveau 10.',el:'#pl-side'},
   {t:'Vendre au bon moment',x:'Le <b>cours</b> varie de 1 à 100 chaque seconde. <b>Chaque vente le fait baisser</b>. Vends quand il est haut ↗, attends quand il est bas ↘, ou active la <b>vente automatique</b>.',el:'#pl-mkt'},
-  {t:'Contrats et recherche',x:'Les <b>contrats</b> sont payés bien plus cher que le marché et ne font pas baisser le cours : garde du stock en réserve ! Les <b>laboratoires</b> produisent des points pour l\'<b>arbre de recherche</b> (en bas de page).',el:'#pl-con'},
+  {t:'Contrats et laboratoire',x:'Les <b>contrats</b> sont payés bien plus cher que le marché et ne font pas baisser le cours : garde du stock en réserve ! Un <b>laboratoire</b> collé à tes mines les rend plus productives (+10 %).',el:'#pl-con'},
   {t:'Explorer plus loin',x:'Au départ tu ne vois que 3 colonnes. <b>Explorer</b> coûte des crédits et révèle de nouvelles cases pour construire.',el:'#pl-explore'},
   {t:'Et pour coloniser la suite ?',x:'Ta monnaie est en haut à droite. Dans l\'onglet <b>Planètes</b>, une barre te montre combien tu dois <b>gagner au total</b> sur cette colonie pour fonder la suivante (rien n\'est dépensé). Les monnaies ne se mélangent jamais. Bonne conquête !',el:'.stats'}
 ];
@@ -1335,7 +1334,7 @@ function buildPlanetTab(){
   $('pl-doc').classList.toggle('hidden',!!s.d); $('pl-main').classList.toggle('hidden',!s.d);
   $('pl-doc').innerHTML='<div class="label">Choisis la doctrine de cette colonie (définitif) <button class="i" data-i="p_doc" aria-label="Plus d\'infos">i</button></div><div class="pl-docs">'+Object.keys(PDOC).map(k=>`<div class="item" data-doc="${k}"><div class="ic">${PDOC[k].i}</div><div class="info"><div class="name">${PDOC[k].n}</div><div class="desc">${PDOC[k].d}</div></div><button>Choisir</button></div>`).join('')+'</div>';
   $('pl-map').innerHTML=Array.from({length:PN},(_,i)=>`<button class="tile" data-i="${i}"><span class="tt"></span><span class="tb"></span><span class="tl"></span></button>`).join('');
-  $('pl-side').dataset.k=''; $('pl-tech').dataset.k=''; $('pl-con').innerHTML=''; delete $('pl-con').dataset.ids; $('pl-spk').dataset.k='';
+  $('pl-side').dataset.k=''; $('pl-con').innerHTML=''; delete $('pl-con').dataset.ids; $('pl-spk').dataset.k='';
 }
 
 // ---- Graphismes de la carte : tuiles illustrées (SVG) ----
@@ -1386,11 +1385,6 @@ function renderSide(id,s){
 function updatePlanet(){
   const id=tab,s=pst(id),st=pstat(id),r1=n=>Math.round(n*10)/10;
   if(!s.d)return;
-  { const tw=$('pl-tech'); if(tw){ { const n=TECH.filter(t=>!(s.tech&&s.tech[t.id])&&techOpen(s,t)&&(s.rp||0)>=t.c).length; setTx($('pl-techn'),n?'· '+n+' disponible'+(n>1?'s':''):''); }
-  setTx($('pl-rp'),'🔬 '+Math.floor(s.rp||0)+' RP'+(st.rpR>0?' · +'+r1(st.rpR*60)+' /min':' · construis un laboratoire'));
-      const key=id+':'+TECH.map(t=>(s.tech&&s.tech[t.id]?'d':techOpen(s,t)?((s.rp||0)>=t.c?'a':'p'):'l')).join('');
-      if(tw.dataset.k!==key){ tw.dataset.k=key;
-        tw.innerHTML=Object.keys(TBR).map(b=>'<div class="tbr"><div class="tbr-h">'+TBR[b][0]+' '+TBR[b][1]+'</div>'+TECH.filter(t=>t.b===b).map(t=>{ const done=s.tech&&s.tech[t.id],open=techOpen(s,t),can=open&&!done&&(s.rp||0)>=t.c; return `<button class="tn ${done?'done':open?'open':'lock'}" data-tech="${t.id}" ${can?'':'disabled'}><b>${t.n}</b><span>${t.d}</span><em>${done?'✓ étudié':(open?t.c+' RP':'🔒')}</em></button>`; }).join('')+'</div>').join(''); } } }
   { const pc=$('pl-cat'); if(pc){ const on=id==='lune'&&st.sp>0,pill=pc.closest('.pill'); pill.style.display=on?'':'none';
       if(on){ const per=st.cper,shot=plSell(id,'raw',0.4,0.9,true)+plSell(id,'rf',0.4,0.9,true); setTx(pc,'dans '+Math.max(0,Math.ceil(per-(s.au||0)))+' s · +'+fmtS(id,shot)); setTx($('pl-cat2'),'envoie ⛏️ '+Math.floor(s.raw*0.4)+''); } } }
   { const cv=$('pl-curves'),ph=CRV[id]; if(cv){ const key=id+':'+(ph?ph.n:0)+':'+(id==='lune'&&st.sp>0?1:0);
@@ -1742,6 +1736,7 @@ function load(){
     const s=sanitizeSave(JSON.parse(localStorage.getItem(SAVE_KEY))); if(!s)return;
     if(s.pl)for(const pid in s.pl){ const P=s.pl[pid]; if(!P||!P.map||!PSC[pid])continue; let back=0;
       P.map=P.map.map(x=>{ if(x&&['farm','hab','ref','rec','geo','pad','shd','ant','spc'].includes(x[0])){ const b=BLD[x[0]].b*PSC[pid]; back+=b; for(let l=1;l<x[1];l++)back+=Math.ceil(b*1.5*Math.pow(1.9,l)); return 0; } return x; });
+      { const sp=Object.keys(P.tech||{}).reduce((a,k)=>{ const t=TECH.find(x=>x.id===k); return a+(t?t.c:0); },0)+(P.rp>0?Math.floor(P.rp):0); if(sp>0){ back+=sp*100*PSC[pid]; } P.tech={}; P.rp=0; }
       if(P.rf>0){ back+=P.rf*5*PSC[pid]; P.rf=0; }
       if(back>0){ s.cur=s.cur||{}; s.cur[pid]=(s.cur[pid]||0)+Math.floor(back); s.curTot=s.curTot||{}; REFUND.push([pid,Math.floor(back)]); } }
     Object.assign(g,s);
@@ -1912,6 +1907,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.4.1',items:['🔬 L\'arbre de recherche est retiré : le laboratoire donne désormais +10 % de minerai aux mines collées à lui.','💸 Les technologies déjà étudiées et tes points de recherche sont convertis en crédits automatiquement.']},
   {v:'0.4.0',items:['🎬 La grande mise à jour des colonies : une animation te présente tout (Paramètres → revoir l\'animation).','🌑 Colonies simplifiées : cases grises, 4 bâtiments (centrale, mine, entrepôt, laboratoire) et 2 ressources (énergie, minerai). Plus de colons, vivres, alliage ni incidents.','💹 Cours du minerai de 1 à 100, qui change chaque seconde, avec vente automatique.','🔬 Nouvel arbre de recherche : 20 technologies, alimentées par tes laboratoires.','🌗 Thèmes clair et sombre (bouton rond en haut à droite) et nouveaux décors pour la Terre et la Lune.','💸 Les bâtiments supprimés (habitats, raffineries, serres, comptoirs, boucliers, antennes, catapulte) et ton alliage sont remboursés automatiquement.']},
   {v:'0.3.34',items:['🏅 Classement : 4 palmarès sur Terre — Fortune, Revenu / seconde, Temps de jeu et Succès débloqués.']},
   {v:'0.3.33',items:['💹 Colonies : le cours du marché évolue maintenant toutes les secondes.']},
@@ -1966,7 +1962,7 @@ const VID=(()=>{
    {d:4600,h:()=>`<div class="v-earth"></div><div class="v-title"><small>Mon Entreprise</small><h1>La grande<br>mise à jour</h1><span>version 0.4</span></div>`},
    {d:6200,h:()=>`<div class="v-head"><small>Colonies</small><h2>Une base simple, <em>enfin</em> lisible</h2></div><div class="v-map">${tiles(on)}</div><div class="v-legend">${lbl.map((l,i)=>`<span style="--d:${(.6+i*.55).toFixed(2)}s">${l}</span>`).join('')}</div><div class="v-pills"><b>⚡ Énergie</b><b>⛏️ Minerai</b></div><p class="v-note">Cases grises, 4 bâtiments, 2 ressources. Plus de colons, de vivres, d'alliage ni d'incidents.</p>`},
    {d:6800,h:()=>`<div class="v-head"><small>Marché</small><h2>Le cours du minerai, <em>de 1 à 100</em></h2></div><div class="v-chart"><svg viewBox="0 0 600 220" preserveAspectRatio="none"><line x1="0" x2="600" y1="110" y2="110" stroke="#ffffff22" stroke-dasharray="6"/><polyline class="v-line" fill="none" stroke="#e3bf5a" stroke-width="4" stroke-linejoin="round" points="0,150 50,120 100,160 150,90 200,110 250,60 300,100 350,170 400,130 450,70 500,95 550,40 600,60"/></svg><div class="v-price" id="v-price">50 ☾</div><div class="v-hi">Vends haut !</div></div><div class="v-btns"><span>Vendre la moitié</span><span>Vendre tout</span><span class="g">🤖 Vente automatique</span></div>`},
-   {d:6000,h:()=>`<div class="v-head"><small>Recherche</small><h2>Un laboratoire, <em>20 technologies</em></h2></div><div class="v-tech">${['⛏️ Extraction','⚡ Énergie','📦 Logistique','💹 Commerce','🛡️ Systèmes'].map((b,c)=>`<div class="vtc"><i>${b}</i>${[0,1,2,3].map(r=>`<u style="--d:${(.5+c*.25+r*.35).toFixed(2)}s"></u>`).join('')}</div>`).join('')}</div><div class="v-lab">${ic('lab')}<span>+ points de recherche</span></div>`},
+   {d:6000,h:()=>`<div class="v-head"><small>Laboratoire</small><h2>Colle-le à tes mines : <em>+10 %</em></h2></div><div class="v-labmap">${[ 'mine','mine','mine','mine','lab','mine','mine','mine','mine'].map((k,n)=>`<div class="${k==='lab'?'lb c':'lb'}" style="--d:${(.4+(n===4?0:(n<4?n:n-1))*.3).toFixed(2)}s">${ic(k)}</div>`).join('')}</div><p class="v-note">Un laboratoire donne +10 % de minerai aux mines collées à lui.</p>`},
    {d:5600,h:()=>`<div class="v-head"><small>Ambiance</small><h2>Un thème <em>sombre</em> ou <em>clair</em></h2></div><div class="v-themes"><div class="vth dark"><div class="sun">🌙</div><div class="sky"></div><b>Sombre</b></div><div class="vth light"><div class="sun">☀️</div><div class="sky"></div><b>Clair</b></div></div><p class="v-note">Et un nouveau décor pour la Terre comme pour la Lune. Le bouton rond en haut à droite change le thème.</p>`},
    {d:5600,h:()=>`<div class="v-head"><small>Pour toi</small><h2>Rien n'est perdu : <em>tout est remboursé</em></h2></div><div class="v-coins">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*7+6)%92}%;--d:${(i*.23).toFixed(2)}s">🪙</i>`).join('')}</div><p class="v-note xl">Les bâtiments supprimés (habitats, raffineries, serres, comptoir, catapulte…) et ton alliage sont convertis en crédits automatiquement.</p>`},
    {d:0,h:()=>`<div class="v-title end"><h1>Bon jeu !</h1><button class="v-go" id="v-go">C'est parti 🚀</button></div>`}
@@ -2017,7 +2013,7 @@ function showNews(){
   if($('vid'))window.__newsLater=()=>{ window.__newsLater=null; open(); }; else open();
 }
 vidAuto();showNews();
-if(REFUND.length)setTimeout(()=>{ REFUND.forEach(([pid,n])=>{ toast({head:'💸',name:'Remboursement',desc:'Colonie '+sector(pid).name+' : +'+fmtS(pid,n)+' (habitats, raffineries, serres et alliage supprimés)'}); log('💸 Remboursement '+sector(pid).name+' : +'+fmtS(pid,n)); }); },1500);
+if(REFUND.length)setTimeout(()=>{ REFUND.forEach(([pid,n])=>{ toast({head:'💸',name:'Remboursement',desc:'Colonie '+sector(pid).name+' : +'+fmtS(pid,n)+' (bâtiments supprimés, recherche et alliage)'}); log('💸 Remboursement '+sector(pid).name+' : +'+fmtS(pid,n)); }); },1500);
 let t=Date.now();
 setInterval(()=>{ const n=Date.now(),dt=(n-t)/1000; t=n; gain(g.cps()*dt); g.sectors.forEach(sc=>{ if(isPl(sc))plTick(sc,Math.min(dt,5)); }); bgTick(Math.min(dt,5)); g.played+=dt; if(perkOn('autoclick')&&g.company)gain(g.click()*10*dt); render(); },100);
 
@@ -2026,8 +2022,6 @@ document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   const id=tab,b=e.target.closest('button'); if(!b||!isPl(id)||!isSector(id))return; const s=pst(id);
   const dc=b.closest('[data-doc]'); if(dc&&!s.d){ s.d=dc.dataset.doc; g.pact=(g.pact||0)+1; Sound.rank(); buildPlanetTab(); render(); return; }
   if(b.classList.contains('tile')){ plSel=(plSel===+b.dataset.i)?-1:+b.dataset.i; $('pl-map').querySelectorAll('.tile').forEach(t=>t.dataset.k=''); render(); return; }
-  if(b.id==='pl-techh'){ $('pl-techw').classList.toggle('collapsed'); return; }
-  if(b.dataset.tech){ if(techBuy(id,b.dataset.tech)){ Sound.rank(); $('pl-tech').dataset.k=''; render(); } return; }
   if(b.id==='pl-explore'){ if(plExplore(id)){ Sound.rank(); render(); } return; }
   if(b.id==='pl-auto'){ s.auto=s.auto===false; Sound.rank(); render(); return; }
   if(b.dataset.sell==='all'){ const mk0=s.mk,r=plSell(id,'rf',1)+plSell(id,'raw',1); if(r){ Sound.sell(mk0); const q=b.getBoundingClientRect(); floatText('+'+fmtS(id,r),q.left+q.width/2-30,q.top); render(); } return; }
