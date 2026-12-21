@@ -69,7 +69,7 @@ function doGet(e) {
   const list = rows.filter(r => !ban[String(r[0])] && validName_(r[1])).map(r => {
     let st = null; try { st = JSON.parse(r[4]); } catch (err) {}
     return { id: String(r[0]), name: String(r[1]), best: Number(r[2]) || 0, title: String(r[3]), st: st };
-  }).sort((a, b) => b.best - a.best).slice(0, 30);
+  }).sort((a, b) => b.best - a.best).slice(0, 100);
   return json_({ ok: true, v: 2, list: list, listP: list_('Planètes', ban), announce: announce_() });
 }
 

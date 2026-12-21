@@ -467,7 +467,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.33'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.34'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -490,15 +490,22 @@ function httpDb(url,pid){
     })
   };
 }
-function renderBoard(snap){
+let lbMetric='best';
+const LBM={best:{f:v=>fmt(Number(v.best)||0),n:v=>Number(v.best)||0,x:v=>v.st?'⭐ '+(Number(v.st.rep)||0):''},
+  cps:{f:v=>fmt(Number(v.st&&v.st.cps)||0)+' /s',n:v=>Number(v.st&&v.st.cps)||0,x:v=>'💎 '+fmt(Number(v.best)||0)},
+  pl:{f:v=>{ const s=Math.floor(Number(v.st&&v.st.pl)||0),m=Math.floor(s/60); return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'); },n:v=>Number(v.st&&v.st.pl)||0,x:v=>'💎 '+fmt(Number(v.best)||0)},
+  ach:{f:v=>(Number(v.st&&v.st.ach)||0)+' / '+ACH.length,n:v=>Number(v.st&&v.st.ach)||0,x:v=>'💎 '+fmt(Number(v.best)||0)}};
+function renderBoard(snap){ if(snap)LB.docs=snap.docs; snap=snap||{docs:LB.docs||[],empty:!(LB.docs&&LB.docs.length)};
   clearTimeout(LB.timer);
   const box=$('lb'); box.textContent='';
   $('lb-status').textContent=snap.empty?'Aucun joueur pour le moment : sois le premier !':'';
-  snap.docs.forEach((d,i)=>{
-    const v=d.data()||{},row=document.createElement('div'); row.className='lb-row'+(d.id===LB.id?' me':'');
-    [['rk',(['🥇','🥈','🥉'][i]||'#'+(i+1))],['nm',String(v.name||'Anonyme').slice(0,60)],['tt',String(v.title||'')],['fo',fmt(Number(v.best)||0)],['hr',v.st?'⭐ '+(Number(v.st.rep)||0):'']].forEach(([c,t])=>{
+  const M=LBM[lbMetric]||LBM.best;
+  const rows=snap.docs.map(d=>({id:d.id,v:d.data()||{}})).sort((a,b)=>M.n(b.v)-M.n(a.v)).slice(0,30);
+  rows.forEach(({id,v},i)=>{
+    const row=document.createElement('div'); row.className='lb-row'+(id===LB.id?' me':'');
+    [['rk',(['🥇','🥈','🥉'][i]||'#'+(i+1))],['nm',String(v.name||'Anonyme').slice(0,60)],['tt',String(v.title||'')],['fo',M.f(v)],['hr',M.x(v)]].forEach(([c,t])=>{
       const s=document.createElement('span'); s.className=c; s.textContent=t; row.appendChild(s); });
-    row.title='Voir les statistiques'; row.style.cursor='pointer'; row.onclick=()=>showProfile(v,d.id===LB.id); box.appendChild(row);
+    row.title='Voir les statistiques'; row.style.cursor='pointer'; row.onclick=()=>showProfile(v,id===LB.id); box.appendChild(row);
   });
 }
 const plScore=()=>Math.round(PLANETS.reduce((a,p)=>a+((g.curTot||{})[p.id]||0)/PSC[p.id],0));
@@ -551,7 +558,7 @@ async function loadInbox(){
 }
 async function pushBoard(){
   if(!LB.db||!g.company||LB.busy)return;
-  const st={dc:g.challenges||0,sec:g.sectors.slice(),co:g.countries.slice(),pl:Math.round(g.played),rep:g.rep,ach:Object.keys(g.ach).length,cl:g.clicks,tr:g.trades,rz:Math.round(g.realized),cps:Math.round(g.cps()),gd:g.goldens,cr:g.crises,life:Math.round(g.lifetime),own:owned_n(),tt:Object.keys(g.titles).length};
+  const st={dc:g.challenges||0,sec:g.sectors.slice(),co:g.countries.slice(),pl:Math.round(g.played),rep:g.rep,ach:Object.keys(g.ach).length,cl:g.clicks,tr:g.trades,rz:Math.round(g.realized),cps:Math.round(exiled()?((g.earth&&g.earth.rate)||0):g.cps()),gd:g.goldens,cr:g.crises,life:Math.round(g.lifetime),own:owned_n(),tt:Object.keys(g.titles).length};
   const doc={name:g.company+' · '+g.boss,best:Math.round(g.best),legacy:0,title:titleName(),sus:susScore(),st},key=JSON.stringify(doc);
   if(key===LB.last)return;
   if(LB.remote&&(LB.remote[LB.id]||0)>doc.best)return; // un autre appareil a déjà un meilleur score
@@ -1678,6 +1685,7 @@ function bindExtras(){
   $('perks').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-pk]'); if(b&&el)perkAction(el.dataset.pk); };
   $('bqty').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; bqty=b.dataset.bq; $('bqty').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); render(); };
   $('golden').onclick=clickGolden;
+  document.querySelectorAll('[data-lbm]').forEach(b=>b.onclick=()=>{ lbMetric=b.dataset.lbm; document.querySelectorAll('[data-lbm]').forEach(x=>x.classList.toggle('on',x===b)); renderBoard(); });
   document.querySelectorAll('[data-lbv]').forEach(b=>b.onclick=()=>{ if(!b.disabled)setLbView(b.dataset.lbv); });
   $('talents').onclick=e=>{ const b=e.target.closest('button'),el=e.target.closest('[data-tl]'); if(b&&el)buyTalent(el.dataset.tl); };
   $('tl-reset').onclick=()=>askConfirm('Réinitialiser l\'arbre ?','Tous les points dépensés te sont remboursés.','Réinitialiser',()=>{ if(exiled()){ g.ptal={}; g.ptlPaid=0; } else { g.talents={}; g.tlPaid=0; } renderTalents(); render(); });
@@ -1752,6 +1760,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.34',items:['🏅 Classement : 4 palmarès sur Terre — Fortune, Revenu / seconde, Temps de jeu et Succès débloqués.']},
   {v:'0.3.33',items:['💹 Colonies : le cours du marché évolue maintenant toutes les secondes.']},
   {v:'0.3.32',items:['💹 Colonies : le marché (cours + boutons de vente) est maintenant à côté de la carte, pour regarder le cours et vendre en même temps.']},
   {v:'0.3.31',items:['🐛 Colonies : le nombre de colons s\'affiche proprement (63 / 63 au lieu de 63.5999…).']},
