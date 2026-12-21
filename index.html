@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Jeu de gestion idle/tycoon en navigateur : on choisit un secteur et un pays, on clique pour gagner de l'argent, on recrute des équipes, on rachète des filiales, on investit en bourse et on revend son entreprise pour des bonus permanents. Style premium noir et or avec onglets, quêtes du jour, succès, talents et classement. Aussi appelé clicker ou jeu d'entreprise.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.3.31">
+<link rel="stylesheet" href="style.css?v=0.3.32">
 </head>
 <body>
 <div class="top">
@@ -78,7 +78,6 @@
         <div class="pill" title="Réserve de vivres et bilan par seconde."><span>🌱</span><div><small>Vivres <button class="i" data-i="p_fd" aria-label="Plus d'infos">i</button></small><b id="pl-fd"></b></div></div>
         <div class="pill" title="Minerai en stock / capacité"><span>⛏️</span><div><small>Minerai <button class="i" data-i="p_raw" aria-label="Plus d'infos">i</button></small><b id="pl-raw"></b></div></div>
         <div class="pill" title="Alliage raffiné en stock / capacité"><span>💠</span><div><small>Alliage <button class="i" data-i="p_rf" aria-label="Plus d'infos">i</button></small><b id="pl-rf"></b></div></div>
-        <div class="pill"><span>💹</span><div><small>Cours <button class="i" data-i="p_mk" aria-label="Plus d'infos">i</button></small><b id="pl-mk"></b><span id="pl-spk" class="spk-box"></span></div></div>
       </div>
       <div id="pl-tip" class="pl-tip"></div>
       <div class="pl-cols">
@@ -88,14 +87,16 @@
           <div class="pl-legend"><span>⛏️ gisement</span><span>🧊 glace</span><span>🌋 faille</span><span>☀️ dune</span><button id="pl-explore" class="pl-explore"></button></div>
         </div>
         <div class="pl-right">
+          <div class="pl-card pl-market" id="pl-mkt">
+            <div class="mk-top"><div><div class="label">💹 Cours du marché <button class="i" data-i="p_mk" aria-label="Plus d'infos">i</button></div><b id="pl-mk" class="mk-val"></b></div><span id="pl-spk" class="spk-box"></span></div>
+            <div class="pl-sell"><button data-sell="raw:0.25"></button><button data-sell="raw:1"></button><button data-sell="rf:0.25"></button><button data-sell="rf:1"></button></div>
+            <p class="hint">Chaque vente fait baisser le cours, qui remonte doucement.</p>
+          </div>
           <div class="label">Case sélectionnée <button class="i" data-i="p_side" aria-label="Plus d'infos">i</button></div>
           <div id="pl-side" class="pl-side"></div>
         </div>
       </div>
       <div class="pl-cols3">
-        <div class="pl-card" id="pl-mkt"><div class="label">💹 Marché <button class="i" data-i="p_mkt" aria-label="Plus d'infos">i</button></div>
-          <div class="pl-sell"><button data-sell="raw:0.25"></button><button data-sell="raw:1"></button><button data-sell="rf:0.25"></button><button data-sell="rf:1"></button></div>
-          <p class="hint">Chaque vente fait baisser le cours, qui remonte doucement. Vends par petites parts quand il est haut.</p></div>
         <div class="pl-card"><div class="label">📜 Contrats <button class="i" data-i="p_con" aria-label="Plus d'infos">i</button></div><div id="pl-con"></div>
           <p class="hint">Payés bien plus cher que le marché, sans le faire baisser : garde du stock en réserve.</p></div>
         <div class="pl-card"><div class="label">🌍 Événements <button class="i" data-i="p_ev" aria-label="Plus d'infos">i</button></div><div id="pl-ev" class="plev"></div></div>
@@ -271,6 +272,6 @@
     <div id="ev-choices"></div>
   </div>
 </div>
-<script src="game.js?v=0.3.31"></script>
+<script src="game.js?v=0.3.32"></script>
 </body>
 </html>

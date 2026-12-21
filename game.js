@@ -467,7 +467,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.31'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.32'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1752,6 +1752,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.32',items:['💹 Colonies : le marché (cours + boutons de vente) est maintenant à côté de la carte, pour regarder le cours et vendre en même temps.']},
   {v:'0.3.31',items:['🐛 Colonies : le nombre de colons s\'affiche proprement (63 / 63 au lieu de 63.5999…).']},
   {v:'0.3.30',items:['⚙️ Travail en arrière-plan : ta Terre continue de rapporter (à moitié vitesse) pendant que tu es en colonie, et tes colonies continuent de produire pendant que tu es sur Terre.','✨ Nouveau style plus sobre : une seule police, moins de bordures, un seul accent doré.','Notifications plus discrètes, bloc « Progression » plus compact.']},
   {v:'0.3.29',items:['✨ Interface plus sobre : onglets alignés par rangée, panneaux épurés, journal plus compact.','🐛 Correction : l\'en-tête affichait encore « Crédits lunaires » après un retour sur Terre.']},

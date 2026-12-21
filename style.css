@@ -459,3 +459,13 @@ main .panel h2,.panel h2.rank{font-family:Inter,system-ui,sans-serif;font-weight
 header{border-bottom:0}
 .toast,.toasts .toast{border:0;background:#1c2130;box-shadow:0 8px 24px #000a;font-family:Inter,sans-serif}
 .toast b,.toasts .toast b{font-family:Inter,sans-serif;font-weight:600;color:var(--acc)}
+
+.pl-market{margin-bottom:14px}
+.mk-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.mk-val{font-size:1.5rem;color:var(--txt)}
+.pl-market .pl-sell{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pl-market .pl-sell button{background:#e3bf5a1f;border:0;color:var(--acc,#e3bf5a);text-align:center;font-size:.76rem}
+.pl-market .pl-sell button:hover:not(:disabled){background:var(--acc,#e3bf5a);color:#14110a}
+.pl-market .hint{margin:8px 0 0;font-size:.72rem}
+.pl-cols3{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:980px){.pl-cols3{grid-template-columns:1fr}}
