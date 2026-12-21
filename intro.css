@@ -68,3 +68,15 @@
 .pvt-n{position:absolute;top:-14px;left:50%;margin-left:-15px;width:30px;height:30px;border-radius:50%;background:#e3bf5a;color:#1b1708;font-weight:800;display:flex;align-items:center;justify-content:center}
 .pvt-a{width:96px;height:96px;display:flex;align-items:center;justify-content:center}.pvt-a svg{width:96px;height:96px}.pvt-ic{font-size:64px}
 .pvt-c b{font-size:19px;line-height:1.25}.pvt-c small{font-size:15px;color:#a8a290;line-height:1.35}
+
+/* carte de terraformation (Mars) */
+.pl-terra .tr-top{display:flex;gap:14px;align-items:center;margin:6px 0 10px}
+.tr-ball{position:relative;flex:none;width:72px;height:72px;border-radius:50%;box-shadow:inset -14px -8px 18px #000b,0 0 22px #ff6a2a44;overflow:hidden}
+.tr-ball i{position:absolute;inset:0;border-radius:50%}
+.tr-ball .r{background:radial-gradient(circle at 30% 28%,#ffb78a,#d05a2c 52%,#5a1f0e)}
+.tr-ball .gr{background:radial-gradient(circle at 30% 28%,#c4f5a8,#4cae4a 52%,#13421f);transition:opacity .8s}
+.tr-info{flex:1;display:flex;flex-direction:column;gap:5px}.tr-info b{font-size:1.05rem}.tr-info small{color:var(--mute)}
+.tr-bar{height:8px;border-radius:99px;background:#ffffff14;overflow:hidden}.tr-bar i{display:block;height:100%;background:linear-gradient(90deg,#e08a3c,#7fe39a);transition:width .6s}
+.tr-list{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:5px;font-size:.88rem}
+.tr-list li{opacity:.7}.tr-list li.ok{opacity:1}
+body.light .tr-bar{background:#14141418}
