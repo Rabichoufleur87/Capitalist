@@ -467,7 +467,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.30'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.31'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1258,7 +1258,7 @@ function updatePlanet(){
   const id=tab,s=pst(id),st=pstat(id),r1=n=>Math.round(n*10)/10;
   if(!s.d)return;
   setTx($('pl-en'),r1(st.supply)+' / '+r1(st.demand)); $('pl-en').closest('.pill').classList.toggle('bad',st.eta<0.999);
-  setTx($('pl-pop'),Math.floor(s.pop)+' / '+st.popCap+(s.pop<st.popCap-0.5?' ↗':'')+(st.w<0.999?' · besoin '+st.wk:'')); $('pl-pop').closest('.pill').classList.toggle('bad',st.w<0.999);
+  setTx($('pl-pop'),Math.floor(s.pop)+' / '+Math.floor(st.popCap+1e-9)+(s.pop<st.popCap-0.5?' ↗':'')+(st.w<0.999?' · besoin '+Math.ceil(st.wk-1e-9):'')); $('pl-pop').closest('.pill').classList.toggle('bad',st.w<0.999);
   const net=st.food-st.eat; setTx($('pl-fd'),Math.floor(s.fd)+' · '+(net>=0?'+':'')+r1(net)+'/s'); $('pl-fd').closest('.pill').classList.toggle('bad',net<0&&s.fd<40);
   setTx($('pl-raw'),Math.floor(s.raw)+' / '+st.cap+' · +'+r1(st.mineR+0.3)+'/s'); setTx($('pl-rf'),Math.floor(s.rf)+' / '+st.cap+(st.refR?' · +'+r1(st.refR/st.ratio)+'/s':''));
   const tr=s.hist.length>1?(s.mk>s.hist[s.hist.length-2]+0.005?'↗':s.mk<s.hist[s.hist.length-2]-0.005?'↘':'→'):'→';
@@ -1752,6 +1752,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.31',items:['🐛 Colonies : le nombre de colons s\'affiche proprement (63 / 63 au lieu de 63.5999…).']},
   {v:'0.3.30',items:['⚙️ Travail en arrière-plan : ta Terre continue de rapporter (à moitié vitesse) pendant que tu es en colonie, et tes colonies continuent de produire pendant que tu es sur Terre.','✨ Nouveau style plus sobre : une seule police, moins de bordures, un seul accent doré.','Notifications plus discrètes, bloc « Progression » plus compact.']},
   {v:'0.3.29',items:['✨ Interface plus sobre : onglets alignés par rangée, panneaux épurés, journal plus compact.','🐛 Correction : l\'en-tête affichait encore « Crédits lunaires » après un retour sur Terre.']},
   {v:'0.3.28',items:['🧭 Onglets mieux rangés : « Mes entreprises » (de la moins chère à la plus chère), « Mes conquêtes » (Mondes, Colonies, Colonie lunaire) et « Gestion ».']},
