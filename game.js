@@ -58,9 +58,9 @@ const fmtS=(sec,n)=>isPl(sec)?fmt(n).replace(' €',' '+sector(sec).cur.sym):fmt
 const PSC={lune:1,mars:4,venus:16,europe:64,titan:256,proxima:1000};
 const PW=7,PH=5,PN=PW*PH,PCOLS=[3,4,5,6,7]; // carte 7×5 ; on découvre 2 colonnes de plus à chaque exploration
 const BLD={
-  sol:{n:'Centrale solaire',i:'🔋',b:30,en:4,dem:0,d:'+4 énergie (×1,5 sur une dune ☀️)'},
+  sol:{n:'Centrale solaire',i:'🔋',b:30,en:4,dem:0,d:'+4 énergie par niveau'},
   geo:{n:'Centrale géothermique',i:'♨️',b:160,dem:0,only:'geo',d:'+14 énergie · uniquement sur une faille 🌋'},
-  mine:{n:'Mine',i:'⛏️',b:40,dem:2,wk:2,only:'ore',d:'Extrait du minerai · uniquement sur un gisement ⛏️ (plus il est riche, plus ça rapporte)'},
+  mine:{n:'Mine',i:'⛏️',b:40,dem:2,wk:2,d:'Extrait du minerai, sur n\'importe quelle case'},
   ref:{n:'Raffinerie',i:'🏭',b:140,dem:4,wk:3,d:'Transforme le minerai en alliage (bien plus cher) · +15 % par mine voisine'},
   hab:{n:'Habitat',i:'🏠',b:60,dem:1,d:'Loge 8 colons : ce sont eux qui font tourner les bâtiments'},
   farm:{n:'Serre',i:'🌱',b:70,dem:2,wk:2,d:'Nourrit les colons · +50 % à côté de la glace 🧊'},
@@ -72,7 +72,7 @@ const BLD={
   rec:{n:'Dôme de loisirs',i:'🎡',b:150,dem:2,d:'Loge 4 colons et les rend plus efficaces (+3 % de rendement par niveau, jusqu\'à 5)'},
   spc:{n:'Module spécial',i:'🛠️',b:500,dem:3,d:''}
 };
-const BORDER=['sol','geo','mine','sto','pad','lab','shd','ant','spc'];
+const BORDER=['sol','mine','sto','lab'];
 const bdef=(id,k)=>k==='spc'?{...BLD.spc,n:PSPEC[id][1],i:PSPEC[id][0],d:PSPEC[id][2]+' · un seul par colonie'}:BLD[k];
 const lvM=l=>1+0.4*(l-1);
 const PCFG={lune:{ore:8,ice:3,geo:2,sun:5},mars:{ore:7,ice:3,geo:2,sun:8},venus:{ore:6,ice:2,geo:5,sun:2},europe:{ore:6,ice:9,geo:2,sun:2},titan:{ore:7,ice:6,geo:3,sun:3},proxima:{ore:9,ice:4,geo:3,sun:6}};
@@ -82,7 +82,6 @@ function pter(id){ // carte du monde : toujours la même pour une planète donn�
   const rnd=()=>{ h=(h+0x6D2B79F5)>>>0; let t=h; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; };
   const T=Array.from({length:PN},()=>({t:'plain',r:0})),cf=PCFG[id];
   const put=(type,n,maxCol)=>{ for(let k=0;k<n;k++)for(let tr=0;tr<300;tr++){ const c=Math.floor(rnd()*(maxCol||PW)),r=Math.floor(rnd()*PH),i=r*PW+c; if(T[i].t==='plain'){ T[i].t=type; if(type==='ore')T[i].r=1+Math.floor(rnd()*3); break; } } };
-  put('ore',2,3); put('sun',1,3); put('ice',1,3); put('ore',cf.ore-2); put('ice',cf.ice-1); put('geo',cf.geo); put('sun',cf.sun-1);
   return PTER[id]=T;
 }
 const PSPEC={lune:['🚀','Catapulte électromagnétique','Expédie seule une partie du stock (−10 %), de plus en plus souvent'],mars:['🌱','Terraformeur','+6 % de production et de stockage par niveau'],venus:['☁️','Stabilisateur de nuages','Moins d\'incidents, et plus courts'],europe:['📡','Sonde profonde','+10 % d\'extraction, bonnes surprises plus fréquentes'],titan:['❄️','Raffinerie cryogénique','Il faut moins de brut pour 1 raffiné'],proxima:['🛰️','Relais interstellaire','Prix de base +10 % et marché plus profond']};
@@ -140,7 +139,7 @@ const TECH=[
   {id:'cm1',b:'cm',n:'Négociation',d:'+5 % sur les prix de vente',c:10,fx:{price:0.05}},
   {id:'cm2',b:'cm',n:'Contrats premium',d:'+20 % sur la valeur des contrats',c:25,fx:{con:0.20}},
   {id:'cm3',b:'cm',n:'Analyse de marché',d:'Affiche la tendance du marché · marché +15 % plus profond',c:60,fx:{depth:0.15,fcast:1}},
-  {id:'cm4',b:'cm',n:'Comptoirs orbitaux',d:'+10 % sur les prix · catapulte 20 % plus rapide',c:140,fx:{price:0.10,cat:0.20}},
+  {id:'cm4',b:'cm',n:'Marchés lointains',d:'+10 % sur les prix de vente',c:140,fx:{price:0.10}},
   {id:'sf1',b:'sf',n:'Blindage renforcé',d:'Incidents 15 % plus courts',c:10,fx:{shd:0.15}},
   {id:'sf2',b:'sf',n:'Stockage dense',d:'+25 % de stockage',c:25,fx:{cap:0.25}},
   {id:'sf3',b:'sf',n:'Recherche assistée',d:'+20 % de points de recherche',c:60,fx:{rp:0.20}},
@@ -151,22 +150,22 @@ const techOpen=(s,t)=>{ const i=TECH.findIndex(x=>x.id===t.id); return i%4===0||
 function techBuy(id,tid){ const s=pst(id),t=TECH.find(x=>x.id===tid); if(!t||(s.tech&&s.tech[tid])||!techOpen(s,t)||(s.rp||0)<t.c)return false; s.rp-=t.c; s.tech=s.tech||{}; s.tech[tid]=true; s.v++; g.pact=(g.pact||0)+1; return true; }
 
 // ---- Campagne : chapitres avec objectifs, récompenses et déblocages ----
-const BU={lab:6,ant:8,shd:10}; // chapitre à partir duquel un bâtiment est disponible
+const BU={lab:6}; // chapitre à partir duquel un bâtiment est disponible
 const bOpen=(s,k)=>BU[k]===undefined||(s.ch||0)>=BU[k];
 const mxLv=s=>s.map.reduce((m,x)=>Math.max(m,x?x[1]:0),0),nTech=s=>Object.keys(s.tech||{}).length,nBld=s=>s.map.reduce((n,x)=>n+(x?1:0),0);
 function chaps(id){ const P=PSC[id],nm=PLANETS.find(p=>p.id===id).name;
   const O=(label,f)=>[label,f];
   return [
-    {t:'Atterrissage',st:`Le module se pose sur ${nm}. Sans énergie ni minerai, rien ne démarre : installe les bases.`,obj:[O('Centrale solaire',s=>[plCnt(s,'sol'),1]),O('Mine sur un gisement',s=>[plCnt(s,'mine'),1])],cr:40,rp:5},
+    {t:'Atterrissage',st:`Le module se pose sur ${nm}. Sans énergie ni minerai, rien ne démarre : installe les bases.`,obj:[O('Centrale solaire',s=>[plCnt(s,'sol'),1]),O('Mine',s=>[plCnt(s,'mine'),1])],cr:40,rp:5},
     {t:'Stocker',st:'Un entrepôt augmente ta capacité de stockage : tu peux attendre un meilleur cours.',obj:[O('Entrepôt',s=>[plCnt(s,'sto'),1])],cr:60,rp:5},
     {t:'Première cargaison',st:'Le minerai s\'accumule : il est temps de le vendre au bon moment.',obj:[O('Minerai vendu',s=>[Math.floor(s.soldU||0),30])],cr:100,rp:5},
     {t:'Jouer sur le cours',st:'Le cours varie de 1 à 100 : vends quand il est haut.',obj:[O('Minerai vendu',s=>[Math.floor(s.soldU||0),150])],cr:150,rp:8},
     {t:'Agrandir la base',st:'Plus de centrales, plus de mines : fais tourner la production.',obj:[O('Centrales',s=>[plCnt(s,'sol'),3]),O('Mines',s=>[plCnt(s,'mine'),3])],cr:200,rp:8},
     {t:'Expansion',st:'La base grandit. Explore pour trouver de nouveaux gisements.',obj:[O('Bâtiments',s=>[nBld(s),10]),O('Explorations',s=>[s.ex||0,1])],cr:300,rp:10,un:'🔬 Laboratoire débloqué'},
     {t:'Le laboratoire',st:'Les scientifiques produisent des points de recherche. Investis-les dans l\'arbre ci-dessous.',obj:[O('Laboratoire',s=>[plCnt(s,'lab'),1]),O('Technologies étudiées',s=>[nTech(s),1])],cr:400,rp:15},
-    {t:'Premiers contrats',st:'Des clients veulent une cargaison précise, très bien payée. Livre-la avant la fin du délai.',obj:[O('Contrats livrés',s=>[s.conN||0,2])],cr:600,rp:12,un:'📡 Antenne de commerce débloquée'},
-    {t:'Module spécial',st:'Chaque monde a son module unique. Sur la Lune, c\'est la catapulte électromagnétique.',obj:[O('Module spécial',s=>[plCnt(s,'spc'),1])],cr:900,rp:20},
-    {t:'La première tempête',st:'Un incident va frapper : tiens bon, ou intervene d\'urgence.',obj:[O('Incidents traversés',s=>[s.evN||0,1])],cr:1200,rp:20,un:'🛡️ Bouclier anti-météorites débloqué'},
+    {t:'Premiers contrats',st:'Des clients veulent une cargaison précise, très bien payée. Livre-la avant la fin du délai.',obj:[O('Contrats livrés',s=>[s.conN||0,2])],cr:600,rp:12},
+    {t:'Réseau de recherche',st:'Un second laboratoire double ton rythme de découvertes.',obj:[O('Laboratoires',s=>[plCnt(s,'lab'),2])],cr:900,rp:20},
+    {t:'La première tempête',st:'Un incident va frapper : tiens bon, ou intervene d\'urgence.',obj:[O('Incidents traversés',s=>[s.evN||0,1])],cr:1200,rp:20},
     {t:'Industrie',st:'Spécialise-toi : monte un bâtiment haut niveau et étudie plusieurs technologies.',obj:[O('Niveau max d\'un bâtiment',s=>[mxLv(s),5]),O('Technologies',s=>[nTech(s),4])],cr:2000,rp:30},
     {t:'Maître de la colonie',st:'Ta colonie tourne seule. Prouve sa puissance.',obj:[O('Crédits gagnés au total',s=>[(g.curTot||{})[id]||0,3000*P])],cr:5000,rp:50}
   ];
@@ -191,7 +190,7 @@ function pbase(id){ // totaux de la carte (recalculés seulement quand elle chan
   const lb=i=>plLab(s,i);
   s.map.forEach((x,i)=>{ if(!x)return; const k=x[0],l=x[1],m=lvM(l); c.nb++;
     if(k==='sol')c.en+=4*m*(T[i].t==='sun'?1.5:1); else if(k==='geo')c.en+=14*m;
-    else if(k==='mine')c.mine+=0.8*Math.max(1,T[i].r)*m*lb(i);
+    else if(k==='mine')c.mine+=0.8*2*m*lb(i);
     else if(k==='ref'){ const am=plAdj(i).filter(j=>s.map[j]&&s.map[j][0]==='mine').length; c.ref+=1.2*m*(1+0.15*Math.min(4,am))*lb(i); }
     else if(k==='hab')c.hab+=8*m;
     else if(k==='farm'){ const ai=plAdj(i).some(j=>T[j].t==='ice'); c.food+=3*m*(ai?1.5:1)*lb(i); }
@@ -1338,22 +1337,18 @@ const SV=(inner,cls)=>`<svg viewBox="0 0 64 64" class="${cls||''}" aria-hidden="
 function terrArt(T,i,planet){ // sol de la case (cratères déterministes + relief selon le terrain)
   const r=n=>{ const x=Math.sin(i*97.13+n*31.7)*43758.5453; return x-Math.floor(x); };
   let h=''; for(let n=0;n<3;n++){ const cx=6+r(n)*52,cy=6+r(n+9)*52,rr=2.5+r(n+3)*5; h+=`<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rr.toFixed(1)}" ry="${(rr*0.6).toFixed(1)}" fill="#00000030" stroke="#ffffff12"/>`; }
-  if(T.t==='ore'){ const n=1+T.r; for(let k=0;k<n;k++){ const cx=14+r(k+20)*36,cy=18+r(k+30)*30,hh=7+r(k+40)*8; h+=`<polygon points="${cx-4},${cy+hh*0.5} ${cx},${cy-hh*0.6} ${cx+4},${cy+hh*0.5}" fill="#c98a3c"/><polygon points="${cx},${cy-hh*0.6} ${cx+4},${cy+hh*0.5} ${cx+1},${cy+hh*0.5}" fill="#f0b45e"/>`; } }
-  else if(T.t==='ice'){ for(let k=0;k<4;k++){ const cx=12+r(k+50)*40,cy=16+r(k+60)*32,hh=8+r(k+70)*9; h+=`<polygon points="${cx-3.5},${cy+hh*0.5} ${cx},${cy-hh*0.6} ${cx+3.5},${cy+hh*0.5}" fill="#7cd3ff" opacity=".85"/><polygon points="${cx},${cy-hh*0.6} ${cx+3.5},${cy+hh*0.5} ${cx+1},${cy+hh*0.5}" fill="#d9f4ff"/>`; } }
-  else if(T.t==='geo'){ h+=`<path d="M10 48 L22 36 L30 42 L40 26 L54 18" fill="none" stroke="#ff5a3a" stroke-width="3.5" stroke-linecap="round" class="glow"/><path d="M10 48 L22 36 L30 42 L40 26 L54 18" fill="none" stroke="#ffd36e" stroke-width="1.4" stroke-linecap="round"/>`; }
-  else if(T.t==='sun'){ h+=`<circle cx="32" cy="32" r="18" fill="#ffd54a" opacity=".16"/><circle cx="32" cy="32" r="9" fill="#ffd54a" opacity=".16"/>`; }
   return SV(h,'terr');
 }
 const BART={
-  sol:()=>'<rect x="30" y="42" width="4" height="14" fill="#7a8599"/><rect x="22" y="54" width="20" height="3" rx="1.5" fill="#5b6679"/><polygon points="8,40 56,40 49,16 15,16" fill="#173a73" stroke="#6fa8ff" stroke-width="1.6"/><path d="M15.5 24 H52.5 M12 32 H54 M23 16 L20 40 M32 16 V40 M41 16 L44 40" stroke="#6fa8ff" stroke-opacity=".55" fill="none"/><polygon points="15,16 27,16 22,40 8,40" fill="#fff" opacity=".12" class="glint"/>',
+  sol:()=>'<ellipse cx="32" cy="57" rx="19" ry="4" fill="#000" opacity=".35"/><rect x="30" y="40" width="4" height="15" fill="#8a96ac" stroke="#4b5568"/><polygon points="6,40 58,40 50,14 14,14" fill="#1a3f82" stroke="#8cb8ff" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 27 H53 M9 33.5 H56 M24 14 L20 40 M32 14 V40 M40 14 L44 40" stroke="#8cb8ff" stroke-opacity=".6"/><polygon points="14,14 28,14 22,40 6,40" fill="#fff" opacity=".16"/><circle cx="52" cy="10" r="4" fill="#ffd54a"/>',
   geo:()=>'<rect x="22" y="30" width="20" height="26" rx="3" fill="#5b6679" stroke="#8d99b0" stroke-width="1.5"/><rect x="26" y="22" width="12" height="9" fill="#7a8599"/><path d="M28 20 Q24 12 29 8 M36 20 Q40 12 35 8" stroke="#ffd0b0" stroke-width="2.5" fill="none" stroke-linecap="round" class="steam"/><circle cx="32" cy="43" r="6" fill="#ff7a45" class="glow"/>',
-  mine:()=>'<polygon points="12,57 32,16 52,57" fill="none" stroke="#d7a85a" stroke-width="3.2" stroke-linejoin="round"/><line x1="21" y1="39" x2="43" y2="39" stroke="#d7a85a" stroke-width="3"/><g class="spin"><circle cx="32" cy="16" r="7" fill="#3a2c18" stroke="#f0c47a" stroke-width="2.2"/><path d="M32 9v14M25 16h14" stroke="#f0c47a" stroke-width="1.8"/></g><rect x="25" y="46" width="14" height="10" rx="2" fill="#8a6a30" stroke="#d7a85a"/><circle cx="29" cy="57" r="2" fill="#222"/><circle cx="36" cy="57" r="2" fill="#222"/>',
+  mine:()=>'<ellipse cx="32" cy="57" rx="19" ry="4" fill="#000" opacity=".35"/><path d="M8 54 L14 28 H50 L56 54 Z" fill="#6b5236" stroke="#3a2b19" stroke-width="1.6" stroke-linejoin="round"/><path d="M22 54 V40 Q22 32 32 32 Q42 32 42 40 V54 Z" fill="#171109" stroke="#3a2b19"/><path d="M14 28 L22 14 H42 L50 28" fill="#8a6a42" stroke="#3a2b19" stroke-width="1.6" stroke-linejoin="round"/><path d="M26 22 L38 22" stroke="#ffd488" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="22" r="0" /><g transform="translate(46 12) rotate(35)"><rect x="-1.5" y="0" width="3" height="18" rx="1.5" fill="#b9c3d6"/><path d="M-9 0 Q0 -9 9 0 Q0 -4 -9 0Z" fill="#e7edf7" stroke="#6a7488"/></g>',
   ref:()=>'<rect x="8" y="30" width="48" height="26" rx="2.5" fill="#56617a" stroke="#8d99b0" stroke-width="1.5"/><rect x="14" y="14" width="8" height="18" fill="#6c7892"/><rect x="28" y="20" width="8" height="12" fill="#6c7892"/><circle cx="18" cy="11" r="4" fill="#cfd6e4" opacity=".7" class="smoke"/><circle cx="32" cy="17" r="3.2" fill="#cfd6e4" opacity=".7" class="smoke s2"/><rect x="14" y="40" width="9" height="7" rx="1" fill="#ffd36e" opacity=".9"/><rect x="28" y="40" width="9" height="7" rx="1" fill="#ffd36e" opacity=".9"/><rect x="42" y="40" width="9" height="16" rx="1" fill="#2e3547"/>',
   hab:()=>'<path d="M7 52 A25 25 0 0 1 57 52 Z" fill="#8fd0ff" fill-opacity=".22" stroke="#cfeeff" stroke-width="2"/><rect x="7" y="52" width="50" height="5" rx="2" fill="#5b6679"/><rect x="20" y="40" width="9" height="12" fill="#e7edf7"/><rect x="33" y="34" width="11" height="18" fill="#cdd7e8"/><rect x="22" y="43" width="4" height="4" fill="#ffd36e"/><rect x="36" y="38" width="4" height="4" fill="#ffd36e"/><rect x="36" y="45" width="4" height="4" fill="#ffd36e"/>',
   farm:()=>'<path d="M7 52 A25 25 0 0 1 57 52 Z" fill="#4ade80" fill-opacity=".2" stroke="#7cf0a6" stroke-width="2"/><rect x="7" y="52" width="50" height="5" rx="2" fill="#5b6679"/><g stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M18 52 V42 M18 46 L13 42 M18 45 L23 41"/><path d="M32 52 V36 M32 43 L26 38 M32 41 L38 36"/><path d="M46 52 V43 M46 47 L41 43 M46 46 L51 42"/></g>',
-  sto:()=>'<rect x="8" y="26" width="22" height="30" rx="5" fill="#6f7c96" stroke="#9aa7c0" stroke-width="1.6"/><rect x="34" y="20" width="22" height="36" rx="5" fill="#59667f" stroke="#9aa7c0" stroke-width="1.6"/><path d="M8 36 H30 M8 46 H30 M34 32 H56 M34 44 H56" stroke="#9aa7c0" stroke-opacity=".6"/><circle cx="19" cy="31" r="2" fill="#ffd36e"/>',
+  sto:()=>'<ellipse cx="32" cy="57" rx="19" ry="4" fill="#000" opacity=".35"/><rect x="8" y="30" width="20" height="24" rx="4" fill="#7886a2" stroke="#3b455a" stroke-width="1.6"/><rect x="32" y="22" width="24" height="32" rx="4" fill="#5d6a86" stroke="#3b455a" stroke-width="1.6"/><path d="M8 38 H28 M8 46 H28 M32 31 H56 M32 40 H56 M32 48 H56" stroke="#3b455a" stroke-opacity=".7"/><rect x="11" y="24" width="14" height="6" rx="2" fill="#97a5c2" stroke="#3b455a"/><rect x="36" y="16" width="16" height="6" rx="2" fill="#97a5c2" stroke="#3b455a"/><circle cx="18" cy="42" r="2" fill="#ffd36e"/>',
   pad:()=>'<rect x="10" y="30" width="44" height="26" rx="2" fill="#4c566e" stroke="#8d99b0" stroke-width="1.4"/><polygon points="6,30 58,30 54,18 10,18" fill="#e2564f"/><path d="M18 18 L16 30 M28 18 L28 30 M38 18 L40 30 M48 18 L52 30" stroke="#fff" stroke-opacity=".8" stroke-width="3"/><rect x="26" y="38" width="12" height="18" fill="#2a3144"/><circle cx="46" cy="41" r="3.2" fill="#ffd36e"/>',
-  lab:()=>'<rect x="10" y="30" width="44" height="26" rx="3" fill="#4c566e" stroke="#8d99b0" stroke-width="1.5"/><path d="M14 30 A18 18 0 0 1 50 30 Z" fill="#a8d4ff" fill-opacity=".3" stroke="#cfeeff" stroke-width="1.6"/><g class="spin2" fill="none" stroke="#7cc4ff" stroke-width="1.6"><ellipse cx="32" cy="22" rx="10" ry="4"/><ellipse cx="32" cy="22" rx="10" ry="4" transform="rotate(60 32 22)"/><ellipse cx="32" cy="22" rx="10" ry="4" transform="rotate(120 32 22)"/></g><circle cx="32" cy="22" r="2.4" fill="#ffd36e"/><rect x="26" y="40" width="12" height="16" fill="#2a3144"/>',
+  lab:()=>'<ellipse cx="32" cy="57" rx="19" ry="4" fill="#000" opacity=".35"/><rect x="10" y="32" width="44" height="23" rx="3" fill="#56617c" stroke="#2f374a" stroke-width="1.5"/><path d="M14 32 A18 18 0 0 1 50 32 Z" fill="#a8d4ff" fill-opacity=".35" stroke="#cfeeff" stroke-width="1.6"/><g fill="none" stroke="#6fd0ff" stroke-width="1.8"><ellipse cx="32" cy="24" rx="10" ry="4"/><ellipse cx="32" cy="24" rx="10" ry="4" transform="rotate(60 32 24)"/><ellipse cx="32" cy="24" rx="10" ry="4" transform="rotate(120 32 24)"/></g><circle cx="32" cy="24" r="2.2" fill="#fff"/><rect x="26" y="42" width="12" height="13" fill="#232a3c"/>',
   shd:()=>'<path d="M6 54 A26 26 0 0 1 58 54" fill="none" stroke="#6fd0ff" stroke-width="3" class="pulse"/><path d="M13 54 A19 19 0 0 1 51 54" fill="none" stroke="#6fd0ff" stroke-opacity=".55" stroke-width="2"/><rect x="28" y="34" width="8" height="22" rx="2" fill="#6f7c96" stroke="#9aa7c0"/><circle cx="32" cy="30" r="5" fill="#6fd0ff" class="pulse"/><rect x="14" y="48" width="6" height="8" fill="#59667f"/><rect x="44" y="48" width="6" height="8" fill="#59667f"/>',
   ant:()=>'<rect x="29" y="34" width="6" height="22" fill="#7a8599"/><rect x="20" y="54" width="24" height="3" rx="1.5" fill="#5b6679"/><path d="M12 26 Q32 52 52 26 Z" fill="#e7edf7" stroke="#9aa7c0" stroke-width="1.6"/><circle cx="32" cy="30" r="2.6" fill="#ff5a5a" class="pulse"/><path d="M42 16 Q50 20 50 28 M46 10 Q58 16 58 28" fill="none" stroke="#7cc4ff" stroke-width="1.8" stroke-linecap="round" class="waves"/>',
   rec:()=>'<circle cx="32" cy="28" r="20" fill="none" stroke="#f7c948" stroke-width="2.6" class="spin"/><g class="spin" stroke="#f7c948" stroke-width="1.4"><path d="M32 8V48M12 28H52M18 14L46 42M46 14L18 42"/></g><g fill="#ff6b8a"><circle cx="32" cy="8" r="2.6"/><circle cx="52" cy="28" r="2.6"/><circle cx="32" cy="48" r="2.6"/><circle cx="12" cy="28" r="2.6"/></g><path d="M22 58 L32 28 L42 58" fill="none" stroke="#9aa7c0" stroke-width="2.4"/>',
@@ -1364,7 +1359,7 @@ const bArt=(k,id)=>SV((k==='spc'?(id==='lune'?BART.spcL():BART.spcG()):BART[k]()
 function bStat(id,i){ // ce que produit un bâtiment, en clair
   const s=pst(id),x=s.map[i]; if(!x)return ''; const k=x[0],m=lvM(x[1]),T=pter(id)[i],b=pbase(id),st=pstat(id),r1=n=>Math.round(n*10)/10; let t='';
   if(k==='sol')t='⚡ +'+r1(4*m*(T.t==='sun'?1.5:1)*pEvFx(s,'gen'))+' énergie'; else if(k==='geo')t='⚡ +'+r1(14*m*pEvFx(s,'gen'))+' énergie';
-  else if(k==='mine'&&b.mine)t='⛏️ +'+r1(0.8*Math.max(1,T.r)*m*plLab(s,i)/b.mine*st.mineR)+' minerai/s'+(plLab(s,i)>1?' (labo voisin +'+Math.round((plLab(s,i)-1)*100)+' %)':'');
+  else if(k==='mine'&&b.mine)t='⛏️ +'+r1(0.8*2*m*plLab(s,i)/b.mine*st.mineR)+' minerai/s'+(plLab(s,i)>1?' (labo voisin +'+Math.round((plLab(s,i)-1)*100)+' %)':'');
   else if(k==='ref'){ const am=plAdj(i).filter(j=>s.map[j]&&s.map[j][0]==='mine').length; t='💠 +'+r1(b.ref?1.2*m*(1+0.15*Math.min(4,am))/b.ref*st.refR/st.ratio:0)+' alliage/s · '+am+' mine(s) voisine(s)'; }
   else if(k==='hab')t='👥 loge '+Math.round(8*m)+' colons'; else if(k==='farm')t='🌱 ancienne serre (démolis-la pour être remboursé)';
   else if(k==='sto')t='📦 +'+Math.round(120*m)+' stockage'; else if(k==='pad'){ const as=plAdj(i).some(j=>s.map[j]&&s.map[j][0]==='sto'); t='🏪 +'+Math.round(6*m*(as?2:1))+' % sur les prix'+(as?' (entrepôt voisin)':''); }
@@ -1406,7 +1401,7 @@ function updatePlanet(){
       const shot=cat?plSell(id,'raw',0.4,0.9,true)+plSell(id,'rf',0.4,0.9,true):0;
       const html='<div class="sgrp">Rendement</div>'+row('💰 Valeur produite / s','≈ '+F(inc))+row('📦 Stock de minerai',Math.round(100*s.raw/Math.max(1,st.cap))+' %')+row('⚙️ Efficacité (énergie)',Math.round(100*st.pw)+' %')+row('💹 Cours · record',Math.max(1,Math.round(s.mk*50))+' · record '+Math.max(1,Math.round((s.bestMk||1)*50)))+
         '<div class="sgrp">Ventes à la main</div>'+row('Unités vendues',u(s.soldU||0))+row('Crédits encaissés',F(s.soldR||0))+row('Meilleure vente',F(s.bestSale||0))+
-        '<div class="sgrp">🚀 Catapulte électromagnétique</div>'+(cat?row('Cadence','1 tir / '+r1(per)+' s')+row('Prochain tir','dans '+Math.max(0,Math.ceil(per-(s.au||0)))+' s · ≈ +'+F(shot))+row('Prochain tir envoie','⛏️ '+u(s.raw*0.4)+' · 💠 '+u(s.rf*0.4))+row('Tirs effectués',u(s.cat||0))+row('⛏️ Minerai envoyé',u(s.catUr||0))+row('💠 Alliage envoyé',u(s.catUf||0))+row('Crédits rapportés',F(s.catR||0)):'<div class="hint">'+(id==='lune'?'Construis le module spécial pour l\'activer.':'Propre à la Lune.')+'</div>');
+        '';
       if(el.dataset.k!==html){ el.dataset.k=html; el.innerHTML=html; } } }
   setTx($('pl-en'),r1(st.supply)+' / '+r1(st.demand)); $('pl-en').closest('.pill').classList.toggle('bad',st.eta<0.999);
   setTx($('pl-pop'),Math.floor(s.pop)+' / '+Math.floor(st.popCap+1e-9)+(s.pop<st.popCap-0.5?' ↗':'')+(st.w<0.999?' · besoin '+Math.ceil(st.wk-1e-9):'')); $('pl-pop').closest('.pill').classList.toggle('bad',st.w<0.999);
@@ -1416,12 +1411,12 @@ function updatePlanet(){
   setTx($('pl-mk'),Math.max(1,Math.round(s.mk*50))+' '+sector(id).cur.sym+' '+tr); $('pl-mk').style.color=tr==='↗'?'#4ade80':tr==='↘'?'#f87171':''; { const sp=$('pl-spk'),k=s.hist.length+':'+s.hist[s.hist.length-1]+':'+Math.floor(s.t); if(sp.dataset.k!==k){ sp.dataset.k=k; sp.innerHTML=sparkSvg(s.hist); } }
   // conseil du moment
   { const nm=plCnt(s,'mine'); let tip;
-    if(st.eta<0.999)tip='⚡ <b>Manque d\'énergie</b> : construis une <b>Centrale solaire</b> (🔋), idéalement sur une dune ☀️.';
-    else if(!nm)tip='⛏️ Construis ta première <b>Mine</b> sur un gisement.';
+    if(st.eta<0.999)tip='⚡ <b>Manque d\'énergie</b> : construis une <b>Centrale solaire</b> (🔋).';
+    else if(!nm)tip='⛏️ Construis ta première <b>Mine</b> sur une case de la carte.';
     else if(s.raw>=st.cap*0.9)tip='📦 Stock presque plein : <b>vends</b>, ou construis un <b>Entrepôt</b>.';
     else if(s.mk>1.15)tip='💹 Le cours est <b>haut</b> : bon moment pour vendre.';
     else if(s.mk<0.75)tip='💹 Le cours est <b>bas</b> : laisse le stock monter un peu.';
-    else tip='🎯 Améliore tes meilleures cases, vise les contrats, et explore pour trouver de nouveaux gisements.';
+    else tip='🎯 Améliore tes meilleures cases, vise les contrats, et explore pour agrandir ta carte.';
     setHt($('pl-tip'),tip); }
   // carte
   const warn=st.pw<0.999;
@@ -1747,7 +1742,7 @@ function load(){
   try{
     const s=sanitizeSave(JSON.parse(localStorage.getItem(SAVE_KEY))); if(!s)return;
     if(s.pl)for(const pid in s.pl){ const P=s.pl[pid]; if(!P||!P.map||!PSC[pid])continue; let back=0;
-      P.map=P.map.map(x=>{ if(x&&['farm','hab','ref','rec'].includes(x[0])){ const b=BLD[x[0]].b*PSC[pid]; back+=b; for(let l=1;l<x[1];l++)back+=Math.ceil(b*1.5*Math.pow(1.9,l)); return 0; } return x; });
+      P.map=P.map.map(x=>{ if(x&&['farm','hab','ref','rec','geo','pad','shd','ant','spc'].includes(x[0])){ const b=BLD[x[0]].b*PSC[pid]; back+=b; for(let l=1;l<x[1];l++)back+=Math.ceil(b*1.5*Math.pow(1.9,l)); return 0; } return x; });
       if(P.rf>0){ back+=P.rf*5*PSC[pid]; P.rf=0; }
       if(back>0){ s.cur=s.cur||{}; s.cur[pid]=(s.cur[pid]||0)+Math.floor(back); s.curTot=s.curTot||{}; REFUND.push([pid,Math.floor(back)]); } }
     Object.assign(g,s);
