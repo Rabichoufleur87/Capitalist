@@ -157,7 +157,7 @@ function plTick(id,dt,off){
   s.con=(s.con||[]).filter(c=>s.t<c.until);
   if(s.d&&s.con.length<2&&s.t>=s.conAt){ const rfOk=st.hasRef&&Math.random()<0.5,k=rfOk?'rf':'raw',q=Math.max(k==='rf'?8:15,Math.floor(st.cap*(k==='rf'?0.12+Math.random()*0.15:0.3+Math.random()*0.25))),m=2+Math.random();
     s.con.push({id:++s.cid,k,q,v:Math.round(q*(k==='rf'?5:1)*PSC[id]*m*(1+0.1*pt('pcon'))),until:s.t+170+Math.random()*60}); s.conAt=s.t+(90+Math.random()*70)*(1-0.08*pt('pcfq')); }
-  if(id==='lune'&&st.sp>0){ s.au+=dt; if(s.au>=40/(1+st.sp)){ s.au=0; plSell(id,'raw',0.4,0.9); plSell(id,'rf',0.4,0.9); } }
+  if(id==='lune'&&st.sp>0&&exiled()){ s.au+=dt; if(s.au>=40/(1+st.sp)){ s.au=0; plSell(id,'raw',0.4,0.9); plSell(id,'rf',0.4,0.9); } }
 }
 function plDeliver(id,cid){ const s=pst(id),c=(s.con||[]).find(x=>x.id===cid); if(!c||s.t>=c.until)return false; if((c.k==='raw'?s.raw:s.rf)<c.q)return false;
   if(c.k==='raw')s.raw-=c.q; else s.rf-=c.q; s.con=s.con.filter(x=>x!==c); earnP(id,c.v); g.plCon=(g.plCon||0)+1; g.goldens++; g.pact=(g.pact||0)+1; return true; }
@@ -1316,7 +1316,7 @@ function leaveEarth(){ g.earth={rate:g.cps(),c0:g.cash,cash:g.cash,owned:g.owned
 // Travail en arrière-plan : la Terre rapporte pendant qu'on est en colonie, et les colonies produisent pendant qu'on est sur Terre
 const BGF=0.5;
 function bgTick(dt){
-  (g.colSec||[]).forEach(sc=>plTick(sc,dt,true));
+  (g.colSec||[]).forEach(sc=>plTick(sc,dt)); // écosystème complet (marché, événements, contrats) ; seule la catapulte ne tire pas quand on est sur Terre
   if(g.earth&&g.earth.rate>0){ const x=g.earth.rate*dt*BGF; g.earth.cash+=x; g.total+=x; g.lifetime+=x; }
 }
 function goColonies(){
@@ -1353,7 +1353,7 @@ function buildPlanets(){
   if(note)note.textContent=away?'Tes colonies sont en pause : rien n\'est perdu. Les autres mondes restent à découvrir…':'Chaque monde conquis a ses propres règles. Les autres restent à découvrir…';
   box.innerHTML=PLANETS.map(p=>{
     const own=has(p.id),open=nx&&nx.id===p.id;
-    if(own)return `<div class="sec-card own"><div class="t">${p.icon} ${p.name} ✓</div><div class="d">${p.desc}</div><button data-pgo="${p.id}" style="margin-top:8px">${away||!(tab===p.id)?'Y aller':'Tu es ici'}</button></div>`;
+    if(own)return `<div class="sec-card own"><div class="t">${p.icon} ${p.name} ✓</div><div class="d">${p.desc}</div><div class="hint" data-live="${p.id}"></div><button data-pgo="${p.id}" style="margin-top:8px">${away||!(tab===p.id)?'Y aller':'Tu es ici'}</button></div>`;
     if(open&&(p.id==='lune'||true))return `<div class="sec-card" data-sec="${p.id}"><div class="t">${p.id==='lune'?p.icon+' '+p.name:'❓ ???'}</div><div class="d">${p.id==='lune'?p.desc:'Un monde inconnu, plus loin encore…'}</div><div class="hint" data-goal="${p.id}"></div><div class="bar"><i data-gb="${p.id}"></i></div>`+(away?'<div class="hint">Retourne dans tes colonies pour partir plus loin.</div>':'<button data-lbl="Coloniser" style="margin-top:8px"></button>')+'</div>';
     return `<div class="sec-card"><div class="t">❓ ???</div><div class="d">Un monde inconnu…</div></div>`;
   }).join('');
@@ -1501,6 +1501,10 @@ function render(){
   document.querySelectorAll('[data-tier]').forEach(el=>{ const k=+el.dataset.tier,lv=g.tiers[tab]||0,c=tierCost(tab,k),b=el.querySelector('button'); setTx(b,fmtS(tab,c)); b.disabled=k!==lv||bal(tab)<c; });
   if(tab==='prestige')updatePrestige();
   document.querySelectorAll('[data-sec] button').forEach(b=>{ const id=b.closest('[data-sec]').dataset.sec; if(isPl(id)){ setTx(b,'Coloniser'); const q=planetGoal(id); b.disabled=q[0]<q[1]; return; } const p=sectorPrice(id); setTx(b,'Débloquer · '+fmt(p)); b.disabled=g.cash<p; });
+  document.querySelectorAll('[data-live]').forEach(el=>{ const id=el.dataset.live; if(!g.pl||!g.pl[id])return; const s=pst(id),st=pstat(id); setTx(el,'💰 '+fmtS(id,bal(id))+' · ⛏️ '+Math.floor(s.raw)+' · 💠 '+Math.floor(s.rf)+' · cours ×'+s.mk.toFixed(2)+(exiled()?'':' · en activité')); });
+  { const be=document.querySelector('[data-go="earth"]'),bc=document.querySelector('[data-go="col"]');
+    if(be)setTx(be,'🌍 Terre · '+fmt(g.earth?g.earth.cash:0)+(g.earth&&g.earth.rate>0?' ↗':''));
+    if(bc&&g.colSec&&g.colSec.length){ const id=g.colSec[g.colSec.length-1],s=pst(id); setTx(bc,'🪐 Colonies · '+sector(id).icon+' '+fmtS(id,bal(id))+' · ⛏️ '+Math.floor(s.raw)+' · 💠 '+Math.floor(s.rf)); } }
   document.querySelectorAll('[data-goal]').forEach(el=>{ const id=el.dataset.goal,q=planetGoal(id),t='Objectif : gagner '+q[2](q[1])+' au total ('+q[3]+') · '+q[2](Math.min(q[0],q[1]))+' / '+q[2](q[1]); setTx(el,t); const i=document.querySelector('[data-gb="'+id+'"]'); if(i)i.style.width=Math.min(100,q[0]/q[1]*100)+'%'; });
   { const pb=$('pcur'); if(pb){ if(false){ const sc=sector(tab); pb.classList.remove('hidden'); const v=sc.icon+' '+sc.cur.name+' : '+fmtS(tab,bal(tab)); if(pb.textContent!==v)pb.textContent=v; } else pb.classList.add('hidden'); } }
   if(exiled()){
