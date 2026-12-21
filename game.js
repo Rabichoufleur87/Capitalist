@@ -88,6 +88,7 @@ const PDOC={ind:{i:'🏗️',n:'Industrielle',d:'+25 % d\'extraction, mais prix 
 const exiled=()=>g.sectors.includes('lune');
 const spOk=()=>g.sectors.includes('espace')||g.sectors.includes('lune')||!!(g.colSec&&g.colSec.length);
 // Aller-retour Terre <-> colonies : l'état de l'autre monde est mis de côté (g.earth / g.colSec)
+const CRV={}; // historique des courbes (mémoire seulement)
 const pst=id=>{ g.pl=g.pl||{}; return g.pl[id]||(g.pl[id]={map:Array(PN).fill(0),ex:0,v:0,pop:6,fd:60,raw:0,rf:0,mk:1,t:0,ev:null,evAt:90,au:0,hist:[],d:null,con:[],conAt:100,cid:0,cat:0,catU:0,catR:0,soldU:0,soldR:0,bestMk:1,bestSale:0}); };
 const plVis=(id,i)=>(i%PW)<PCOLS[pst(id).ex||0];
 const plAdj=i=>{ const c=i%PW,r=Math.floor(i/PW),a=[]; if(c>0)a.push(i-1); if(c<PW-1)a.push(i+1); if(r>0)a.push(i-PW); if(r<PH-1)a.push(i+PW); return a; };
@@ -147,6 +148,9 @@ function plTick(id,dt,off){
   if(id==='lune'&&st.sp>0){ s.au+=dt; if(s.au>=40/(1+st.sp)){ s.au=0; s.cat=(s.cat||0)+1; plSell(id,'raw',0.4,0.9,false,true); plSell(id,'rf',0.4,0.9,false,true); } } // la catapulte tire aussi hors ligne : revenu passif
   if(off){ s.mk+=(1-s.mk)*0.03*dt; return; }
   s.t+=dt;
+  { const ph=CRV[id]||(CRV[id]={a:0,n:0,d:{}}); ph.a+=dt; if(ph.a>=5){ ph.a=0; ph.n++;
+      const inc=((st.mineR+0.3-st.refR)*st.unit+st.refR/st.ratio*5*st.unit)*s.mk,put=(k,v)=>{ (ph.d[k]=ph.d[k]||[]).push(v); if(ph.d[k].length>72)ph.d[k].shift(); };
+      put('cred',(g.cur&&g.cur[id])||0); put('inc',inc); put('raw',s.raw); put('rf',s.rf); put('mk',s.mk); put('pop',s.pop); put('fd',s.fd); put('cat',s.catR||0); put('en',st.demand>0?100*st.supply/st.demand:100); } }
   s.ma=(s.ma||0)+dt; // le cours évolue d'un coup toutes les secondes
   while(s.ma>=1){ s.ma-=1; s.mk+=(1-s.mk)*0.03+(Math.random()-0.5)*0.07; s.mk=Math.min(2.2,Math.max(0.3,s.mk)); { const prev=s.hist.length?s.hist[s.hist.length-1]:1; s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>40)s.hist.shift(); if(s.mk>(s.bestMk||1))s.bestMk=s.mk; if(s.mk>prev+0.02&&tab===id&&!off)Sound.up(); } }
   if(s.ev&&s.t>=s.ev.until){ g.evCount++; if(s.ev.bad){ g.plEv=(g.plEv||0)+1; g.crises++; } s.ev=null; }
@@ -1267,6 +1271,14 @@ function renderSide(id,s){
 function updatePlanet(){
   const id=tab,s=pst(id),st=pstat(id),r1=n=>Math.round(n*10)/10;
   if(!s.d)return;
+  { const pc=$('pl-cat'); if(pc){ const on=id==='lune'&&st.sp>0,pill=pc.closest('.pill'); pill.style.display=on?'':'none';
+      if(on){ const per=40/(1+st.sp),shot=plSell(id,'raw',0.4,0.9,true)+plSell(id,'rf',0.4,0.9,true); setTx(pc,'dans '+Math.max(0,Math.ceil(per-(s.au||0)))+' s · +'+fmtS(id,shot)); } } }
+  { const cv=$('pl-curves'),ph=CRV[id]; if(cv){ const key=id+':'+(ph?ph.n:0)+':'+(id==='lune'&&st.sp>0?1:0);
+      if(cv.dataset.k!==key){ cv.dataset.k=key; const cat=id==='lune'&&st.sp>0,
+        defs=[['cred','💰 Crédits',v=>fmtS(id,v)],['inc','📈 Valeur produite / s',v=>fmtS(id,v)],['raw','⛏️ Minerai',v=>Math.floor(v)],['rf','💠 Alliage',v=>Math.floor(v)],['mk','💹 Cours',v=>'×'+v.toFixed(2)],['pop','👥 Colons',v=>Math.floor(v)],['fd','🌱 Vivres',v=>Math.floor(v)],cat?['cat','🚀 Catapulte (cumul)',v=>fmtS(id,v)]:['en','⚡ Énergie',v=>Math.round(v)+' %']];
+        cv.innerHTML=defs.map(([k,t,f])=>{ const a=(ph&&ph.d[k])||[],last=a.length?a[a.length-1]:0;
+          let pts='',area=''; if(a.length>1){ const mn=Math.min(...a),mx=Math.max(...a),rg=mx-mn||1,W=150,H=36; const P=a.map((v,i)=>[(i/(a.length-1)*W).toFixed(1),(H-2-(v-mn)/rg*(H-6)).toFixed(1)]); pts=P.map(p=>p.join(',')).join(' '); area=pts+' '+W+','+H+' 0,'+H; }
+          return `<div class="crv"><div class="crv-h"><span>${t}</span><b>${a.length?f(last):'—'}</b></div><svg viewBox="0 0 150 36" preserveAspectRatio="none"><polygon points="${area}" fill="currentColor" opacity=".12"/><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg></div>`; }).join(''); } } }
   { const el=$('pl-stats'); if(el){ const F=n=>fmtS(id,n),row=(a,b)=>`<div class="srow"><span>${a}</span><b>${b}</b></div>`,u=n=>Math.floor(n).toLocaleString('fr-FR');
       const inc=((st.mineR+0.3-st.refR)*st.unit+st.refR/st.ratio*5*st.unit)*s.mk,cat=id==='lune'&&st.sp>0,per=40/(1+st.sp);
       const shot=cat?plSell(id,'raw',0.4,0.9,true)+plSell(id,'rf',0.4,0.9,true):0;
