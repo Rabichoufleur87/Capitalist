@@ -64,7 +64,7 @@ const BLD={
   ref:{n:'Raffinerie',i:'🏭',b:140,dem:4,wk:3,d:'Transforme le minerai en alliage (bien plus cher) · +15 % par mine voisine'},
   hab:{n:'Habitat',i:'🏠',b:60,dem:1,d:'Loge 8 colons : ce sont eux qui font tourner les bâtiments'},
   farm:{n:'Serre',i:'🌱',b:70,dem:2,wk:2,d:'Nourrit les colons · +50 % à côté de la glace 🧊'},
-  sto:{n:'Entrepôt',i:'📦',b:90,dem:0,d:'+120 de stockage et un marché plus profond'},
+  sto:{n:'Entrepôt',i:'📦',b:90,dem:0,d:'+120 de stockage'},
   pad:{n:'Comptoir commercial',i:'🏪',b:220,dem:1,wk:2,d:'+6 % sur les prix de vente · ×2 à côté d\'un entrepôt'},
   lab:{n:'Laboratoire',i:'🔬',b:260,dem:3,wk:3,d:'+10 % de minerai aux mines voisines (cases collées)'},
   shd:{n:'Bouclier anti-météorites',i:'🛡️',b:200,dem:2,d:'Les incidents durent moins longtemps (−12 % par niveau, cumulable)'},
@@ -76,17 +76,17 @@ const BORDER=['sol','mine','sto','lab'];
 // Contenu propre à chaque monde : ressource vendue + noms/icônes/effets des 4 bâtiments
 const PCUS={
   lune:{cap:'Minerai',ic:'⛏️',low:'minerai',du:'du minerai',le:'le minerai',ton:'ton minerai',de:'de minerai',unit:'minerai',
-    a:{sol:['Centrale solaire','🔋','+4 énergie par niveau'],mine:['Mine','⛏️','Extrait du minerai, sur n\'importe quelle case'],sto:['Entrepôt','📦','+120 de stockage et un marché plus profond'],lab:['Laboratoire','🔬','+10 % de minerai aux mines voisines (cases collées)']}},
+    a:{sol:['Centrale solaire','🔋','+4 énergie par niveau'],mine:['Mine','⛏️','Extrait du minerai, sur n\'importe quelle case'],sto:['Entrepôt','📦','+120 de stockage'],lab:['Laboratoire','🔬','+10 % de minerai aux mines voisines (cases collées)']}},
   mars:{cap:'Eau',ic:'💧',low:'eau',du:'de l\'eau',le:'l\'eau',ton:'ton eau',de:'d\'eau',unit:'litres d\'eau',
-    a:{sol:['Panneau solaire martien','🔋','+4 énergie par niveau'],mine:['Extracteur d\'eau','💧','Pompe l\'eau des calottes polaires, sur n\'importe quelle case'],sto:['Réservoir','🛢️','+120 de stockage et un marché plus profond'],lab:['Atelier de terraformation','🌱','+5 % d\'eau et de stockage sur TOUTE la colonie, par niveau']}},
+    a:{sol:['Panneau solaire martien','🔋','+4 énergie par niveau'],mine:['Extracteur d\'eau','💧','Pompe l\'eau des calottes polaires, sur n\'importe quelle case'],sto:['Réservoir','🛢️','+120 de stockage'],lab:['Atelier de terraformation','🌱','+5 % d\'eau et de stockage sur TOUTE la colonie, par niveau']}},
   venus:{cap:'Acide',ic:'⚗️',low:'acide',du:'de l\'acide',le:'l\'acide',ton:'ton acide',de:'d\'acide',unit:'litres d\'acide',
-    a:{sol:['Centrale thermique','⚡','+4 énergie par niveau'],mine:['Collecteur d\'acide','⚗️','Aspire l\'acide des nuages, sur n\'importe quelle case'],sto:['Ballon-citerne','🎈','+120 de stockage et un marché plus profond'],lab:['Station météo','🌀','Amplifie le jet-stream : la colonne balayée par le vent produit +50 % (+10 % par niveau, jusqu\'à +120 %)']}},
+    a:{sol:['Centrale thermique','⚡','+4 énergie par niveau'],mine:['Collecteur d\'acide','⚗️','Aspire l\'acide des nuages, sur n\'importe quelle case'],sto:['Ballon-citerne','🎈','+120 de stockage'],lab:['Station météo','🌀','Amplifie le jet-stream : la colonne balayée par le vent produit +50 % (+10 % par niveau, jusqu\'à +120 %)']}},
   europe:{cap:'Glace',ic:'🧊',low:'glace',du:'de la glace',le:'la glace',ton:'ta glace',de:'de glace',unit:'blocs de glace',
-    a:{sol:['Centrale géothermique','♨️','+4 énergie par niveau'],mine:['Foreuse de glace','🧊','Perce la banquise, sur n\'importe quelle case'],sto:['Entrepôt cryogénique','📦','+120 de stockage et un marché plus profond'],lab:['Labo biologique','🧪','Fait des découvertes : chaque découverte donne +4 % d\'extraction pour toujours (plus vite avec plus de labos)']}},
+    a:{sol:['Centrale géothermique','♨️','+4 énergie par niveau'],mine:['Foreuse de glace','🧊','Perce la banquise, sur n\'importe quelle case'],sto:['Entrepôt cryogénique','📦','+120 de stockage'],lab:['Labo biologique','🧪','Fait des découvertes : chaque découverte donne +4 % d\'extraction pour toujours (plus vite avec plus de labos)']}},
   titan:{cap:'Méthane',ic:'🛢️',low:'méthane',du:'du méthane',le:'le méthane',ton:'ton méthane',de:'de méthane',unit:'barils de méthane',
-    a:{sol:['Turbine à méthane','🔥','+4 énergie par niveau'],mine:['Pompe à méthane','🛢️','Pompe les lacs de méthane, sur n\'importe quelle case'],sto:['Réservoir cryogénique','📦','+120 de stockage et un marché plus profond'],lab:['Raffinerie orbitale','⛽','Carburant : +4 % de prix de vente dans TOUTES tes colonies, par niveau']}},
+    a:{sol:['Turbine à méthane','🔥','+4 énergie par niveau'],mine:['Pompe à méthane','🛢️','Pompe les lacs de méthane, sur n\'importe quelle case'],sto:['Réservoir cryogénique','📦','+120 de stockage'],lab:['Raffinerie orbitale','⛽','Carburant : +4 % de prix de vente dans TOUTES tes colonies, par niveau']}},
   proxima:{cap:'Données',ic:'📡',low:'données',du:'des données',le:'les données',ton:'tes données',de:'de données',unit:'téraoctets de données',
-    a:{sol:['Réacteur à fusion','⚛️','+4 énergie par niveau'],mine:['Antenne de collecte','📡','Capte les signaux stellaires, sur n\'importe quelle case'],sto:['Serveur quantique','🖥️','+120 de stockage et un marché plus profond'],lab:['Observatoire stellaire','🔭','+10 % aux mines voisines, et +3 % de prix de vente sur toute la colonie par niveau']}}
+    a:{sol:['Réacteur à fusion','⚛️','+4 énergie par niveau'],mine:['Antenne de collecte','📡','Capte les signaux stellaires, sur n\'importe quelle case'],sto:['Serveur quantique','🖥️','+120 de stockage'],lab:['Observatoire stellaire','🔭','+10 % aux mines voisines, et +3 % de prix de vente sur toute la colonie par niveau']}}
 };
 const pcu=id=>PCUS[id]||PCUS.lune;
 const pT=(t,id)=>{ id=id||(typeof tab!=='undefined'?tab:null); const c=PCUS[id]; if(!c||id==='lune')return t; return t.replace(/du minerai/g,c.du).replace(/le minerai/g,c.le).replace(/ton minerai/g,c.ton).replace(/de minerai/g,c.de).replace(/Minerai/g,c.cap).replace(/minerai/g,c.low); };
@@ -104,7 +104,7 @@ function pter(id){ // carte du monde : toujours la même pour une planète donn�
 const PSPEC={lune:['🚀','Catapulte électromagnétique','Expédie seule une partie du stock (−10 %), de plus en plus souvent'],mars:['🌱','Terraformeur','+6 % de production et de stockage par niveau'],venus:['☁️','Stabilisateur de nuages','Moins d\'incidents, et plus courts'],europe:['📡','Sonde profonde','+10 % d\'extraction, bonnes surprises plus fréquentes'],titan:['❄️','Raffinerie cryogénique','Il faut moins de brut pour 1 raffiné'],proxima:['🛰️','Relais interstellaire','Prix de base +10 % et marché plus profond']};
 const PEVB={lune:{n:'Éclipse prolongée',d:'Les panneaux solaires ne produisent presque plus.',fx:{gen:0.35}},mars:{n:'Tempête de sable',d:'Poussière partout : énergie et extraction ralenties.',fx:{gen:0.6,ext:0.6}},venus:{n:'Pluie acide',d:'Les extracteurs rouillent à vue d\'œil.',fx:{ext:0.5}},europe:{n:'Séisme glaciaire',d:'La banquise craque : extraction très réduite.',fx:{ext:0.4}},titan:{n:'Tempête de méthane',d:'Les générateurs et les foreuses souffrent.',fx:{gen:0.5,ext:0.8}},proxima:{n:'Sursaut stellaire',d:'Énergie coupée et clients inquiets.',fx:{gen:0.4,price:0.7}}};
 const PEVG=[{n:'Filon exceptionnel',d:'Veine riche : extraction doublée.',fx:{ext:2}},{n:'Pénurie sur le marché',d:'Les acheteurs paient plus cher.',fx:{price:1.7}}];
-const PDOC={ind:{i:'🏗️',n:'Industrielle',d:'+25 % d\'extraction, mais prix de vente −10 %.'},com:{i:'💼',n:'Commerciale',d:'Prix +15 %, marché 30 % plus profond, mais extraction −10 %.'},res:{i:'🛡️',n:'Résiliente',d:'Stockage +20 %.'}};
+const PDOC={ind:{i:'🏗️',n:'Industrielle',d:'+25 % d\'extraction, mais prix de vente −10 %.'},com:{i:'💼',n:'Commerciale',d:'Prix +15 %, mais extraction −10 %.'},res:{i:'🛡️',n:'Résiliente',d:'Stockage +20 %.'}};
 const exiled=()=>g.sectors.includes('lune');
 const spOk=()=>g.sectors.includes('espace')||g.sectors.includes('lune')||!!(g.colSec&&g.colSec.length);
 // Aller-retour Terre <-> colonies : l'état de l'autre monde est mis de côté (g.earth / g.colSec)
@@ -234,13 +234,13 @@ function pstat(id){
 // Vendre : le cours baisse à chaque vente (exp), il remonte ensuite tout seul. Vendre tout d'un coup rapporte donc moins.
 function plSell(id,kind,frac,fac,dry,auto){
   const s=pst(id),st=pstat(id),have=kind==='raw'?s.raw:s.rf,amt=have*frac; if(amt<1)return 0;
-  const V=amt*(kind==='raw'?1:5)*st.unit,rev=s.mk*st.depth*(1-Math.exp(-V/st.depth))*(fac||1); if(dry)return rev;
+  const V=amt*(kind==='raw'?1:5)*st.unit,rev=s.mk*V*(fac||1); if(dry)return rev; // plus d'effet de la vente sur le cours : prix = cours × quantité
   if(s.mk>=1.5&&rev>0)g.plPeak=1;
-  s.mk=Math.max(0.04,s.mk*Math.exp(-V/st.depth)); if(kind==='raw')s.raw-=amt; else s.rf-=amt;
+  if(kind==='raw')s.raw-=amt; else s.rf-=amt;
   earnP(id,rev); if(auto){ s.catU=(s.catU||0)+amt; if(kind==='raw')s.catUr=(s.catUr||0)+amt; else s.catUf=(s.catUf||0)+amt; s.catR=(s.catR||0)+rev; } else { s.soldU=(s.soldU||0)+amt; s.soldR=(s.soldR||0)+rev; if(rev>(s.bestSale||0))s.bestSale=rev; }
   g.sells=(g.sells||0)+1; g.pact=(g.pact||0)+1; return rev;
 }
-const MKP={d:[0.5,0.03,2,0.02],europe:[0.16,0.35,1.65,0.04],mars:[0.55,0.03,2,0.02],venus:[0.6,0.03,2,0.02],titan:[0.5,0.03,2,0.02],proxima:[0.55,0.03,2,0.02]}; // [amplitude, min, max, rappel]
+const MKP={d:[0.9,0.02,2,0.01],europe:[0.16,0.35,1.65,0.04]}; // [amplitude, min, max, rappel]
 function plTick(id,dt,off){
   const s=pst(id),st=pstat(id);
   s.raw=Math.min(st.cap,s.raw+(st.mineR+0.3)*dt); // +0,3/s : ramassage à la main, jamais bloqué
@@ -1104,14 +1104,14 @@ function renderStats(){
 
 // ---- Bulles d'information ----
 const INFO={
-  p_doc:['Doctrine','Un choix définitif par colonie. Industrielle : +25 % d\'extraction mais prix −10 %. Commerciale : prix +15 %, marché 30 % plus profond, mais extraction −10 %. Résiliente : +20 % de stockage, incidents moins fréquents et 40 % plus courts.'],
+  p_doc:['Doctrine','Un choix définitif par colonie. Industrielle : +25 % d\'extraction mais prix −10 %. Commerciale : prix +15 %, mais extraction −10 %. Résiliente : +20 % de stockage, incidents moins fréquents et 40 % plus courts.'],
   p_en:['Énergie','Les bâtiments consomment de l\'énergie, les centrales 🔋 en produisent (une petite quantité est toujours disponible). Si la production est inférieure à la consommation, tout tourne au ralenti : construis des centrales solaires.'],
   p_raw:['Minerai','Extrait par tes mines, sur n\'importe quelle case. Quand le stock est plein, la production s\'arrête : vends, ou construis un 📦 entrepôt. Un petit ramassage de base (+0,3/s) ne s\'arrête jamais.'],
-  p_mk:['Cours du marché','Le prix du minerai varie de 1 à 100 ☾ chaque seconde. Chaque vente le fait baisser, il remonte ensuite : vendre tout d\'un coup rapporte moins que par petites parts. La vente automatique vend quand le cours dépasse 60 ou que le stock est plein.'],
+  p_mk:['Cours du marché','Le prix du minerai varie de 1 à 100 ☾ chaque seconde. Vendre ne le fait jamais baisser : tu peux tout vendre d\'un coup sans perdre de valeur. La vente automatique vend quand le cours dépasse 60 ou que le stock est plein.'],
   p_map:['Carte de la colonie','Des cases grises : tu construis où tu veux. Le placement compte un peu : un 🔬 laboratoire donne +10 % aux mines collées. Explore pour agrandir la carte.'],
   p_side:['Case sélectionnée','Construis ou améliore ici. Chaque nouveau bâtiment d\'un même type coûte un peu plus cher. Les niveaux vont jusqu\'à 10 : chaque niveau augmente l\'effet du bâtiment. Démolir rend 40 % de la valeur.'],
   p_mkt:['Marché','Vends ton minerai contre des crédits de la colonie. Le bouton affiche le gain estimé. Les crédits servent à construire, et tout ce que tu gagnes compte pour l\'objectif de la colonisation suivante.'],
-  p_con:['Contrats','Des clients demandent une quantité précise avant une date limite. Ils paient 2 à 3 fois le prix du marché sans faire baisser le cours. Garde donc une réserve de stock pour les honorer.'],
+  p_con:['Contrats','Des clients demandent une quantité précise avant une date limite. Ils paient 2 à 3 fois le prix du marché, quel que soit le cours. Garde donc une réserve de stock pour les honorer.'],
   p_exp:['Exploration','Au début, seules 3 colonnes de la carte sont visibles. Chaque exploration en révèle une de plus (jusqu\'à 7), pour un prix qui augmente. '],
   cash:['Trésorerie','L\'argent dont tu disposes. Tu l\'utilises pour recruter des équipes, acheter des paliers, racheter des filiales, t\'implanter à l\'étranger ou investir en bourse.'],
   cps:['Revenu par seconde','Ce que ton entreprise gagne toute seule, même quand tu ne cliques pas. Il augmente avec tes équipes, tes paliers, ta réputation, ton héritage et les bonus des pays.'],
@@ -1171,12 +1171,12 @@ const TUTO=[
 ];
 const TUTO_P=[
   {t:'Bienvenue sur ta colonie !',x:'Tu as quitté la Terre : tout repart de zéro, avec <b>sa propre monnaie</b> et ses propres règles. Ici, plus de clics : tu <b>gères une colonie</b> comme dans un jeu de stratégie. Ton but : gagner assez pour <b>coloniser les 6 mondes</b>. Ce tuto de 9 étapes explique tout (rejouable avec <b>❓ Tuto</b>).'},
-  {t:'Choisis ta doctrine',x:'Au premier contact avec chaque colonie, tu choisis une <b>doctrine définitive</b> : <b>Industrielle</b> (extraction +25 %), <b>Commerciale</b> (meilleurs prix, marché plus profond) ou <b>Résiliente</b> (stockage +20 %). Chaque monde peut avoir la sienne.',el:'#pl-doc'},
+  {t:'Choisis ta doctrine',x:'Au premier contact avec chaque colonie, tu choisis une <b>doctrine définitive</b> : <b>Industrielle</b> (extraction +25 %), <b>Commerciale</b> (meilleurs prix) ou <b>Résiliente</b> (stockage +20 %). Chaque monde peut avoir la sienne.',el:'#pl-doc'},
   {t:'Tes indicateurs',x:'⚡ <b>Énergie</b> : produite / consommée, sinon tout ralentit. ⛏️ <b>Minerai</b> en stock et 💹 <b>cours</b> du marché (de 1 à 100). Un cadre <b>rouge</b> signale un problème, un conseil s\'affiche juste dessous.',el:'.pl-hud'},
   {t:'La carte de la colonie',x:'Des cases grises, toutes constructibles. Les cases « ? » sont inconnues : <b>explore</b> pour les découvrir. Clique une case pour la sélectionner.',el:'#pl-map'},
   {t:'Construire et améliorer',x:'Le panneau de droite te propose 4 bâtiments : 🔋 <b>centrale</b> (énergie), ⛏️ <b>mine</b> (minerai), 📦 <b>entrepôt</b> (stockage) et 🔬 <b>laboratoire</b> (+10 % aux mines voisines). Tu peux <b>améliorer</b> chaque bâtiment jusqu\'au niveau 10.',el:'#pl-side'},
-  {t:'Vendre au bon moment',x:'Le <b>cours</b> varie de 1 à 100 chaque seconde. <b>Chaque vente le fait baisser</b>. Vends quand il est haut ↗, attends quand il est bas ↘, ou active la <b>vente automatique</b>.',el:'#pl-mkt'},
-  {t:'Contrats et laboratoire',x:'Les <b>contrats</b> sont payés bien plus cher que le marché et ne font pas baisser le cours : garde du stock en réserve ! Un <b>laboratoire</b> collé à tes mines les rend plus productives (+10 %).',el:'#pl-con'},
+  {t:'Vendre au bon moment',x:'Le <b>cours</b> varie de 1 à 100 chaque seconde. <b>Vendre ne le fait pas baisser</b>. Vends quand il est haut ↗, attends quand il est bas ↘, ou active la <b>vente automatique</b>.',el:'#pl-mkt'},
+  {t:'Contrats et laboratoire',x:'Les <b>contrats</b> sont payés bien plus cher que le marché, quel que soit le cours : garde du stock en réserve ! Un <b>laboratoire</b> collé à tes mines les rend plus productives (+10 %).',el:'#pl-con'},
   {t:'Explorer plus loin',x:'Au départ tu ne vois que 3 colonnes. <b>Explorer</b> coûte des crédits et révèle de nouvelles cases pour construire.',el:'#pl-explore'},
   {t:'Et pour coloniser la suite ?',x:'Ta monnaie est en haut à droite. Dans l\'onglet <b>Planètes</b>, une barre te montre combien tu dois <b>gagner au total</b> sur cette colonie pour fonder la suivante (rien n\'est dépensé). Les monnaies ne se mélangent jamais. Bonne conquête !',el:'.stats'}
 ];

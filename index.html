@@ -7,8 +7,8 @@
 <meta name="claude:search" content="Jeu de gestion idle/tycoon en navigateur : on choisit un secteur et un pays, on clique pour gagner de l'argent, on recrute des équipes, on rachète des filiales, on investit en bourse et on revend son entreprise pour des bonus permanents. Style premium noir et or avec onglets, quêtes du jour, succès, talents et classement. Aussi appelé clicker ou jeu d'entreprise.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.5.1">
-<link rel="stylesheet" href="planets.css?v=0.5.1">
+<link rel="stylesheet" href="style.css?v=0.5.2">
+<link rel="stylesheet" href="planets.css?v=0.5.2">
 </head>
 <body>
 <div class="top">
@@ -95,7 +95,7 @@
             <div class="mk-top"><div><div class="label">💹 Cours du marché <button class="i" data-i="p_mk" aria-label="Plus d'infos">i</button></div><b id="pl-mk" class="mk-val"></b></div><span id="pl-spk" class="spk-box"></span></div>
             <div class="pl-sell"><button data-sell="raw:0.5"></button><button data-sell="all" class="sell-all"></button></div>
             <button id="pl-auto" class="pl-auto"></button>
-            <p class="hint">Chaque vente fait baisser le cours, qui remonte doucement.</p>
+            <p class="hint">Vendre ne fait pas baisser le cours : vends quand il est haut.</p>
           </div>
           <div class="label">Case sélectionnée <button class="i" data-i="p_side" aria-label="Plus d'infos">i</button></div>
           <div id="pl-side" class="pl-side"></div>
@@ -103,7 +103,7 @@
       </div>
       <div class="pl-cols3">
         <div class="pl-card"><div class="label">📜 Contrats <button class="i" data-i="p_con" aria-label="Plus d'infos">i</button></div><div id="pl-con"></div>
-          <p class="hint">Payés bien plus cher que le marché, sans le faire baisser : garde du stock en réserve.</p></div>
+          <p class="hint">Payés bien plus cher que le marché : garde du stock en réserve.</p></div>
         <div class="pl-card"><div class="label">📊 Bilan de la colonie</div><div id="pl-stats" class="pl-stats"></div></div>
       </div>
       <div id="pl-tip2"></div>
@@ -288,6 +288,6 @@
     <div id="ev-choices"></div>
   </div>
 </div>
-<script src="game.js?v=0.5.1"></script>
+<script src="game.js?v=0.5.2"></script>
 </body>
 </html>
