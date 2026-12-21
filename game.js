@@ -88,7 +88,7 @@ const PDOC={ind:{i:'🏗️',n:'Industrielle',d:'+25 % d\'extraction, mais prix 
 const exiled=()=>g.sectors.includes('lune');
 const spOk=()=>g.sectors.includes('espace')||g.sectors.includes('lune')||!!(g.colSec&&g.colSec.length);
 // Aller-retour Terre <-> colonies : l'état de l'autre monde est mis de côté (g.earth / g.colSec)
-const pst=id=>{ g.pl=g.pl||{}; return g.pl[id]||(g.pl[id]={map:Array(PN).fill(0),ex:0,v:0,pop:6,fd:60,raw:0,rf:0,mk:1,t:0,ev:null,evAt:90,au:0,hist:[],d:null,con:[],conAt:100,cid:0}); };
+const pst=id=>{ g.pl=g.pl||{}; return g.pl[id]||(g.pl[id]={map:Array(PN).fill(0),ex:0,v:0,pop:6,fd:60,raw:0,rf:0,mk:1,t:0,ev:null,evAt:90,au:0,hist:[],d:null,con:[],conAt:100,cid:0,cat:0,catU:0,catR:0,soldU:0,soldR:0,bestMk:1,bestSale:0}); };
 const plVis=(id,i)=>(i%PW)<PCOLS[pst(id).ex||0];
 const plAdj=i=>{ const c=i%PW,r=Math.floor(i/PW),a=[]; if(c>0)a.push(i-1); if(c<PW-1)a.push(i+1); if(r>0)a.push(i-PW); if(r<PH-1)a.push(i+PW); return a; };
 const plCnt=(s,k)=>s.map.reduce((n,x)=>n+(x&&x[0]===k?1:0),0);
@@ -130,12 +130,13 @@ function pstat(id){
     unit:PSC[id]*(1+b.pad)*(id==='proxima'?1+0.1*sp:1)*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)};
 }
 // Vendre : le cours baisse à chaque vente (exp), il remonte ensuite tout seul. Vendre tout d'un coup rapporte donc moins.
-function plSell(id,kind,frac,fac,dry){
+function plSell(id,kind,frac,fac,dry,auto){
   const s=pst(id),st=pstat(id),have=kind==='raw'?s.raw:s.rf,amt=have*frac; if(amt<1)return 0;
   const V=amt*(kind==='raw'?1:5)*st.unit,rev=s.mk*st.depth*(1-Math.exp(-V/st.depth))*(fac||1); if(dry)return rev;
   if(s.mk>=1.5&&rev>0)g.plPeak=1;
   s.mk=Math.max(0.3,s.mk*Math.exp(-V/st.depth)); if(kind==='raw')s.raw-=amt; else s.rf-=amt;
-  earnP(id,rev); g.sells=(g.sells||0)+1; g.pact=(g.pact||0)+1; return rev;
+  earnP(id,rev); if(auto){ s.catU=(s.catU||0)+amt; s.catR=(s.catR||0)+rev; } else { s.soldU=(s.soldU||0)+amt; s.soldR=(s.soldR||0)+rev; if(rev>(s.bestSale||0))s.bestSale=rev; }
+  g.sells=(g.sells||0)+1; g.pact=(g.pact||0)+1; return rev;
 }
 function plTick(id,dt,off){
   const s=pst(id),st=pstat(id);
@@ -143,11 +144,11 @@ function plTick(id,dt,off){
   const use=Math.min(st.refR*dt,s.raw),out=Math.min(use/st.ratio,Math.max(0,st.cap-s.rf)); s.raw-=out*st.ratio; s.rf+=out;
   s.fd=Math.max(0,Math.min(150,s.fd+(st.food-st.eat)*dt));
   if(s.fd<=0&&st.food<st.eat)s.pop=Math.max(3,s.pop-0.12*dt); else if(s.pop<st.popCap)s.pop=Math.min(st.popCap,s.pop+Math.max(0.15,0.04*(st.popCap-s.pop))*dt); else if(s.pop>st.popCap)s.pop=Math.max(st.popCap,s.pop-0.1*dt);
-  if(id==='lune'&&st.sp>0){ s.au+=dt; if(s.au>=40/(1+st.sp)){ s.au=0; plSell(id,'raw',0.4,0.9); plSell(id,'rf',0.4,0.9); } } // la catapulte tire aussi hors ligne : revenu passif
+  if(id==='lune'&&st.sp>0){ s.au+=dt; if(s.au>=40/(1+st.sp)){ s.au=0; s.cat=(s.cat||0)+1; plSell(id,'raw',0.4,0.9,false,true); plSell(id,'rf',0.4,0.9,false,true); } } // la catapulte tire aussi hors ligne : revenu passif
   if(off){ s.mk+=(1-s.mk)*0.03*dt; return; }
   s.t+=dt;
   s.ma=(s.ma||0)+dt; // le cours évolue d'un coup toutes les secondes
-  while(s.ma>=1){ s.ma-=1; s.mk+=(1-s.mk)*0.03+(Math.random()-0.5)*0.07; s.mk=Math.min(2.2,Math.max(0.3,s.mk)); { const prev=s.hist.length?s.hist[s.hist.length-1]:1; s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>40)s.hist.shift(); if(s.mk>prev+0.02&&tab===id&&!off)Sound.up(); } }
+  while(s.ma>=1){ s.ma-=1; s.mk+=(1-s.mk)*0.03+(Math.random()-0.5)*0.07; s.mk=Math.min(2.2,Math.max(0.3,s.mk)); { const prev=s.hist.length?s.hist[s.hist.length-1]:1; s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>40)s.hist.shift(); if(s.mk>(s.bestMk||1))s.bestMk=s.mk; if(s.mk>prev+0.02&&tab===id&&!off)Sound.up(); } }
   if(s.ev&&s.t>=s.ev.until){ g.evCount++; if(s.ev.bad){ g.plEv=(g.plEv||0)+1; g.crises++; } s.ev=null; }
   if(!s.ev&&s.t>=s.evAt){
     const sp=st.sp,good=Math.random()<Math.min(0.7,0.35*(id==='europe'?1+0.1*sp:1)*(1+0.06*pt('pluck')));
@@ -1266,6 +1267,13 @@ function renderSide(id,s){
 function updatePlanet(){
   const id=tab,s=pst(id),st=pstat(id),r1=n=>Math.round(n*10)/10;
   if(!s.d)return;
+  { const el=$('pl-stats'); if(el){ const F=n=>fmtS(id,n),row=(a,b)=>`<div class="srow"><span>${a}</span><b>${b}</b></div>`,u=n=>Math.floor(n).toLocaleString('fr-FR');
+      const inc=((st.mineR+0.3-st.refR)*st.unit+st.refR/st.ratio*5*st.unit)*s.mk,cat=id==='lune'&&st.sp>0,per=40/(1+st.sp);
+      const shot=cat?plSell(id,'raw',0.4,0.9,true)+plSell(id,'rf',0.4,0.9,true):0;
+      const html='<div class="sgrp">Rendement</div>'+row('💰 Valeur produite / s','≈ '+F(inc))+row('📦 Stock minerai / alliage',Math.round(100*s.raw/Math.max(1,st.cap))+' % · '+Math.round(100*s.rf/Math.max(1,st.cap))+' %')+row('⚙️ Efficacité (énergie × colons)',Math.round(100*st.pw)+' %')+row('💹 Cours · record',' ×'+s.mk.toFixed(2)+' · ×'+(s.bestMk||1).toFixed(2))+
+        '<div class="sgrp">Ventes à la main</div>'+row('Unités vendues',u(s.soldU||0))+row('Crédits encaissés',F(s.soldR||0))+row('Meilleure vente',F(s.bestSale||0))+
+        '<div class="sgrp">🚀 Catapulte électromagnétique</div>'+(cat?row('Cadence','1 tir / '+r1(per)+' s')+row('Prochain tir','dans '+Math.max(0,Math.ceil(per-(s.au||0)))+' s · ≈ +'+F(shot))+row('Tirs effectués',u(s.cat||0))+row('Unités envoyées',u(s.catU||0))+row('Crédits rapportés',F(s.catR||0)):'<div class="hint">'+(id==='lune'?'Construis le module spécial pour l\'activer.':'Propre à la Lune.')+'</div>');
+      if(el.dataset.k!==html){ el.dataset.k=html; el.innerHTML=html; } } }
   setTx($('pl-en'),r1(st.supply)+' / '+r1(st.demand)); $('pl-en').closest('.pill').classList.toggle('bad',st.eta<0.999);
   setTx($('pl-pop'),Math.floor(s.pop)+' / '+Math.floor(st.popCap+1e-9)+(s.pop<st.popCap-0.5?' ↗':'')+(st.w<0.999?' · besoin '+Math.ceil(st.wk-1e-9):'')); $('pl-pop').closest('.pill').classList.toggle('bad',st.w<0.999);
   const net=st.food-st.eat; setTx($('pl-fd'),Math.floor(s.fd)+' · '+(net>=0?'+':'')+r1(net)+'/s'); $('pl-fd').closest('.pill').classList.toggle('bad',net<0&&s.fd<40);
@@ -1583,7 +1591,7 @@ function sanitizeSave(s){
       const map=Array.from({length:PN},(_,j)=>{ const x=Array.isArray(p.map)?p.map[j]:0; if(!Array.isArray(x)||!BLD[x[0]])return 0; const k=x[0],l=Math.min(10,Math.max(1,Math.floor(Number(x[1])||1)));
         if(BLD[k].only&&T[j].t!==BLD[k].only)return 0; if(k==='spc'){ if(spc)return 0; spc=1; } return [k,l]; });
       const t=ok(p.t,0,1e9)?p.t:0;
-      out[i]={map,ex:ok(p.ex,0,4)?Math.floor(p.ex):0,v:0,pop:ok(p.pop,0,1e6)?p.pop:6,fd:ok(p.fd,0,150)?p.fd:60,raw:ok(p.raw,0,1e9)?p.raw:0,rf:ok(p.rf,0,1e9)?p.rf:0,mk:ok(p.mk,0.3,2.2)?p.mk:1,t,ev:null,evAt:t+90,au:0,d:['ind','com','res'].includes(p.d)?p.d:null,con:[],conAt:t+60,cid:0,hist:Array.isArray(p.hist)?p.hist.filter(v=>ok(v,0.3,2.2)).slice(-30):[]}; });
+      out[i]={map,ex:ok(p.ex,0,4)?Math.floor(p.ex):0,v:0,pop:ok(p.pop,0,1e6)?p.pop:6,fd:ok(p.fd,0,150)?p.fd:60,raw:ok(p.raw,0,1e9)?p.raw:0,rf:ok(p.rf,0,1e9)?p.rf:0,mk:ok(p.mk,0.3,2.2)?p.mk:1,t,ev:null,evAt:t+90,au:0,d:['ind','com','res'].includes(p.d)?p.d:null,con:[],conAt:t+60,cid:0,cat:ok(p.cat,0,1e9)?Math.floor(p.cat):0,catU:ok(p.catU,0,1e18)?p.catU:0,catR:ok(p.catR,0,1e30)?p.catR:0,soldU:ok(p.soldU,0,1e18)?p.soldU:0,soldR:ok(p.soldR,0,1e30)?p.soldR:0,bestMk:ok(p.bestMk,0.3,2.2)?p.bestMk:1,bestSale:ok(p.bestSale,0,1e30)?p.bestSale:0,hist:Array.isArray(p.hist)?p.hist.filter(v=>ok(v,0.3,2.2)).slice(-30):[]}; });
     s.pl=out; } else delete s.pl;
   ['cur','curTot'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ const n=s[k][i]; if(!isPl(i)||typeof n!=='number'||!isFinite(n)||n<0)delete s[k][i]; }); });
   if(isObj(s.talents)&&typeof TL_ALL!=='undefined')Object.keys(s.talents).forEach(i=>{ const t=TL_ALL.find(x=>x.id===i); if(!t)delete s.talents[i]; else s.talents[i]=Math.min(t.max,s.talents[i]); });

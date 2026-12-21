@@ -479,3 +479,12 @@ header{border-bottom:0}
 .stats .bgc.hidden{display:none}
 .stats .bgc strong{font-size:.82rem;font-weight:600;color:var(--acc,#e3bf5a);white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:2px}
 @media(max-width:760px){.stats .bgc{grid-column:1/-1}}
+
+.pl-cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1100px){.pl-cols3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.pl-cols3{grid-template-columns:1fr}}
+.pl-stats .sgrp{margin:10px 0 4px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.pl-stats .sgrp:first-child{margin-top:0}
+.pl-stats .srow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:.8rem;border-bottom:1px solid #ffffff0a}
+.pl-stats .srow span{color:var(--mute)}
+.pl-stats .srow b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
