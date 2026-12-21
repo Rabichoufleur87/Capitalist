@@ -467,7 +467,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.26'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.27'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1197,7 +1197,7 @@ const isSector=t=>g.sectors.includes(t),isTer=t=>isSector(t)&&!isPl(t);
 function renderTabs(){
   const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Compétences'],['classement','🏅 Classement'],['succes','🏆 Succès'],['params','⚙️ Paramètres']];
   if(exiled()){ [ 'filiales','pays','bourse','talents' ].forEach(k=>{ const i=fixed.findIndex(x=>x[0]===k); if(i>=0)fixed.splice(i,1); }); }
-  fixed.splice(exiled()?0:1,0,['planetes',(spOk())?'🪐 Planètes':'🔒 ???']);
+  fixed.splice(exiled()?0:1,0,['planetes',(spOk())?'🏴 Mes conquêtes':'🔒 ???']);
   $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span>'+(exiled()?'<button data-go="earth" title="Retourner sur Terre">🌍 Terre</button>':(g.colSec&&g.colSec.length?'<button data-go="col" title="Retourner dans les colonies">🪐 Colonies</button>':''))+g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'</div>'+
     '<div class="tabrow menu"><span class="tabcap">Gestion</span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('')+'</div>';
 }
@@ -1214,7 +1214,7 @@ function setTab(t){
 }
 function sectorPrice(id){ return Math.ceil((SPRICE[id]||6e4)*cfx('secPrice')*Math.pow(0.95,tl('sec1'))); }
 
-const nextPlanet=()=>(spOk())?PLANETS.find(p=>!g.sectors.includes(p.id)):null;
+const nextPlanet=()=>(spOk())?PLANETS.find(p=>!g.sectors.includes(p.id)&&!(g.colSec||[]).includes(p.id)):null;
 const sparkSvg=h=>{ if(h.length<2)return ''; const w=110,hh=22,pts=h.map((v,i)=>(i/(h.length-1)*w).toFixed(1)+','+(hh-Math.max(0,Math.min(1,(v-0.3)/1.9))*hh).toFixed(1)).join(' '); return `<svg class="spk" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`; };
 let plSel=-1,plLastId=null;
 const TIC={plain:'',ore:'⛏️',ice:'🧊',geo:'🌋',sun:'☀️'},TNAME={plain:'Terrain plat',ore:'Gisement de minerai',ice:'Champ de glace',geo:'Faille géothermique',sun:'Dune ensoleillée'};
@@ -1327,20 +1327,19 @@ function buildPlanets(){
     box.innerHTML='<div class="sec-card"><div class="t">🔒 ???</div><div class="d">Quelque chose se cache ici…</div><div class="hint">Seuls les plus grands bâtisseurs en connaîtront le secret.</div></div>';
     if(note)note.textContent=''; box.onclick=null; return;
   }
-  if(!exiled()&&g.colSec&&g.colSec.length){
-    if(ttl)ttl.innerHTML='Colonies <span class="live" style="color:var(--gold)">en pause</span>'; if(note)note.textContent='Tes colonies t\'attendent, rien n\'est perdu.';
-    box.innerHTML='<div class="sec-card own"><div class="t">🪐 Tes colonies</div><div class="d">'+g.colSec.map(id=>sector(id).icon+' '+sector(id).name).join(' · ')+'</div><button data-lbl="Retourner aux colonies" style="margin-top:8px">Retourner aux colonies</button></div>';
-    box.onclick=e=>{ if(e.target.closest('button'))goColonies(); }; return;
-  }
-  if(ttl)ttl.innerHTML='Colonies <span class="live" style="color:var(--gold)">Planètes</span>';
-  if(note)note.textContent='Chaque colonie est un monde à part, avec ses propres règles. Le chemin est très long…';
+  const has=id=>g.sectors.includes(id)||(g.colSec||[]).includes(id),away=!exiled()&&!!(g.colSec&&g.colSec.length);
+  if(ttl)ttl.innerHTML='🏴 <span class="live" style="color:var(--gold)">Mes conquêtes</span>';
+  if(note)note.textContent=away?'Tes colonies sont en pause : rien n\'est perdu. Les autres mondes restent à découvrir…':'Chaque monde conquis a ses propres règles. Les autres restent à découvrir…';
   box.innerHTML=PLANETS.map(p=>{
-    const own=g.sectors.includes(p.id),open=nx&&nx.id===p.id;
-    return `<div class="sec-card ${own?'own':''}" data-sec="${p.id}"><div class="t">${p.icon} ${p.name} ${own?'✓':''}</div><div class="d">${p.desc}</div>`+
-      (own?'<div class="hint">Colonie active : retrouve-la dans « Mes entreprises »</div>':(open?'<div class="hint" data-goal="'+p.id+'"></div><div class="bar"><i data-gb="'+p.id+'"></i></div><button data-lbl="Coloniser" style="margin-top:8px"></button>':'<div class="hint">🔒 Colonise la planète précédente d\'abord</div>'))+`</div>`;
+    const own=has(p.id),open=nx&&nx.id===p.id;
+    if(own)return `<div class="sec-card own"><div class="t">${p.icon} ${p.name} ✓</div><div class="d">${p.desc}</div><button data-pgo="${p.id}" style="margin-top:8px">${away||!(tab===p.id)?'Y aller':'Tu es ici'}</button></div>`;
+    if(open&&(p.id==='lune'||true))return `<div class="sec-card" data-sec="${p.id}"><div class="t">${p.id==='lune'?p.icon+' '+p.name:'❓ ???'}</div><div class="d">${p.id==='lune'?p.desc:'Un monde inconnu, plus loin encore…'}</div><div class="hint" data-goal="${p.id}"></div><div class="bar"><i data-gb="${p.id}"></i></div>`+(away?'<div class="hint">Retourne dans tes colonies pour partir plus loin.</div>':'<button data-lbl="Coloniser" style="margin-top:8px"></button>')+'</div>';
+    return `<div class="sec-card"><div class="t">❓ ???</div><div class="d">Un monde inconnu…</div></div>`;
   }).join('');
   box.onclick=e=>{
-    const b=e.target.closest('button'),el=e.target.closest('[data-sec]'); if(!b||!el)return;
+    const b=e.target.closest('button'); if(!b)return;
+    if(b.dataset.pgo){ const id=b.dataset.pgo; if(!exiled())goColonies(); setTab(id); return; }
+    const el=e.target.closest('[data-sec]'); if(!el||!exiled()&&!g.sectors.includes('espace'))return;
     const p=nextPlanet(); if(!p||p.id!==el.dataset.sec)return; { const q=planetGoal(p.id); if(q[0]<q[1])return; }
     if(p.id==='lune')askConfirm('Zone inconnue','Vous vous apprêtez à aller en zone inconnue. Votre empire sur Terre disparaîtra. Voulez-vous vraiment continuer ?','Partir',()=>colonize(p));
     else colonize(p);
@@ -1738,6 +1737,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.27',items:['🏴 Nouvel onglet « Mes conquêtes » : tes mondes conquis (la Lune…) et des ??? pour ceux qui restent à découvrir. Tu peux t\'y rendre directement depuis la Terre.']},
   {v:'0.3.26',items:['🎁 Nouveau cadeau : 90 Qd € offerts à chaque joueur, sur ta Terre (ils t\'attendent si tu es en colonie).']},
   {v:'0.3.25',items:['🎁 Cadeau : 3 Qd € offerts à chaque joueur, à récupérer sur ta Terre (ils t\'attendent si tu es en colonie).']},
   {v:'0.3.24',items:['🪐 Sur Terre, l\'onglet Planètes et le classement des colonies restent débloqués si tu as déjà colonisé.']},
