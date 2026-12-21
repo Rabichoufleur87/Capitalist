@@ -73,7 +73,7 @@ const BLD={
   spc:{n:'Module spécial',i:'🛠️',b:500,dem:3,d:''}
 };
 const BORDER=['sol','mine','sto','lab'];
-const PV_LIVE=['mars']; // mondes dont la vidéo d'intro est active pour les joueurs
+const PV_LIVE=['lune','mars','venus','europe','titan','proxima']; // mondes dont la vidéo d'intro est active pour les joueurs
 // Contenu propre à chaque monde : ressource vendue + noms/icônes/effets des 4 bâtiments
 const PCUS={
   lune:{cap:'Minerai',ic:'⛏️',low:'minerai',du:'du minerai',le:'le minerai',ton:'ton minerai',de:'de minerai',unit:'minerai',
