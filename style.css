@@ -540,3 +540,23 @@ svg .rail{animation:svrail 1s linear infinite}
 @keyframes svrail{to{stroke-dashoffset:-14}}
 .bcard .ic svg{width:34px;height:34px}
 @media (prefers-reduced-motion:reduce){svg *{animation:none!important}}
+
+/* ---- Campagne & recherche ---- */
+.pl-camp{margin:0 0 12px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#1c2232,#141824);border:1px solid #e3bf5a33}
+.camp-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.camp-n{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--acc,#e3bf5a)}
+.camp-h b{font-size:1.05rem}.camp-r{margin-left:auto;font-size:.76rem;color:var(--mute)}
+.camp-s{margin:6px 0 10px;font-size:.84rem;color:#cfc9ba}
+.camp-o{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.co{position:relative;display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;background:#0007;font-size:.8rem;overflow:hidden}
+.co i{position:absolute;left:0;bottom:0;height:3px;background:var(--acc,#e3bf5a);opacity:.7}
+.co.ok{background:#16301f}.co.ok i{background:#4ade80}.co b{font-variant-numeric:tabular-nums}
+.tech-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tech-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tbr{display:flex;flex-direction:column;gap:8px}.tbr-h{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.tn{display:flex;flex-direction:column;gap:3px;text-align:left;padding:9px 11px;border-radius:10px;border:1px solid #ffffff10;background:#181c26;color:var(--txt);font:inherit;cursor:pointer}
+.tn b{font-size:.84rem}.tn span{font-size:.72rem;color:var(--mute)}.tn em{font-style:normal;font-size:.72rem;color:var(--acc,#e3bf5a)}
+.tn.open:not(:disabled):hover{border-color:var(--acc,#e3bf5a);background:#1e2330}
+.tn.open:disabled{opacity:.75;cursor:not-allowed}.tn.lock{opacity:.4;cursor:default}
+.tn.done{background:#16301f;border-color:#4ade8055;cursor:default}.tn.done em{color:#4ade80}
+.bcard.locked{opacity:.5}
