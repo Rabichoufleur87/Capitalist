@@ -1617,7 +1617,7 @@ function updateStocks(draw){
 const setTx=(el,v)=>{ if(el.textContent!==v)el.textContent=v; };
 const setHt=(el,v)=>{ if(el.dataset.h!==v){ el.dataset.h=v; el.innerHTML=v; } };
 function render(){
-  drawBoost();  if(tab==='holding')updateHolding(); document.body.classList.toggle('exiled',exiled()); updateLbTabs();
+  drawBoost();  if(tab==='holding')updateHolding(); document.body.classList.toggle('exiled',exiled()); document.body.classList.toggle('on-planet',isPl(tab)); updateLbTabs();
   document.querySelectorAll('[data-co] button').forEach(b=>{ setTx(b,'S\'implanter · '+fmt(countryPrice())); b.disabled=g.cash<countryPrice(); });
   document.querySelectorAll('[data-tier]').forEach(el=>{ const k=+el.dataset.tier,lv=g.tiers[tab]||0,c=tierCost(tab,k),b=el.querySelector('button'); setTx(b,fmtS(tab,c)); b.disabled=k!==lv||bal(tab)<c; });
   if(tab==='prestige')updatePrestige();
