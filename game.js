@@ -86,6 +86,7 @@ const PEVB={lune:{n:'Éclipse prolongée',d:'Les panneaux solaires ne produisent
 const PEVG=[{n:'Filon exceptionnel',d:'Veine riche : extraction doublée.',fx:{ext:2}},{n:'Pénurie sur le marché',d:'Les acheteurs paient plus cher.',fx:{price:1.7}}];
 const PDOC={ind:{i:'🏗️',n:'Industrielle',d:'+25 % d\'extraction, mais prix de vente −10 %.'},com:{i:'💼',n:'Commerciale',d:'Prix +15 %, marché 30 % plus profond, mais extraction −10 %.'},res:{i:'🛡️',n:'Résiliente',d:'Stockage +20 %, incidents moins fréquents et 40 % plus courts.'}};
 const exiled=()=>g.sectors.includes('lune');
+const spOk=()=>g.sectors.includes('espace')||g.sectors.includes('lune')||!!(g.colSec&&g.colSec.length);
 // Aller-retour Terre <-> colonies : l'état de l'autre monde est mis de côté (g.earth / g.colSec)
 const pst=id=>{ g.pl=g.pl||{}; return g.pl[id]||(g.pl[id]={map:Array(PN).fill(0),ex:0,v:0,pop:6,fd:60,raw:0,rf:0,mk:1,t:0,ev:null,evAt:90,au:0,hist:[],d:null,con:[],conAt:100,cid:0}); };
 const plVis=(id,i)=>(i%PW)<PCOLS[pst(id).ex||0];
@@ -307,7 +308,7 @@ const ACH=[
   {id:'sk20',icon:'🌿',name:'Arbre en croissance',desc:'Monte 20 niveaux de compétences',prog:()=>[tlLevels(),20],reward:{rep:3}},
   {id:'ch10',icon:'🧠',name:'Décideur',desc:'Prends 10 décisions',prog:()=>[g.challenges||0,10],reward:{rep:2}},
   {id:'ch250',icon:'🎓',name:'Maître stratège',desc:'Prends 250 décisions',prog:()=>[g.challenges||0,250],reward:{rep:15}},
-  {id:'topsecret',icon:'🕵️',name:'Top secret',secret:true,desc:'Un nouveau monde s\'ouvre à toi : cherche l\'onglet 🪐.',prog:()=>[(g.sectors.includes('espace')||exiled())?1:0,1],reward:{rep:5}},
+  {id:'topsecret',icon:'🕵️',name:'Top secret',secret:true,desc:'Un nouveau monde s\'ouvre à toi : cherche l\'onglet 🪐.',prog:()=>[(spOk())?1:0,1],reward:{rep:5}},
   {id:'pcol1',icon:'👣',name:'Un petit pas…',secret:true,desc:'Poser le pied sur un autre monde.',prog:()=>[g.sectors.includes('lune')?1:0,1],reward:{rep:3}},
   {id:'pcol2',icon:'🔴',name:'Planète rouge',secret:true,desc:'Coloniser Mars.',prog:()=>[g.sectors.includes('mars')?1:0,1],reward:{rep:3}},
   {id:'pcol3',icon:'🌫️',name:'Sous les nuages',secret:true,desc:'Coloniser Vénus.',prog:()=>[g.sectors.includes('venus')?1:0,1],reward:{rep:3}},
@@ -348,7 +349,7 @@ function checkAch(){
   };
   $('ach').innerHTML=[['t','🌍 Succès de la Terre'],['p','🪐 Succès des colonies'],['g','🎖️ Succès ultime']].map(([ty,lbl])=>{
     const L=ACH.filter(a=>a.type===ty),vis=L.filter(a=>!a.secret||g.ach[a.id]),dn=L.filter(a=>g.ach[a.id]).length;
-    if(ty==='p'&&!(g.sectors.includes('espace')||exiled())&&!dn)return '';
+    if(ty==='p'&&!(spOk())&&!dn)return '';
     return `<div class="ach-sec">${lbl} <span class="live">${dn} / ${vis.length}${L.length>vis.length?' <small>(+ secrets)</small>':''}</span></div>`+L.map(card).join('');
   }).join('');
   const next=ACH.filter(a=>!g.ach[a.id]&&!a.secret).map(a=>{const [c,t]=a.prog();return {a,c,t,r:c/t};}).sort((x,y)=>y.r-x.r).slice(0,3);
@@ -401,7 +402,7 @@ const TITLES=[
   {id:'monde',  name:'Citoyen du monde',     desc:'Implante-toi dans les 8 pays',    ok:()=>g.countries.length>=8},
   {id:'titan',  name:'Titan',                desc:'Gagne 1 Bn€ au total',            ok:()=>g.lifetime>=1e12},
   {id:'chance', name:'Chasseur de contrats', desc:'Attrape 50 contrats en or',       ok:()=>g.goldens>=50},
-  {id:'secret',name:'Top secret',secret:true,desc:'Tu as percé le secret des étoiles',ok:()=>g.sectors.includes('espace')||exiled()},
+  {id:'secret',name:'Top secret',secret:true,desc:'Tu as percé le secret des étoiles',ok:()=>spOk()},
   {id:'pexp',name:'Explorateur',secret:true,desc:'Tu as quitté la Terre',ok:()=>g.sectors.includes('lune')},
   {id:'pcol',name:'Colonisateur',secret:true,desc:'Trois mondes sous ta bannière',ok:()=>PLANETS.filter(p=>g.sectors.includes(p.id)).length>=3},
   {id:'pmaster',name:'Maître des mondes',secret:true,desc:'Les six colonies sont à toi',ok:()=>PLANETS.filter(p=>g.sectors.includes(p.id)).length>=6},
@@ -466,7 +467,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.23'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.24'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -511,7 +512,7 @@ function renderBoardP(list){
 }
 let lbView='f';
 function setLbView(v){ lbView=v; $('lb-f').classList.toggle('hidden',v!=='f'); $('lb-p').classList.toggle('hidden',v!=='p'); $('lb-hint').classList.toggle('hidden',v!=='f'); document.querySelectorAll('[data-lbv]').forEach(b=>b.classList.toggle('on',b.dataset.lbv===v)); }
-function updateLbTabs(){ const un=g.sectors.includes('espace')||exiled(),b=document.querySelector('[data-lbv="p"]'); if(b){ setTx(b,un?'🪐 Colonies':'🔒 ???'); b.disabled=!un; if(!un&&lbView==='p')setLbView('f'); } }
+function updateLbTabs(){ const un=spOk(),b=document.querySelector('[data-lbv="p"]'); if(b){ setTx(b,un?'🪐 Colonies':'🔒 ???'); b.disabled=!un; if(!un&&lbView==='p')setLbView('f'); } }
 async function pushBoardP(){
   if(!LB.db||!LB.v2||!g.company||!exiled()||LB.busyP)return;
   const st={nc:PLANETS.filter(p=>g.sectors.includes(p.id)).length,rep:g.rep,pl:Math.round(g.played),ach:Object.keys(g.ach).length},doc={board:'pl',name:g.company+' · '+g.boss,best:plScore(),title:titleName(),st},key=JSON.stringify(doc);
@@ -1196,7 +1197,7 @@ const isSector=t=>g.sectors.includes(t),isTer=t=>isSector(t)&&!isPl(t);
 function renderTabs(){
   const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Compétences'],['classement','🏅 Classement'],['succes','🏆 Succès'],['params','⚙️ Paramètres']];
   if(exiled()){ [ 'filiales','pays','bourse','talents' ].forEach(k=>{ const i=fixed.findIndex(x=>x[0]===k); if(i>=0)fixed.splice(i,1); }); }
-  fixed.splice(exiled()?0:1,0,['planetes',(g.sectors.includes('espace')||exiled())?'🪐 Planètes':'🔒 ???']);
+  fixed.splice(exiled()?0:1,0,['planetes',(spOk())?'🪐 Planètes':'🔒 ???']);
   $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span>'+(exiled()?'<button data-go="earth" title="Retourner sur Terre">🌍 Terre</button>':(g.colSec&&g.colSec.length?'<button data-go="col" title="Retourner dans les colonies">🪐 Colonies</button>':''))+g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'</div>'+
     '<div class="tabrow menu"><span class="tabcap">Gestion</span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('')+'</div>';
 }
@@ -1213,7 +1214,7 @@ function setTab(t){
 }
 function sectorPrice(id){ return Math.ceil((SPRICE[id]||6e4)*cfx('secPrice')*Math.pow(0.95,tl('sec1'))); }
 
-const nextPlanet=()=>(g.sectors.includes('espace')||exiled())?PLANETS.find(p=>!g.sectors.includes(p.id)):null;
+const nextPlanet=()=>(spOk())?PLANETS.find(p=>!g.sectors.includes(p.id)):null;
 const sparkSvg=h=>{ if(h.length<2)return ''; const w=110,hh=22,pts=h.map((v,i)=>(i/(h.length-1)*w).toFixed(1)+','+(hh-Math.max(0,Math.min(1,(v-0.3)/1.9))*hh).toFixed(1)).join(' '); return `<svg class="spk" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`; };
 let plSel=-1,plLastId=null;
 const TIC={plain:'',ore:'⛏️',ice:'🧊',geo:'🌋',sun:'☀️'},TNAME={plain:'Terrain plat',ore:'Gisement de minerai',ice:'Champ de glace',geo:'Faille géothermique',sun:'Dune ensoleillée'};
@@ -1319,7 +1320,7 @@ function colonize(p){
   log(`🪐 Nouvelle colonie : ${p.name}`); toast({head:'🪐',name:'Nouvelle colonie',desc:p.name}); render();
 }
 function buildPlanets(){
-  const box=$('planets'); if(!box)return; const nx=nextPlanet(),hasSp=g.sectors.includes('espace')||exiled()||!!(g.colSec&&g.colSec.length);
+  const box=$('planets'); if(!box)return; const nx=nextPlanet(),hasSp=spOk()||!!(g.colSec&&g.colSec.length);
   const ttl=document.querySelector('[data-tab="planetes"] h2'),note=document.querySelector('[data-tab="planetes"] .hint');
   if(!hasSp){
     if(ttl)ttl.innerHTML='🔒 <span class="live" style="color:var(--gold)">???</span>';
@@ -1732,6 +1733,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.24',items:['🪐 Sur Terre, l\'onglet Planètes et le classement des colonies restent débloqués si tu as déjà colonisé.']},
   {v:'0.3.23',items:['🌍 Passer de la Terre aux colonies (et inversement) est instantané, sans confirmation.','Les joueurs déjà partis sur la Lune retrouvent une Terre avec un capital de départ pour tout racheter.','Les colonies perdues à cause d\'un autre onglet sont retrouvées automatiquement.']},
   {v:'0.3.22',items:['🌍 Retour sur Terre : depuis les colonies, le bouton « Terre » te ramène sur ton empire (rien n\'est perdu) et « Colonies » te remet en orbite.','Nouvelles stats : l\'onglet Succès sépare maintenant la Terre et les colonies.','Colonies : carte stratégique, tutoriel et bulles d\'aide, classement des colonies.']},
   {v:'0.3.21',items:['Succès de clics rééquilibrés : avec la limite de 12 actions par seconde, les objectifs de 100 000 / 500 000 / 1 000 000 de clics étaient trop longs. Ils passent à 25 000 / 50 000 / 100 000 (les succès déjà obtenus sont conservés).']},
