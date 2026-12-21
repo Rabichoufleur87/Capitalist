@@ -79,7 +79,7 @@
         <div class="pill" title="Réserve de vivres et bilan par seconde."><span>🌱</span><div><small>Vivres <button class="i" data-i="p_fd" aria-label="Plus d'infos">i</button></small><b id="pl-fd"></b></div></div>
         <div class="pill" title="Minerai en stock / capacité"><span>⛏️</span><div><small>Minerai <button class="i" data-i="p_raw" aria-label="Plus d'infos">i</button></small><b id="pl-raw"></b></div></div>
         <div class="pill" title="Alliage raffiné en stock / capacité"><span>💠</span><div><small>Alliage <button class="i" data-i="p_rf" aria-label="Plus d'infos">i</button></small><b id="pl-rf"></b></div></div>
-        <div class="pill" id="pl-catp" style="display:none" title="Prochain tir de la catapulte électromagnétique"><span>🚀</span><div><small>Catapulte</small><b id="pl-cat"></b></div></div>
+        <div class="pill" id="pl-catp" style="display:none" title="Prochain tir de la catapulte électromagnétique"><span>🚀</span><div><small>Catapulte</small><b id="pl-cat"></b><small id="pl-cat2" class="pl-sub"></small></div></div>
       </div>
       <div id="pl-tip" class="pl-tip"></div>
       <div class="pl-cols">
@@ -253,6 +253,15 @@
   </div>
 </div>
 
+<div id="crv-modal" class="modal hidden">
+  <div class="card crv-card">
+    <h3 id="crv-title"></h3>
+    <div id="crv-big"></div>
+    <div id="crv-stats" class="crv-stats"></div>
+    <p class="hint">Passe la souris sur la courbe pour voir chaque valeur. Les 6 dernières minutes, un point toutes les 5 secondes.</p>
+    <button id="crv-close" class="gold">Fermer</button>
+  </div>
+</div>
 <div id="prof" class="modal hidden">
   <div class="card prof">
     <h3 id="prof-name"></h3>
