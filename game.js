@@ -568,7 +568,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.5.0'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.4.3'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1957,7 +1957,6 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
-  {v:'0.5.0',items:['🪐 Les 5 autres mondes sont refaits comme la Lune : 2 ressources (énergie + une ressource à vendre), 4 bâtiments, cours de 1 à 100, vente automatique.','🔴 Mars : l\'eau, et l\'atelier de terraformation qui booste TOUTE la colonie.','🟡 Vénus : l\'acide, et un jet-stream qui balaie une colonne de la carte (+50 % ou plus).','🧊 Europe : la glace, un cours plus stable, et le labo biologique qui fait des découvertes permanentes.','🟠 Titan : le méthane, et la raffinerie orbitale dont le carburant augmente les prix dans toutes tes colonies.','⭐ Proxima b : les données, et l\'observatoire stellaire.','🎨 Chaque monde a son décor, en thème sombre comme en thème clair.']},
   {v:'0.4.3',items:['💹 Colonie lunaire : le cours du minerai varie maintenant vraiment de 1 à 100, avec de vrais pics et de vraies chutes.']},
   {v:'0.4.2',items:['🎨 Thèmes : une seule police partout, textes et boutons plus lisibles en thème clair.','🐛 Classement : correction de l\'affichage cassé en thème clair (lignes superposées).']},
   {v:'0.4.1',items:['🔬 L\'arbre de recherche est retiré : le laboratoire donne désormais +10 % de minerai aux mines collées à lui.','💸 Les technologies déjà étudiées et tes points de recherche sont convertis en crédits automatiquement.']},
