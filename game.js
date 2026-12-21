@@ -146,7 +146,7 @@ function plTick(id,dt,off){
   if(off)return;
   s.t+=dt;
   s.ma=(s.ma||0)+dt; // le cours évolue d'un coup toutes les secondes
-  while(s.ma>=1){ s.ma-=1; s.mk+=(1-s.mk)*0.03+(Math.random()-0.5)*0.07; s.mk=Math.min(2.2,Math.max(0.3,s.mk)); s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>40)s.hist.shift(); }
+  while(s.ma>=1){ s.ma-=1; s.mk+=(1-s.mk)*0.03+(Math.random()-0.5)*0.07; s.mk=Math.min(2.2,Math.max(0.3,s.mk)); { const prev=s.hist.length?s.hist[s.hist.length-1]:1; s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>40)s.hist.shift(); if(s.mk>prev+0.02&&tab===id&&!off)Sound.up(); } }
   if(s.ev&&s.t>=s.ev.until){ g.evCount++; if(s.ev.bad){ g.plEv=(g.plEv||0)+1; g.crises++; } s.ev=null; }
   if(!s.ev&&s.t>=s.evAt){
     const sp=st.sp,good=Math.random()<Math.min(0.7,0.35*(id==='europe'?1+0.1*sp:1)*(1+0.06*pt('pluck')));
@@ -1182,6 +1182,8 @@ const Sound={ctx:null,on:true,
   click(){this.tone(500+Math.random()*200,0.06,'triangle')},
   buy(){this.tone(523,0.1,'square',0.05);this.tone(784,0.15,'square',0.05,0.08)},
   event(){this.tone(660,0.12,'sine',0.1);this.tone(880,0.2,'sine',0.1,0.12)},
+  sell(p=1){ const b=520*Math.min(1.6,Math.max(0.7,p)); this.tone(b,0.07,'square',0.04); this.tone(b*1.5,0.12,'square',0.04,0.07); this.tone(b*2,0.2,'triangle',0.05,0.14); },
+  up(){ this.tone(880,0.05,'sine',0.02); },
   rank(){[523,659,784,1047].forEach((f,i)=>this.tone(f,0.25,'triangle',0.1,i*0.12))},
 };
 
@@ -1269,7 +1271,7 @@ function updatePlanet(){
   const net=st.food-st.eat; setTx($('pl-fd'),Math.floor(s.fd)+' · '+(net>=0?'+':'')+r1(net)+'/s'); $('pl-fd').closest('.pill').classList.toggle('bad',net<0&&s.fd<40);
   setTx($('pl-raw'),Math.floor(s.raw)+' / '+st.cap+' · +'+r1(st.mineR+0.3)+'/s'); setTx($('pl-rf'),Math.floor(s.rf)+' / '+st.cap+(st.refR?' · +'+r1(st.refR/st.ratio)+'/s':''));
   const tr=s.hist.length>1?(s.mk>s.hist[s.hist.length-2]+0.005?'↗':s.mk<s.hist[s.hist.length-2]-0.005?'↘':'→'):'→';
-  setTx($('pl-mk'),'×'+s.mk.toFixed(2)+' '+tr); { const sp=$('pl-spk'),k=s.hist.length+':'+s.hist[s.hist.length-1]+':'+Math.floor(s.t); if(sp.dataset.k!==k){ sp.dataset.k=k; sp.innerHTML=sparkSvg(s.hist); } }
+  setTx($('pl-mk'),'×'+s.mk.toFixed(2)+' '+tr); $('pl-mk').style.color=tr==='↗'?'#4ade80':tr==='↘'?'#f87171':''; { const sp=$('pl-spk'),k=s.hist.length+':'+s.hist[s.hist.length-1]+':'+Math.floor(s.t); if(sp.dataset.k!==k){ sp.dataset.k=k; sp.innerHTML=sparkSvg(s.hist); } }
   // conseil du moment
   { const nm=plCnt(s,'mine'); let tip;
     if(st.eta<0.999)tip='⚡ <b>Manque d\'énergie</b> : construis une <b>Centrale solaire</b> (🔋), idéalement sur une dune ☀️.';
@@ -1360,7 +1362,7 @@ function buildPlanets(){
     if(b.dataset.pgo){ const id=b.dataset.pgo; if(!exiled())goColonies(); setTab(id); return; }
     const el=e.target.closest('[data-sec]'); if(!el||!exiled()&&!g.sectors.includes('espace'))return;
     const p=nextPlanet(); if(!p||p.id!==el.dataset.sec)return; { const q=planetGoal(p.id); if(q[0]<q[1])return; }
-    if(p.id==='lune')askConfirm('Zone inconnue','Vous vous apprêtez à aller en zone inconnue. Votre empire sur Terre disparaîtra. Voulez-vous vraiment continuer ?','Partir',()=>colonize(p));
+    if(p.id==='lune')askConfirm('Zone inconnue','Vous vous apprêtez à aller en zone inconnue. Votre empire sur Terre sera mis en pause : vous pourrez y retourner à tout moment. Voulez-vous continuer ?','Partir',()=>colonize(p));
     else colonize(p);
   };
 }
@@ -1605,6 +1607,9 @@ function load(){
       if(lost.length)g.colSec=[...(g.colSec||[]),...lost]; }
     if(g.company&&!g.gift3){ g.gift3=true; g.bonusE=(g.bonusE||0)+3e21; } // cadeau : 3 Qd € à tous les joueurs (une seule fois)
     if(g.company&&!g.gift90){ g.gift90=true; g.bonusE=(g.bonusE||0)+9e22; } // 2e cadeau : 90 Qd €
+    if(exiled()&&!g.earth&&g.company){ // joueur parti avant la sauvegarde de la Terre : on lui reconstitue un empire qui travaille en arrière-plan
+      const sec=BASE.filter(b=>(g.tiers&&g.tiers[b.id]>0)||(g.bought&&g.bought[b.id])).map(b=>b.id); if(!sec.includes('conseil'))sec.unshift('conseil'); if(!sec.includes('espace'))sec.push('espace');
+      g.earth={rate:Math.max(0,g.lifetime/Math.max(g.played,36000)),c0:Math.max(startCash(),g.lifetime*0.05),cash:Math.max(startCash(),g.lifetime*0.05),owned:{},dec:[],lev:null,regime:null,pf:null,q:null,sec}; }
     if(exiled())wipeEarth(); else refreshBuildings();
     if(!exiled()&&g.bonusE>0){ g.cash+=g.bonusE; g.bonusE=0; }
     const away=Math.min((Date.now()-s.last)/1000,2700),fac=exiled()?0.5+0.1*pt('poff'):(g.perks.offline?Math.max(1,(0.5+0.1*tl('off1'))*cfx('offline')):Math.min(1.5,(0.5+0.1*tl('off1'))*cfx('offline')));
@@ -1823,7 +1828,7 @@ document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   const dc=b.closest('[data-doc]'); if(dc&&!s.d){ s.d=dc.dataset.doc; g.pact=(g.pact||0)+1; Sound.rank(); buildPlanetTab(); render(); return; }
   if(b.classList.contains('tile')){ plSel=(plSel===+b.dataset.i)?-1:+b.dataset.i; $('pl-map').querySelectorAll('.tile').forEach(t=>t.dataset.k=''); render(); return; }
   if(b.id==='pl-explore'){ if(plExplore(id)){ Sound.rank(); render(); } return; }
-  if(b.dataset.sell){ const [k,f]=b.dataset.sell.split(':'); if(plSell(id,k,+f)){ Sound.buy(); render(); } return; }
+  if(b.dataset.sell){ const [k,f]=b.dataset.sell.split(':'); { const mk0=pst(id).mk; if(plSell(id,k,+f)){ Sound.sell(mk0); render(); } } return; }
   if('care' in b.dataset){ const c=plCare(id); if(s.ev&&s.ev.bad&&bal(id)>=c){ spend(id,c); s.ev=null; g.challenges=(g.challenges||0)+1; g.pact=(g.pact||0)+1; $('pl-ev').dataset.k='x'; Sound.buy(); render(); } return; }
   const ce=b.closest('[data-cid]'); if(ce){ if(plDeliver(id,+ce.dataset.cid)){ Sound.rank(); render(); } return; }
   const a=b.dataset.act; if(!a||plSel<0)return;
