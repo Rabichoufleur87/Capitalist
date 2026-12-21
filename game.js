@@ -1578,6 +1578,8 @@ function load(){
     Object.assign(g,s);
     if(g.company&&!(g.sectors&&g.sectors.length))g.sectors=['conseil'];
     if(g.company&&!(g.countries&&g.countries.length))g.countries=['fr'];
+    { const have=new Set([...g.sectors,...(g.colSec||[])]),lost=PLANETS.map(p=>p.id).filter(id=>g.pl&&g.pl[id]&&!have.has(id)); // colonies orphelines (ancienne version ouverte dans un autre onglet) : on les retrouve
+      if(lost.length)g.colSec=[...(g.colSec||[]),...lost]; }
     if(exiled())wipeEarth(); else refreshBuildings();
     const away=Math.min((Date.now()-s.last)/1000,2700),fac=exiled()?0.5+0.1*pt('poff'):(g.perks.offline?Math.max(1,(0.5+0.1*tl('off1'))*cfx('offline')):Math.min(1.5,(0.5+0.1*tl('off1'))*cfx('offline')));
     if(away>10)g.sectors.forEach(sc=>{ if(isPl(sc))for(let i=0,n=Math.floor(away*fac);i<n;i++)plTick(sc,1,true); });
