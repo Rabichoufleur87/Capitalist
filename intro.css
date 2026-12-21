@@ -93,3 +93,21 @@ body.light .tr-bar{background:#14141418}
 .st3 .pvr-land{background:linear-gradient(180deg,#10324e,#2a8a7a)}.st3 .gnd{background:#4cae4a}
 .st4 .pvr-land{background:linear-gradient(180deg,#15457a,#5ab0e0)}.st4 .gnd{background:#5cc85a;box-shadow:0 -6px 0 #a6f58a55}
 .pvr-note{position:absolute;left:0;right:0;bottom:42px;text-align:center;font-size:21px;color:#cfc9ba;opacity:0;animation:vfade .8s var(--d) both}
+
+/* animation de palier de terraformation */
+.tcine{position:fixed;inset:0;z-index:160;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(900px 600px at 50% 40%,#0b1a2acc,#02050bee);color:#ece7da;text-align:center;font-family:Inter,system-ui,sans-serif;cursor:pointer;animation:tcin .6s ease-out both;overflow:hidden}
+.tcine.out{animation:tcout .5s ease-in both}
+@keyframes tcin{from{opacity:0}to{opacity:1}}@keyframes tcout{to{opacity:0}}
+.tc-rays{position:absolute;left:50%;top:38%;width:900px;height:900px;margin:-450px 0 0 -450px;background:conic-gradient(from 0deg,#7fe39a00,#7fe39a33,#7fe39a00 12%,#ffe27a2a,#ffe27a00 24%,#7fe39a33,#7fe39a00 36%,#7fe39a2a,#7fe39a00 48%,#ffe27a2a,#ffe27a00 60%,#7fe39a33,#7fe39a00 72%,#ffe27a2a,#ffe27a00 84%,#7fe39a33,#7fe39a00);border-radius:50%;animation:tcspin 14s linear infinite,tcin 2s .6s both;mask:radial-gradient(circle,#000 8%,transparent 62%);-webkit-mask:radial-gradient(circle,#000 8%,transparent 62%)}
+@keyframes tcspin{to{transform:rotate(360deg)}}
+.tc-ballw{position:relative;width:230px;height:230px;margin-bottom:10px;animation:tcpop 1.2s .3s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes tcpop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.tcine .pv-ball{left:0;top:0;margin:0;width:100%;height:100%;animation:none;box-shadow:inset -40px -20px 50px #000c,0 0 70px 8px #ff6a2a44}
+.tcine .b-marsgreen{box-shadow:inset -40px -20px 50px #000c,0 0 70px 8px #7fe39a55}
+.tcine small{letter-spacing:.28em;text-transform:uppercase;color:#e3bf5a;font-size:14px;animation:vfade .8s 1.2s both}
+.tcine h2{margin:0;font-size:54px;font-weight:800;letter-spacing:-.02em;text-shadow:0 6px 40px #000;animation:vzoom 1s 1.5s cubic-bezier(.2,.8,.2,1) both}
+.tcine p{margin:0;font-size:22px;color:#cfd6c6;animation:vfade .8s 2.1s both}.tcine p b{color:#7fe39a}
+.tc-skip{margin-top:16px;padding:9px 22px;border-radius:999px;border:1px solid #ffffff44;background:#ffffff12;color:#ece7da;font-size:15px;opacity:0;animation:vfade .6s 2.8s both;cursor:pointer}
+.tc-parts i{position:absolute;top:-30px;left:var(--x);font-style:normal;font-size:calc(22px*var(--s));animation:tcfall 3.6s var(--d) ease-in both;opacity:0}
+@keyframes tcfall{0%{opacity:0;transform:translateY(0) rotate(0)}10%{opacity:1}100%{opacity:.9;transform:translateY(110vh) rotate(300deg)}}
+.tcine.last h2{color:#a6f58a}

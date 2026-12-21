@@ -2115,6 +2115,21 @@ function pvKey(e){ if(e.key==='Escape')pvEnd(); else if(e.key==='ArrowRight'||e.
 function pvGo(i){ i=Math.max(0,Math.min(pvSc.length-1,i)); pvI=i; pvClear(); const sc=pvSc[i],st=$('pv-scene'); if(!st)return; pvSfx(i); st.className='vid-scene pvs s'+i; st.innerHTML=sc.h();
   document.querySelectorAll('#pvid .vid-dots i').forEach((d,k)=>d.classList.toggle('on',k===i)); const pb=$('pv-bar'); pb.style.transition='none'; pb.style.width='0'; void pb.offsetWidth; if(sc.d){ pb.style.transition='width '+sc.d+'ms linear'; pb.style.width='100%'; } else pb.style.width='100%';
   const go=$('pv-go'); if(go)go.onclick=pvEnd; if(sc.d)pvT=setTimeout(()=>pvGo(i+1),sc.d); }
+
+// ===== Animation de changement de palier de terraformation (Mars) =====
+let tcT=null,tcPad=null;
+function terraCine(k){ if($('tcine')){ clearTimeout(tcT); $('tcine').remove(); } const t=TERRA[k],last=k>=4,p0=(k-1)/4,p1=k/4,S=Sound,at=(ms,f)=>setTimeout(f,ms),sc=[0,3,5,7,10,12],n=j=>110*2*Math.pow(2,sc[j%6]/12)*(j>=6?2:1);
+  const e=document.createElement('div'); e.id='tcine'; e.className='tcine'+(last?' last':'');
+  e.innerHTML=`<div class="tc-rays"></div><div class="tc-ballw"><div class="pv-ball b-mars"></div><div class="pv-ball b-marsgreen" style="animation:none;opacity:${p0};transition:opacity 2.4s ease-in-out .5s"></div></div><small>Terraformation · palier ${k} sur 4</small><h2>${t.ic} ${t.n}</h2><p>${t.fx} · <b>définitif</b></p><div class="tc-parts">${Array.from({length:last?26:14},(_,i)=>`<i style="--x:${(i*53)%100}%;--d:${(i*.17).toFixed(2)}s;--s:${(1+(i%4)*.35).toFixed(2)}">${last?['✨','🌳','🌿','💧'][i%4]:['🌱','✨','🍃'][i%3]}</i>`).join('')}</div><button type="button" class="tc-skip">Continuer</button>`;
+  document.body.appendChild(e); void e.offsetWidth; e.querySelector('.b-marsgreen').style.opacity=p1;
+  const close=()=>{ clearTimeout(tcT); if(tcPad){ tcPad(); tcPad=null; } e.classList.add('out'); setTimeout(()=>e.remove(),500); };
+  e.onclick=close; tcT=setTimeout(close,last?6200:4600);
+  try{ Sound.ctx=Sound.ctx||new (window.AudioContext||window.webkitAudioContext)(); Sound.ctx.resume&&Sound.ctx.resume(); }catch(x){}
+  tcPad=S.pad([110,110*1.5,220,220*Math.pow(2,sc[2]/12)],0.04);
+  S.sweep(150,1200,1.4,0.07,'sawtooth',0.05); at(1300,()=>{ S.tone(55,1.4,'sine',0.18); [0,2,4].forEach((q,j)=>S.tone(n(k+q)*2,1.0,'triangle',0.08,j*0.1)); });
+  for(let j=0;j<(last?10:6);j++)at(1700+j*260,()=>S.tone(n(j+k)*(last?4:2),0.4,'triangle',0.045));
+  if(last)at(3600,()=>[0,1,2,3,4].forEach((q,j)=>S.tone(n(q)*4,0.9,'sine',0.06,j*0.09)));
+}
 function pvAuto(id){ try{ const t=window.__pvTried=window.__pvTried||{}; if(t[id])return; if(!PV_LIVE.includes(id)||pvSeen(id)||$('pvid')||!g.company)return; const tu=$('tuto'); if(tu&&!tu.classList.contains('hidden'))return; t[id]=1; setTimeout(()=>{ if(tab===id)playPlanetIntro(id); },600); }catch(e){} } // colonie déjà possédée sans avoir vu la vidéo : elle se lance une fois, à la première visite
 function playPlanetIntro(id){ if($('pvid')||!PV_LIVE.includes(id)||!PINTRO[id]||!sector(id))return; pvId=id; pvSc=pvScenes(id); try{ Sound.ctx=Sound.ctx||new (window.AudioContext||window.webkitAudioContext)(); Sound.ctx.resume&&Sound.ctx.resume(); }catch(e){}
   const e=document.createElement('div'); e.id='pvid'; e.className='vid pv pv-'+id; e.innerHTML=`<div class="vid-sky"></div><div class="vid-stage" id="pv-stage"><div class="vid-scene" id="pv-scene"></div></div><div class="vid-ui"><div class="vid-prog"><div id="pv-bar"></div></div><div class="vid-dots">${pvSc.map((_,i)=>`<i data-i="${i}"></i>`).join('')}</div><button id="pv-skip" class="vid-skip" type="button">Passer ⏭</button></div>`;
@@ -2149,7 +2164,7 @@ document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   const dc=b.closest('[data-doc]'); if(dc&&!s.d){ s.d=dc.dataset.doc; g.pact=(g.pact||0)+1; Sound.rank(); buildPlanetTab(); render(); return; }
   if(b.classList.contains('tile')){ plSel=(plSel===+b.dataset.i)?-1:+b.dataset.i; $('pl-map').querySelectorAll('.tile').forEach(t=>t.dataset.k=''); render(); return; }
   if(b.id==='pl-explore'){ if(plExplore(id)){ Sound.rank(); render(); } return; }
-  if(b.id==='pl-terra-go'){ if(id==='mars'){ const k0=terraStage(s),inv=Math.floor(s.raw*0.5); if(inv>=10&&k0<4){ s.raw-=inv; s.terra=(s.terra||0)+inv*(1+0.1*pbase('mars').labs); s.v++; const k1=terraStage(s),q=b.getBoundingClientRect(); Sound.buy(); floatText('🌱 +'+inv.toLocaleString('fr-FR')+' 💧',q.left+q.width/2-40,q.top); if(k1>k0){ Sound.rank(); toast({head:TERRA[k1].ic,name:'Terraformation : '+TERRA[k1].n,desc:TERRA[k1].fx+' · définitif'}); log('🌱 Mars passe au palier « '+TERRA[k1].n+' » ('+TERRA[k1].fx+')'); } render(); } } return; }
+  if(b.id==='pl-terra-go'){ if(id==='mars'){ const k0=terraStage(s),inv=Math.floor(s.raw*0.5); if(inv>=10&&k0<4){ s.raw-=inv; s.terra=(s.terra||0)+inv*(1+0.1*pbase('mars').labs); s.v++; const k1=terraStage(s),q=b.getBoundingClientRect(); Sound.buy(); floatText('🌱 +'+inv.toLocaleString('fr-FR')+' 💧',q.left+q.width/2-40,q.top); if(k1>k0){ Sound.rank(); terraCine(k1); log('🌱 Mars passe au palier « '+TERRA[k1].n+' » ('+TERRA[k1].fx+')'); } render(); } } return; }
   if(b.id==='pl-auto'){ s.auto=s.auto===false; Sound.rank(); render(); return; }
   if(b.dataset.sell==='all'){ const mk0=s.mk,r=plSell(id,'rf',1)+plSell(id,'raw',1); if(r){ Sound.sell(mk0); const q=b.getBoundingClientRect(); floatText('+'+fmtS(id,r),q.left+q.width/2-30,q.top); render(); } return; }
   if(b.dataset.sell){ const [k,f]=b.dataset.sell.split(':'); { const mk0=pst(id).mk; const r=plSell(id,k,+f); if(r){ Sound.sell(mk0); const q=b.getBoundingClientRect(); floatText('+'+fmtS(id,r),q.left+q.width/2-30,q.top); render(); } } return; }
