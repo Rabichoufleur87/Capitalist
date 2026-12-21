@@ -467,7 +467,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.3.27'; // à augmenter à chaque mise à jour
+const APP_VERSION='0.3.28'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1197,9 +1197,15 @@ const isSector=t=>g.sectors.includes(t),isTer=t=>isSector(t)&&!isPl(t);
 function renderTabs(){
   const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Compétences'],['classement','🏅 Classement'],['succes','🏆 Succès'],['params','⚙️ Paramètres']];
   if(exiled()){ [ 'filiales','pays','bourse','talents' ].forEach(k=>{ const i=fixed.findIndex(x=>x[0]===k); if(i>=0)fixed.splice(i,1); }); }
-  fixed.splice(exiled()?0:1,0,['planetes',(spOk())?'🏴 Mes conquêtes':'🔒 ???']);
-  $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span>'+(exiled()?'<button data-go="earth" title="Retourner sur Terre">🌍 Terre</button>':(g.colSec&&g.colSec.length?'<button data-go="col" title="Retourner dans les colonies">🪐 Colonies</button>':''))+g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'</div>'+
-    '<div class="tabrow menu"><span class="tabcap">Gestion</span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('')+'</div>';
+  const btn=(id,l,t)=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${t||''}">${l}</button>`,
+    secBtn=id=>btn(id,sector(id).icon+' '+sector(id).name,sector(id).name),
+    ter=g.sectors.filter(x=>!isPl(x)).sort((a,b)=>(SPRICE[a]||0)-(SPRICE[b]||0)), pls=g.sectors.filter(isPl);
+  const row1=exiled()?'<button data-go="earth" title="Retourner sur Terre">🌍 Terre</button>':ter.map(secBtn).join('');
+  const away=!exiled()&&g.colSec&&g.colSec.length;
+  const row2=btn('planetes',spOk()?'🗺️ Mondes':'🔒 ???','Carte de tes conquêtes')+(away?'<button data-go="col" title="Retourner dans les colonies">🪐 Colonies</button>':'')+pls.map(secBtn).join('');
+  $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span>'+row1+'</div>'+
+    '<div class="tabrow"><span class="tabcap">Mes conquêtes</span>'+row2+'</div>'+
+    '<div class="tabrow menu"><span class="tabcap">Gestion</span>'+fixed.map(([id,l])=>btn(id,l)).join('')+'</div>';
 }
 function setTab(t){
   tab=t; renderTabs();
@@ -1737,6 +1743,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'0.3.28',items:['🧭 Onglets mieux rangés : « Mes entreprises » (de la moins chère à la plus chère), « Mes conquêtes » (Mondes, Colonies, Colonie lunaire) et « Gestion ».']},
   {v:'0.3.27',items:['🏴 Nouvel onglet « Mes conquêtes » : tes mondes conquis (la Lune…) et des ??? pour ceux qui restent à découvrir. Tu peux t\'y rendre directement depuis la Terre.']},
   {v:'0.3.26',items:['🎁 Nouveau cadeau : 90 Qd € offerts à chaque joueur, sur ta Terre (ils t\'attendent si tu es en colonie).']},
   {v:'0.3.25',items:['🎁 Cadeau : 3 Qd € offerts à chaque joueur, à récupérer sur ta Terre (ils t\'attendent si tu es en colonie).']},
