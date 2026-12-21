@@ -86,6 +86,7 @@ const PEVB={lune:{n:'Éclipse prolongée',d:'Les panneaux solaires ne produisent
 const PEVG=[{n:'Filon exceptionnel',d:'Veine riche : extraction doublée.',fx:{ext:2}},{n:'Pénurie sur le marché',d:'Les acheteurs paient plus cher.',fx:{price:1.7}}];
 const PDOC={ind:{i:'🏗️',n:'Industrielle',d:'+25 % d\'extraction, mais prix de vente −10 %.'},com:{i:'💼',n:'Commerciale',d:'Prix +15 %, marché 30 % plus profond, mais extraction −10 %.'},res:{i:'🛡️',n:'Résiliente',d:'Stockage +20 %, incidents moins fréquents et 40 % plus courts.'}};
 const exiled=()=>g.sectors.includes('lune');
+// Aller-retour Terre <-> colonies : l'état de l'autre monde est mis de côté (g.earth / g.colSec)
 const pst=id=>{ g.pl=g.pl||{}; return g.pl[id]||(g.pl[id]={map:Array(PN).fill(0),ex:0,v:0,pop:6,fd:60,raw:0,rf:0,mk:1,t:0,ev:null,evAt:90,au:0,hist:[],d:null,con:[],conAt:100,cid:0}); };
 const plVis=(id,i)=>(i%PW)<PCOLS[pst(id).ex||0];
 const plAdj=i=>{ const c=i%PW,r=Math.floor(i/PW),a=[]; if(c>0)a.push(i-1); if(c<PW-1)a.push(i+1); if(r>0)a.push(i-PW); if(r<PH-1)a.push(i+PW); return a; };
@@ -788,7 +789,7 @@ function bulk(b){
   return {n,c:Math.ceil(c0*(Math.pow(1.15,n)-1)/0.15)};
 }
 function resetRun(){
-  g.total=0; g.cur={}; g.curTot={}; g.pl={}; g.sells=0; g.plPeak=0; g.plEv=0; g.plCon=0; g.pact=0; g.rep=0; g.clickBonus=1; g.clickMult=1; g.cpsMult=1; g.owned={}; g.bought={}; g.sectors=[]; g.tiers={}; g.countries=[];
+  g.total=0; if(!(g.colSec&&g.colSec.length)){ g.cur={}; g.curTot={}; g.pl={}; g.sells=0; g.plPeak=0; g.plEv=0; g.plCon=0; g.pact=0; g.earth=null; } g.rep=0; g.clickBonus=1; g.clickMult=1; g.cpsMult=1; g.owned={}; g.bought={}; g.sectors=[]; g.tiers={}; g.countries=[];
   g.cash=startCash(); refreshBuildings(); buildSectors(); save(); Sound.rank();
 }
 function startCash(){ let c=100*g.legacy+startBonus(); if(g.perks.capital)c=Math.max(c*1000,1e6); return c; }
@@ -983,7 +984,10 @@ function renderStats(){
     ['👥','Équipes recrutées',N(g.teamsBought)],['✦','Points d\'héritage',N(g.legacy)],
     ['📉','Crises traversées',g.crises],['📞','Événements résolus',g.evCount],['📈','Ordres de bourse',N(g.trades)],
     ['💰','Plus-values réalisées',fmt(Math.max(0,g.realized))],['💼','Contrats en or',g.goldens],['📅','Quêtes récupérées',g.questsDone],['🔥','Série de quêtes',streakNow()+' j']];
-  $('stats').innerHTML=rows.map(r=>`<div class="stat"><span>${r[0]}</span><div><div class="label">${r[1]}</div><b>${r[2]}</b></div></div>`).join('');
+  const cs=g.sectors.filter(isPl).concat(g.colSec||[]);
+  const prow=cs.length?[['🪐','Colonies fondées',cs.length],['🖱️','Actions en colonie',N(g.pact||0)],['💱','Ventes sur les marchés',N(g.sells||0)],['🏁','Meilleur score colonial',N(plScore())],['📜','Contrats livrés',N(g.plCon||0)],['🌪️','Incidents traversés',N(g.plEv||0)],['⚡','Pic de production',fmt(g.plPeak||0)]]:[];
+  const H=t=>`<div class="stat-h" style="grid-column:1/-1;font-weight:600;color:var(--gold2);margin-top:6px">${t}</div>`,R=r=>`<div class="stat"><span>${r[0]}</span><div><div class="label">${r[1]}</div><b>${r[2]}</b></div></div>`;
+  $('stats').innerHTML=(cs.length?H('🌍 Terre'):'')+rows.map(R).join('')+(cs.length?H('🪐 Colonies')+prow.map(R).join(''):'');
 }
 
 // ---- Bulles d'information ----
@@ -1148,7 +1152,7 @@ const g = {
   company:'', boss:'', sectors:[], ach:{}, clicks:0, trades:0, realized:0, evCount:0,
   pid:'', cur:{}, curTot:{}, pl:{}, sells:0, plPeak:0, plEv:0, plCon:0, pact:0, ptal:{}, ptlPaid:0, susReg:0, susOver:0, dec:[], tlPaid:null, repMax:0, challenges:0, legacy:0, lifetime:0, best:0, prestiges:0, crises:0, titles:{}, title:'jeune', regime:null,
   talents:{}, tiers:{}, countries:[], q:null, teamsBought:0, questsDone:0, streak:0, lastWin:'',
-  shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false, ptuto:false,
+  shares:0, holdings:0, perks:{}, auto:{}, goldens:0, played:0, tuto:false, ptuto:false, earth:null, colSec:null,
   cash:0, total:0, rep:0, clickBonus:1, clickMult:1, cpsMult:1,
   owned:{}, bought:{}, mkt:{}, pf:{}, last:Date.now(),
   cps(){ return BUILDINGS.reduce((s,b)=>isPl(b.sec)?s:s+b.cps*(this.owned[b.id]||0)*Math.pow(TIER_MULT,this.tiers[b.sec]||0)*secFx(b.sec),0)*globalMult(); },
@@ -1193,7 +1197,7 @@ function renderTabs(){
   const fixed=[['filiales','🏢 Filiales'],['pays','🌍 Pays'],['bourse','📈 Bourse'],['quetes','📅 Quêtes'],['talents','🌳 Compétences'],['classement','🏅 Classement'],['succes','🏆 Succès'],['params','⚙️ Paramètres']];
   if(exiled()){ [ 'filiales','pays','bourse','talents' ].forEach(k=>{ const i=fixed.findIndex(x=>x[0]===k); if(i>=0)fixed.splice(i,1); }); }
   fixed.splice(exiled()?0:1,0,['planetes',(g.sectors.includes('espace')||exiled())?'🪐 Planètes':'🔒 ???']);
-  $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span>'+g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'</div>'+
+  $('tabs').innerHTML='<div class="tabrow"><span class="tabcap">Mes entreprises</span>'+(exiled()?'<button data-go="earth" title="Retourner sur Terre">🌍 Terre</button>':(g.colSec&&g.colSec.length?'<button data-go="col" title="Retourner dans les colonies">🪐 Colonies</button>':''))+g.sectors.map(id=>`<button data-t="${id}" class="${tab===id?'on':''}" title="${sector(id).name}">${sector(id).icon} ${sector(id).name}</button>`).join('')+'</div>'+
     '<div class="tabrow menu"><span class="tabcap">Gestion</span>'+fixed.map(([id,l])=>`<button data-t="${id}" class="${tab===id?'on':''}">${l}</button>`).join('')+'</div>';
 }
 function setTab(t){
@@ -1292,20 +1296,40 @@ function wipeEarth(){
   STOCKS.forEach(x=>{ g.pf[x.id]={qty:0,avg:0}; });
   g.sectors=g.sectors.filter(isPl); refreshBuildings();
 }
+function leaveEarth(){ g.earth={cash:g.cash,owned:g.owned,dec:g.dec,lev:g.lev,regime:g.regime,pf:g.pf,q:g.q,sec:g.sectors.filter(x=>!isPl(x))}; g.colSec=null; }
+function goColonies(){
+  const col=g.colSec||[]; if(!col.length)return; leaveEarth(); g.sectors=[...col]; g.colSec=null; g.q=null; wipeEarth(); g.lev=null; g.regime=null;
+  const pid=plLastId&&g.sectors.includes(plLastId)?plLastId:g.sectors[0]; refreshBuildings(); renderTabs(); setTab(pid); Sound.rank(); log('🪐 Retour dans les colonies'); render(); save();
+}
+function goEarth(){
+  if(!exiled())return; const e=g.earth,col=g.sectors.filter(isPl);
+  let sec,e0=e;
+  if(!e0){ // joueur déjà parti avant cette mise à jour : on reconstruit sa Terre depuis ses archives (paliers, pays)
+    sec=BASE.filter(b=>(g.tiers&&g.tiers[b.id]>0)||(g.bought&&g.bought[b.id])).map(b=>b.id); if(!sec.includes('conseil'))sec.unshift('conseil');
+    e0={cash:startCash(),owned:{},dec:[],lev:null,regime:null,pf:null,q:null,sec};
+  }
+  g.colSec=col; g.sectors=(e0.sec&&e0.sec.length?e0.sec:['conseil']).filter(x=>sector(x)&&!isPl(x)); g.cash=e0.cash||0; g.owned=e0.owned||{}; g.dec=e0.dec||[]; g.lev=e0.lev||null; g.regime=e0.regime||null;
+  if(e0.pf)g.pf=e0.pf; g.q=e0.q||null; g.earth=null; initMarket(); refreshBuildings(); buildSectors(); buildStocks(); renderTabs(); setTab(g.sectors[0]); Sound.rank(); log('🌍 Retour sur Terre'); render(); save();
+}
 function colonize(p){
   g.sectors.push(p.id); g.cur=g.cur||{}; g.cur[p.id]=(g.cur[p.id]||0)+160*PSC[p.id]; // capital de départ // petit capital de départ
-  if(p.id==='lune'){ wipeEarth(); g.q=null; }
+  if(p.id==='lune'){ g.sectors=g.sectors.filter(x=>x!=='lune'); leaveEarth(); g.sectors.push('lune'); wipeEarth(); g.q=null; }
   refreshBuildings(); buildPlanets(); setTab(p.id); Sound.rank();
   if(p.id==='lune'&&!g.ptuto)setTimeout(startTuto,700);
   log(`🪐 Nouvelle colonie : ${p.name}`); toast({head:'🪐',name:'Nouvelle colonie',desc:p.name}); render();
 }
 function buildPlanets(){
-  const box=$('planets'); if(!box)return; const nx=nextPlanet(),hasSp=g.sectors.includes('espace')||exiled();
+  const box=$('planets'); if(!box)return; const nx=nextPlanet(),hasSp=g.sectors.includes('espace')||exiled()||!!(g.colSec&&g.colSec.length);
   const ttl=document.querySelector('[data-tab="planetes"] h2'),note=document.querySelector('[data-tab="planetes"] .hint');
   if(!hasSp){
     if(ttl)ttl.innerHTML='🔒 <span class="live" style="color:var(--gold)">???</span>';
     box.innerHTML='<div class="sec-card"><div class="t">🔒 ???</div><div class="d">Quelque chose se cache ici…</div><div class="hint">Seuls les plus grands bâtisseurs en connaîtront le secret.</div></div>';
     if(note)note.textContent=''; box.onclick=null; return;
+  }
+  if(!exiled()&&g.colSec&&g.colSec.length){
+    if(ttl)ttl.innerHTML='Colonies <span class="live" style="color:var(--gold)">en pause</span>'; if(note)note.textContent='Tes colonies t\'attendent, rien n\'est perdu.';
+    box.innerHTML='<div class="sec-card own"><div class="t">🪐 Tes colonies</div><div class="d">'+g.colSec.map(id=>sector(id).icon+' '+sector(id).name).join(' · ')+'</div><button data-lbl="Retourner aux colonies" style="margin-top:8px">Retourner aux colonies</button></div>';
+    box.onclick=e=>{ if(e.target.closest('button'))goColonies(); }; return;
   }
   if(ttl)ttl.innerHTML='Colonies <span class="live" style="color:var(--gold)">Planètes</span>';
   if(note)note.textContent='Chaque colonie est un monde à part, avec ses propres règles. Le chemin est très long…';
@@ -1502,8 +1526,8 @@ function build(){
 }
 
 function save(){
-  const {ptuto,pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
-  localStorage.setItem(SAVE_KEY,JSON.stringify({ptuto,pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
+  const {earth,colSec,ptuto,pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev}=g;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({earth,colSec,ptuto,pl,sells,plPeak,plEv,plCon,pact,ptal,ptlPaid,pid,cur,curTot,susReg,susOver,dec,tlPaid,repMax,challenges,tuto,shares,holdings,perks,auto,goldens,played,talents,tiers,countries,q,teamsBought,questsDone,streak,lastWin,legacy,lifetime,best,prestiges,crises,titles,title,sectors,ach,clicks,trades,realized,evCount,mkt,pf,company,boss,cash,total,rep,clickBonus,clickMult,cpsMult,owned,bought,lev,last:Date.now()}));
 }
 function sanitizeSave(s){
   if(!s||typeof s!=='object'||Array.isArray(s))return null;
@@ -1535,6 +1559,12 @@ function sanitizeSave(s){
     s.pl=out; } else delete s.pl;
   ['cur','curTot'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ const n=s[k][i]; if(!isPl(i)||typeof n!=='number'||!isFinite(n)||n<0)delete s[k][i]; }); });
   if(isObj(s.talents)&&typeof TL_ALL!=='undefined')Object.keys(s.talents).forEach(i=>{ const t=TL_ALL.find(x=>x.id===i); if(!t)delete s.talents[i]; else s.talents[i]=Math.min(t.max,s.talents[i]); });
+  if(Array.isArray(s.colSec))s.colSec=[...new Set(s.colSec)].filter(isPl); else s.colSec=null;
+  if(s.colSec&&!s.colSec.length)s.colSec=null;
+  if(isObj(s.earth)){ const e=s.earth,n=v=>typeof v==='number'&&isFinite(v)&&v>=0?v:0;
+    s.earth={cash:n(e.cash),owned:isObj(e.owned)?Object.fromEntries(Object.entries(e.owned).filter(([k,v])=>typeof v==='number'&&isFinite(v)&&v>=0).map(([k,v])=>[k,Math.floor(v)])):{},dec:Array.isArray(e.dec)?e.dec.filter(x=>x&&sector(x.sec)&&isFinite(x.m)&&x.m>0&&x.m<=10&&isFinite(x.from)&&isFinite(x.until)).slice(0,20):[],lev:null,regime:null,
+      pf:isObj(e.pf)?Object.fromEntries(Object.entries(e.pf).filter(([k,m])=>STOCKS.some(x=>x.id===k)&&isObj(m)&&isFinite(m.qty)&&m.qty>=0&&isFinite(m.avg))):null,q:(isObj(e.q)&&Array.isArray(e.q.list))?e.q:null,
+      sec:Array.isArray(e.sec)?[...new Set(e.sec)].filter(x=>sector(x)&&!isPl(x)):['conseil']}; } else s.earth=null;
   if(s.q&&!(isObj(s.q)&&Array.isArray(s.q.list)))s.q=null;
   if(typeof s.last!=='number'||!isFinite(s.last)||s.last>Date.now())s.last=Date.now();
   ['mkt','pf'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ if(!STOCKS.some(x=>x.id===i))delete s[k][i]; }); });
@@ -1595,7 +1625,7 @@ if(localStorage.getItem(SAVE_KEY+'-mute')==='0'){Sound.on=false;$('mute').textCo
 $('save').onclick=()=>{ save(); log('Partie sauvegardée.'); toast({head:'💾',name:'Sauvegardé',desc:'Ta partie est enregistrée.'}); };
 $('reset').onclick=()=>askConfirm('Tout effacer ?','Ta partie, ton héritage et tes titres seront supprimés définitivement.','Tout effacer',async()=>{ try{ if(LB.db&&LB.db.drop)await Promise.race([LB.db.drop(),new Promise(r=>setTimeout(r,2500))]); else if(LB.db&&LB.id)await Promise.race([LB.db.doc('leaderboard/'+LB.id).delete(),new Promise(r=>setTimeout(r,2500))]); }catch(e){} localStorage.removeItem(SAVE_KEY); g.company=''; location.reload(); });
 
-initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(b)setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
+initMarket(); load(); initMarket(); refreshBuildings(); build(); buildSectors(); buildStocks(); updateStocks(true); render(); applyNames(); $('tabs').onclick=e=>{const b=e.target.closest('button'); if(!b)return; if(b.dataset.go==='earth'){ askConfirm('Retour sur Terre','Tu retrouves ton empire terrestre. Tes colonies sont mises en pause (rien ne se perd) et tu pourras y retourner quand tu veux.','Retourner',goEarth); return; } if(b.dataset.go==='col'){ goColonies(); return; } setTab(b.dataset.t);}; setTab(g.sectors[0]||'filiales');
 function bindExtras(){
   if($('chal-offer'))$('chal-offer').onclick=startChallenge;
   $('ver').textContent='Mon Entreprise · version v'+APP_VERSION;
