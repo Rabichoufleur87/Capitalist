@@ -505,3 +505,38 @@ header{border-bottom:0}
 .crv-s span{font-size:.68rem;color:var(--mute)}.crv-s b{font-size:.95rem}
 
 .pl-sub{display:block;margin-top:2px;font-size:.7rem;color:var(--mute)}
+
+/* ---- Carte illustrée ---- */
+.pl-map{padding:10px;border-radius:14px;background:radial-gradient(120% 90% at 50% 0%,#1d2434 0%,#0d111b 70%);box-shadow:inset 0 0 40px #0008}
+.tile{background:radial-gradient(circle at 35% 30%,#4a4f5c,#2a2f3b 70%)!important;border:1px solid #ffffff14;overflow:hidden;border-radius:8px}
+.tile.t-ore{background:radial-gradient(circle at 35% 30%,#5a4630,#2f2418 75%)!important}
+.tile.t-ice{background:radial-gradient(circle at 35% 30%,#2f5870,#14293a 75%)!important}
+.tile.t-geo{background:radial-gradient(circle at 35% 30%,#5a2f28,#2a1411 75%)!important}
+.tile.t-sun{background:radial-gradient(circle at 35% 30%,#5d5326,#2d2810 75%)!important}
+.tile.fog{background:repeating-linear-gradient(45deg,#0b0e16,#0b0e16 6px,#0e1220 6px,#0e1220 12px)!important}
+.tile .tt{position:absolute;inset:0;opacity:1;font-size:1rem}
+.tile .tt svg,.tile .tb svg{position:absolute;inset:0;width:100%;height:100%}
+.tile .tt .q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.4}
+.tile .tb{position:absolute;inset:0;font-size:0}
+.tile .tb svg{filter:drop-shadow(0 3px 3px #000a);transition:transform .15s}
+.tile:hover:not(:disabled) .tb svg{transform:translateY(-2px) scale(1.04)}
+.tile .tl{z-index:2;background:#000a;border-radius:6px;padding:0 5px;right:3px;bottom:3px;font-size:.66rem}
+.tile .tl:empty{display:none}
+.tile.sel{box-shadow:0 0 0 2px var(--acc,#e3bf5a),0 0 16px #e3bf5a88}
+svg .spin{animation:svspin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+svg .spin2{animation:svspin 4s linear infinite;transform-box:fill-box;transform-origin:center}
+svg .smoke{animation:svsmoke 2.4s ease-in infinite}svg .smoke.s2{animation-delay:1.1s}
+svg .steam{animation:svsmoke 2s ease-in infinite}
+svg .glow{animation:svglow 2s ease-in-out infinite}
+svg .pulse{animation:svpulse 1.8s ease-in-out infinite}
+svg .waves{animation:svpulse 1.6s ease-in-out infinite}
+svg .glint{animation:svglint 4s ease-in-out infinite}
+svg .rail{animation:svrail 1s linear infinite}
+@keyframes svspin{to{transform:rotate(360deg)}}
+@keyframes svsmoke{0%{transform:translateY(0);opacity:.7}100%{transform:translateY(-12px);opacity:0}}
+@keyframes svglow{50%{opacity:.45}}
+@keyframes svpulse{50%{opacity:.35}}
+@keyframes svglint{0%,70%,100%{opacity:.05}85%{opacity:.4}}
+@keyframes svrail{to{stroke-dashoffset:-14}}
+.bcard .ic svg{width:34px;height:34px}
+@media (prefers-reduced-motion:reduce){svg *{animation:none!important}}
