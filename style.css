@@ -573,3 +573,5 @@ svg .rail{animation:svrail 1s linear infinite}
 .pl-auto{width:100%;margin:8px 0 2px;padding:8px 12px;border-radius:10px;border:1px solid #ffffff20;background:#181c26;color:var(--txt);font:600 .8rem Inter,sans-serif;cursor:pointer;text-align:left}
 .pl-auto.on{border-color:#4ade8077;background:#16301f}
 .pill[hidden]{display:none}
+
+.pl-sell button{width:100%}.pl-sell .sell-all{text-align:center}
