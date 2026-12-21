@@ -560,3 +560,12 @@ svg .rail{animation:svrail 1s linear infinite}
 .tn.open:disabled{opacity:.75;cursor:not-allowed}.tn.lock{opacity:.4;cursor:default}
 .tn.done{background:#16301f;border-color:#4ade8055;cursor:default}.tn.done em{color:#4ade80}
 .bcard.locked{opacity:.5}
+
+.pl-sell .sell-all{grid-column:1/-1;background:linear-gradient(135deg,#e3bf5a,#c99a2e);color:#1a1405;font-weight:700}
+.pl-sell .sell-all:disabled{background:#2a2e3a;color:var(--mute)}
+.chban{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:60;pointer-events:none;text-align:center;padding:18px 34px;border-radius:18px;background:linear-gradient(135deg,#232a3d,#141824);border:1px solid #e3bf5a;box-shadow:0 0 50px #e3bf5a55;animation:chb 2.6s ease-out forwards}
+.chban small{display:block;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#e3bf5a}.chban b{display:block;font-size:1.5rem;margin:4px 0}.chban span{color:#cfc9ba;font-size:.9rem}
+.chban i{position:absolute;font-style:normal;font-size:1.4rem;animation:chf 2s ease-out forwards}
+.chban i:nth-of-type(1){left:-10px;top:-10px}.chban i:nth-of-type(2){right:-6px;top:-14px;animation-delay:.1s}.chban i:nth-of-type(3){left:30%;top:-22px;animation-delay:.2s}.chban i:nth-of-type(4){left:-14px;bottom:-8px;animation-delay:.15s}.chban i:nth-of-type(5){right:-12px;bottom:-10px;animation-delay:.25s}
+@keyframes chb{0%{opacity:0;transform:translateX(-50%) scale(.6)}12%{opacity:1;transform:translateX(-50%) scale(1.06)}20%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
+@keyframes chf{0%{opacity:0;transform:scale(.4)}20%{opacity:1}100%{opacity:0;transform:translateY(-50px) rotate(40deg) scale(1.3)}}

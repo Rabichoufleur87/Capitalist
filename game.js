@@ -173,7 +173,8 @@ function chaps(id){ const P=PSC[id],nm=PLANETS.find(p=>p.id===id).name;
 function chCheck(id){ const s=pst(id),L=chaps(id); let n=0;
   while(s.ch<L.length&&n<14){ const c=L[s.ch]; if(!c.obj.every(o=>{ const [a,b]=o[1](s); return a>=b; }))break;
     g.cur=g.cur||{}; g.cur[id]=(g.cur[id]||0)+c.cr*PSC[id]; s.rp=(s.rp||0)+c.rp; s.ch++; n++;
-    log('📖 Chapitre terminé : '+c.t+' (+'+fmtS(id,c.cr*PSC[id])+', +'+c.rp+' RP)'); toast({head:'📖',name:'Chapitre terminé',desc:c.t+' · +'+c.rp+' points de recherche'+(c.un?' · '+c.un:'')}); if(tab===id)Sound.rank(); } }
+    log('📖 Chapitre terminé : '+c.t+' (+'+fmtS(id,c.cr*PSC[id])+', +'+c.rp+' RP)'); toast({head:'📖',name:'Chapitre terminé',desc:c.t+' · +'+c.rp+' points de recherche'+(c.un?' · '+c.un:'')}); if(tab===id){ Sound.rank(); chBanner(c.t,'+'+fmtS(id,c.cr*PSC[id])+' · +'+c.rp+' RP'); } } }
+function chBanner(t,sub){ const e=document.createElement('div'); e.className='chban'; e.innerHTML='<small>📖 Chapitre terminé</small><b></b><span></span><i>🎉</i><i>✨</i><i>⭐</i><i>🎉</i><i>✨</i>'; e.querySelector('b').textContent=t; e.querySelector('span').textContent=sub; document.body.appendChild(e); setTimeout(()=>e.remove(),2600); }
 function plBuild(id,i,k){ const s=pst(id),d=BLD[k]; if(!d||!bOpen(s,k)||s.map[i]||!plVis(id,i)||(d.only&&pter(id)[i].t!==d.only)||(k==='spc'&&plCnt(s,'spc')))return false;
   const c=plCost(id,k); if(bal(id)<c)return false; spend(id,c); s.map[i]=[k,1]; s.v++; g.pact=(g.pact||0)+1; return true; }
 function plUp(id,i){ const s=pst(id),x=s.map[i]; if(!x||x[1]>=10)return false; const c=plUpCost(id,x[0],x[1]); if(bal(id)<c)return false; spend(id,c); x[1]++; s.v++; g.pact=(g.pact||0)+1; return true; }
@@ -207,7 +208,7 @@ function pstat(id){
     mineR:b.mine*pw*ter*prb*pEvFx(s,'ext')*(1+R.mine)*(dd==='ind'?1.25:dd==='com'?0.9:1),refR:b.ref*pw*(1+R.ref),ratio:id==='titan'?Math.max(1,2/(1+0.1*sp)):2,
     food:b.food*pw*(1+R.food),eat:0.05*s.pop*(1-R.eat),hasRef:b.ref>0,
     depth:300*PSC[id]*(1+R.depth)*(1+0.15*b.sto)*(id==='proxima'?1+0.2*sp:1)*(dd==='com'?1.3:1),
-    unit:PSC[id]*(1+b.pad+R.price)*(id==='proxima'?1+0.1*sp:1)*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)};
+    unit:2.5*PSC[id]*(1+b.pad+R.price)*(id==='proxima'?1+0.1*sp:1)*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)};
 }
 // Vendre : le cours baisse à chaque vente (exp), il remonte ensuite tout seul. Vendre tout d'un coup rapporte donc moins.
 function plSell(id,kind,frac,fac,dry,auto){
@@ -242,7 +243,7 @@ function plTick(id,dt,off){
   }
   s.con=(s.con||[]).filter(c=>s.t<c.until);
   if(s.d&&s.con.length<2&&s.t>=s.conAt){ const rfOk=st.hasRef&&Math.random()<0.5,k=rfOk?'rf':'raw',q=Math.max(k==='rf'?8:15,Math.floor(st.cap*(k==='rf'?0.12+Math.random()*0.15:0.3+Math.random()*0.25))),m=2+Math.random();
-    s.con.push({id:++s.cid,k,q,v:Math.round(q*(k==='rf'?5:1)*PSC[id]*m*(1+0.1*pt('pcon'))*(1+0.08*(st.ant||0)+st.R.con)),until:s.t+170+Math.random()*60}); s.conAt=s.t+(90+Math.random()*70)*(1-0.08*pt('pcfq'))/(1+0.1*(st.ant||0)); }
+    s.con.push({id:++s.cid,k,q,v:Math.round(2.5*q*(k==='rf'?5:1)*PSC[id]*m*(1+0.1*pt('pcon'))*(1+0.08*(st.ant||0)+st.R.con)),until:s.t+170+Math.random()*60}); s.conAt=s.t+(90+Math.random()*70)*(1-0.08*pt('pcfq'))/(1+0.1*(st.ant||0)); }
   if(st.R.auto>0)(s.con||[]).slice().forEach(c=>{ if((c.k==='raw'?s.raw:s.rf)>=c.q)plDeliver(id,c.id); });
   s.cha=(s.cha||0)+dt; if(s.cha>=1){ s.cha=0; chCheck(id); }
 }
@@ -1439,6 +1440,7 @@ function updatePlanet(){
     ev.innerHTML=act?`<b>${s.ev.bad?'⚠️':'✨'} ${s.ev.n}</b><div class="hint">${s.ev.d} <span class="ev-left"></span></div>`+(s.ev.bad?` <button data-care></button>`:''):'<span class="hint">🌤️ Tout est calme sur la colonie.</span>'; }
   if(act){ setTx(ev.querySelector('.ev-left'),'('+Math.ceil(s.ev.until-s.t)+' s)'); const cb=ev.querySelector('[data-care]'); if(cb){ setTx(cb,'Intervention d\'urgence · '+fmtS(id,plCare(id))); cb.disabled=bal(id)<plCare(id); } }
   document.querySelectorAll('[data-sell]').forEach(b=>{ const [k2,f]=b.dataset.sell.split(':'),q=plSell(id,k2,+f,1,true); setTx(b,(k2==='raw'?'Minerai ':'Alliage ')+(+f===1?'(tout)':Math.round(f*100)+' %')+(q?' · +'+fmtS(id,q):'')); b.disabled=!q; });
+  { const ab=document.querySelector('[data-sell="all"]'); if(ab){ const q=plSell(id,'raw',1,1,true)+plSell(id,'rf',1,1,true); setTx(ab,'💰 Tout vendre'+(q?' · +'+fmtS(id,q):'')); ab.disabled=!q; } }
   const box=$('pl-con'),ids=(s.con||[]).map(c=>c.id).join();
   if(box.dataset.ids!==ids){ box.dataset.ids=ids; box.innerHTML=(s.con||[]).length?(s.con).map(c=>`<div class="item" data-cid="${c.id}"><div class="ic">📜</div><div class="info"><div class="name">Livrer ${c.q} ${c.k==='raw'?'minerai':'alliage'} <span class="owned"></span></div><div class="desc">Récompense : ${fmtS(id,c.v)}</div></div><button>Livrer</button></div>`).join(''):'<p class="hint">Aucun contrat pour l\'instant : les clients reviennent régulièrement.</p>'; }
   (s.con||[]).forEach(c=>{ const el=box.querySelector('[data-cid="'+c.id+'"]'); if(!el)return; setTx(el.querySelector('.owned'),'· '+Math.max(0,Math.ceil(c.until-s.t))+' s'); el.querySelector('button').disabled=(c.k==='raw'?s.raw:s.rf)<c.q; });
@@ -1975,12 +1977,13 @@ document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   if(b.classList.contains('tile')){ plSel=(plSel===+b.dataset.i)?-1:+b.dataset.i; $('pl-map').querySelectorAll('.tile').forEach(t=>t.dataset.k=''); render(); return; }
   if(b.dataset.tech){ if(techBuy(id,b.dataset.tech)){ Sound.rank(); $('pl-tech').dataset.k=''; render(); } return; }
   if(b.id==='pl-explore'){ if(plExplore(id)){ Sound.rank(); render(); } return; }
-  if(b.dataset.sell){ const [k,f]=b.dataset.sell.split(':'); { const mk0=pst(id).mk; if(plSell(id,k,+f)){ Sound.sell(mk0); render(); } } return; }
+  if(b.dataset.sell==='all'){ const mk0=s.mk,r=plSell(id,'rf',1)+plSell(id,'raw',1); if(r){ Sound.sell(mk0); const q=b.getBoundingClientRect(); floatText('+'+fmtS(id,r),q.left+q.width/2-30,q.top); render(); } return; }
+  if(b.dataset.sell){ const [k,f]=b.dataset.sell.split(':'); { const mk0=pst(id).mk; const r=plSell(id,k,+f); if(r){ Sound.sell(mk0); const q=b.getBoundingClientRect(); floatText('+'+fmtS(id,r),q.left+q.width/2-30,q.top); render(); } } return; }
   if('care' in b.dataset){ const c=plCare(id); if(s.ev&&s.ev.bad&&bal(id)>=c){ spend(id,c); s.ev=null; g.challenges=(g.challenges||0)+1; g.pact=(g.pact||0)+1; $('pl-ev').dataset.k='x'; Sound.buy(); render(); } return; }
   const ce=b.closest('[data-cid]'); if(ce){ if(plDeliver(id,+ce.dataset.cid)){ Sound.rank(); render(); } return; }
   const a=b.dataset.act; if(!a||plSel<0)return;
-  if(a.startsWith('b:')){ if(plBuild(id,plSel,a.slice(2))){ Sound.buy(); render(); } }
-  else if(a==='up'){ if(plUp(id,plSel)){ Sound.buy(); render(); } }
+  if(a.startsWith('b:')){ if(plBuild(id,plSel,a.slice(2))){ Sound.buy(); const q=b.getBoundingClientRect(); floatText('🏗️ Construit !',q.left+q.width/2-40,q.top); render(); } }
+  else if(a==='up'){ if(plUp(id,plSel)){ Sound.buy(); const q=b.getBoundingClientRect(); floatText('⬆️ Niveau '+pst(id).map[plSel][1],q.left+q.width/2-40,q.top); render(); } }
   else if(a==='del'){ askConfirm('Démolir ce bâtiment ?','Tu récupères 40 % de sa valeur.','Démolir',()=>{ if(plDel(id,plSel)){ render(); } }); }
 });
 setInterval(save,15000);
