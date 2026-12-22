@@ -591,7 +591,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='0.4.3'; // à augmenter à chaque mise à jour
+const APP_VERSION='1.5.0'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1989,6 +1989,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'1.5.0',items:['🌱 Mars : investis ton eau pour terraformer la planète. Bonus permanents et décor qui change.','☄️ Mars : pluies de météorites, pannes de matériel et nappes d\'eau à découvrir.','📜 Colonies : une notification à chaque nouveau contrat.','🎬 Nouveaux mondes avec leurs thèmes et leur vidéo d\'intro.','📦 Tu peux ranger tes bâtiments pour les reposer ailleurs.','💹 Vendre ne fait plus baisser le cours.','🧊 Europe arrive bientôt !']},
   {v:'0.4.3',items:['💹 Colonie lunaire : le cours du minerai varie maintenant vraiment de 1 à 100, avec de vrais pics et de vraies chutes.']},
   {v:'0.4.2',items:['🎨 Thèmes : une seule police partout, textes et boutons plus lisibles en thème clair.','🐛 Classement : correction de l\'affichage cassé en thème clair (lignes superposées).']},
   {v:'0.4.1',items:['🔬 L\'arbre de recherche est retiré : le laboratoire donne désormais +10 % de minerai aux mines collées à lui.','💸 Les technologies déjà étudiées et tes points de recherche sont convertis en crédits automatiquement.']},
