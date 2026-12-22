@@ -80,6 +80,19 @@ const diveStage=s=>{ const v=(s&&s.dive)||0; let k=0; DIVE.forEach((x,i)=>{ if(v
 const diveFx=(id,s)=>{ const k=id==='europe'?diveStage(s):0; return {ext:1+(k>=1?0.1:0)+(k>=4?0.2:0),cap:1+(k>=2?0.15:0)+(k>=4?0.2:0),en:1+(k>=3?0.25:0),price:1+(k>=4?0.2:0)}; };
 const terraStage=s=>{ const v=(s&&s.terra)||0; let k=0; TERRA.forEach((t,i)=>{ if(v>=t.at)k=i; }); return k; };
 const terraFx=s=>{ const k=terraStage(s); return {ext:1+(k>=1?0.1:0)+(k>=4?0.2:0),cap:1+(k>=2?0.1:0)+(k>=4?0.2:0),price:1+(k>=3?0.1:0)+(k>=4?0.2:0)}; };
+// Titan : la Station Saturne, chantier commun approvisionné par les anciennes colonies (bonus permanents sur TOUTES les colonies)
+const SAT=[{n:'Orbite vide',ic:'🪐'},{n:'Quai orbital',ic:'⚓',need:500,fx:'+10 % d\'extraction partout'},{n:'Entrepôts en anneau',ic:'📦',need:2500,fx:'+10 % de stockage partout'},{n:'Comptoir de Saturne',ic:'💱',need:10000,fx:'+10 % de prix de vente partout'},{n:'Station Saturne',ic:'🛰️',need:40000,fx:'+20 % d\'extraction, de stockage et de prix partout'}]; // need : quantité demandée à CHAQUE colonie
+const SAT_FROM=['lune','mars','venus','europe'];
+const satStage=()=>{ const t=g.pl&&g.pl.titan; return (t&&t.sat&&t.sat.k)||0; };
+const satGot=id=>{ const t=g.pl&&g.pl.titan; return (t&&t.sat&&t.sat.d&&t.sat.d[id])||0; };
+const satFx=()=>{ const k=satStage(); return {ext:1+(k>=1?0.1:0)+(k>=4?0.2:0),cap:1+(k>=2?0.1:0)+(k>=4?0.2:0),price:1+(k>=3?0.1:0)+(k>=4?0.2:0)}; };
+function satDeliver(from){ // livre le stock d'une colonie au chantier ; renvoie la quantité prise
+  const nx=SAT[satStage()+1],src=g.pl&&g.pl[from]; if(!nx||!src)return 0;
+  const n=Math.floor(Math.min(src.raw,nx.need-satGot(from))); if(n<1)return 0;
+  const t=pst('titan'),sat=t.sat||(t.sat={k:0,d:{}}); src.raw-=n; sat.d[from]=satGot(from)+n; src.v++; t.v++;
+  if(SAT_FROM.every(id=>satGot(id)>=nx.need)){ sat.k++; sat.d={}; }
+  return n;
+}
 const PSOON=[]; // mondes « bientôt disponibles » : impossible de les acheter (les colonies déjà possédées restent jouables)
 const PV_LIVE=['lune','mars','venus','europe','titan','proxima']; // mondes dont la vidéo d'intro est active pour les joueurs
 // Contenu propre à chaque monde : ressource vendue + noms/icônes/effets des 4 bâtiments
@@ -221,11 +234,11 @@ const fuelB=()=>{ const t=g.pl&&g.pl.titan; return t&&t.map?1+0.04*pbase('titan'
 function pstat(id){
   const s=pst(id),b=pbase(id),sp=b.sp,dd=s.d,ter=id==='mars'?1+0.05*b.labs:1,prb=id==='europe'?1+0.04*dpk(s,'ext'):1;
   const R=rtAll(id),supply=(2+b.en*(1+R.en))*pEvFx(s,'gen')*diveFx(id,s).en,demand=b.dem*(1-R.dem),eta=demand>0?Math.min(1,supply/demand):1,w=1,pw=eta*w*(1+0.03*Math.min(5,b.rec)+R.eff);
-  return {R,shd:b.shd,shdE:0.12*b.shd+R.shd,ant:b.ant,cper:40/(1+sp)/(1+R.cat),rpR:b.labs*0.04*(1+R.rp)*eta,cap:Math.floor(b.cap*ter*(id==='mars'?terraFx(s).cap:1)*(1+R.cap)*(dd==='res'?1.2:1)*(1+0.06*dpk(s,'cap'))*diveFx(id,s).cap),supply,demand,eta,w,pw,popCap:b.hab*(1+R.hab),wk:b.wk,sp,nb:b.nb,
-    mineR:b.mine*pw*ter*prb*diveFx(id,s).ext*(id==='mars'?terraFx(s).ext:1)*pEvFx(s,'ext')*(1+R.mine)*(dd==='ind'?1.25:dd==='com'?0.9:1),refR:b.ref*pw*(1+R.ref),ratio:id==='titan'?Math.max(1,2/(1+0.1*sp)):2,
+  return {R,shd:b.shd,shdE:0.12*b.shd+R.shd,ant:b.ant,cper:40/(1+sp)/(1+R.cat),rpR:b.labs*0.04*(1+R.rp)*eta,cap:Math.floor(b.cap*ter*(id==='mars'?terraFx(s).cap:1)*(1+R.cap)*(dd==='res'?1.2:1)*(1+0.06*dpk(s,'cap'))*diveFx(id,s).cap*satFx().cap),supply,demand,eta,w,pw,popCap:b.hab*(1+R.hab),wk:b.wk,sp,nb:b.nb,
+    mineR:b.mine*pw*ter*prb*diveFx(id,s).ext*satFx().ext*(id==='mars'?terraFx(s).ext:1)*pEvFx(s,'ext')*(1+R.mine)*(dd==='ind'?1.25:dd==='com'?0.9:1),refR:b.ref*pw*(1+R.ref),ratio:id==='titan'?Math.max(1,2/(1+0.1*sp)):2,
     food:b.food*pw*(1+R.food),eat:0,hasRef:b.ref>0,
     depth:300*PSC[id]*(1+R.depth)*(1+0.15*b.sto)*(dd==='com'?1.3:1),
-    unit:2.5*PSC[id]*(id==='mars'?terraFx(s).price:1)*(1+b.pad+R.price)*(1+0.03*dpk(s,'prx'))*diveFx(id,s).price*(id==='proxima'?1+0.03*b.labs:1)*fuelB()*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)};
+    unit:2.5*PSC[id]*(id==='mars'?terraFx(s).price:1)*(1+b.pad+R.price)*(1+0.03*dpk(s,'prx'))*diveFx(id,s).price*(id==='proxima'?1+0.03*b.labs:1)*fuelB()*satFx().price*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)};
 }
 // Vendre : le cours baisse à chaque vente (exp), il remonte ensuite tout seul. Vendre tout d'un coup rapporte donc moins.
 function plSell(id,kind,frac,fac,dry,auto){
@@ -1124,6 +1137,7 @@ const INFO={
   p_en:['Énergie','Les bâtiments consomment de l\'énergie, les centrales 🔋 en produisent (une petite quantité est toujours disponible). Si la production est inférieure à la consommation, tout tourne au ralenti : construis des centrales solaires.'],
   p_raw:['Minerai','Extrait par tes mines, sur n\'importe quelle case. Quand le stock est plein, la production s\'arrête : vends, ou construis un 📦 entrepôt. Un petit ramassage de base (+0,3/s) ne s\'arrête jamais.'],
   p_terra:['Terraformation','Investis une partie de ton eau pour transformer Mars. Chaque palier atteint donne un bonus permanent (extraction, stockage, prix de vente) et la planète verdit. Vendre ou investir : à toi de choisir ! L\'atelier de terraformation rend chaque goutte investie plus efficace.'],
+  p_sat:['Station Saturne','Un chantier commun à tout ton empire. À chaque étape, livre depuis le stock de la Lune, de Mars, de Vénus et d\'Europe la quantité demandée. Tu peux livrer en plusieurs fois. Chaque étape terminée donne un bonus permanent à toutes tes colonies.'],
   p_mk:['Cours du marché','Le prix du minerai varie de 1 à 100 ☾ chaque seconde. Vendre ne le fait jamais baisser : tu peux tout vendre d\'un coup sans perdre de valeur. La vente automatique vend quand le cours dépasse 60 ou que le stock est plein.'],
   p_fixe:['Prix de vente','Ici il n\'y a pas de marché : le prix ne bouge pas. Vends quand tu veux. La vente automatique se débloque contre des crédits, puis vend quand le stock est presque plein.'],
   p_dive:['Plongée sous la banquise','Investis la moitié de ta glace pour forer toujours plus profond. Chaque palier atteint donne un bonus permanent. Vendre ou plonger : à toi de choisir ! Tes laboratoires rendent chaque bloc investi plus efficace (+10 %).'],
@@ -1494,6 +1508,10 @@ function updatePlanet(){
       const html=`<div class="dv-sea"><i class="dv-ice"></i><i class="dv-sub" style="top:${(8+depth*76).toFixed(1)}%">🤿</i>${DIVE.slice(1).map((x,i)=>`<span class="dv-mark${k>i?' ok':''}" style="top:${8+(i+1)*19}%">${x.ic}</span>`).join('')}</div><div class="tr-info"><b>${DIVE[k].ic} ${DIVE[k].n}</b><small>${nx?'Prochain palier : '+nx.ic+' '+nx.n+' · '+Math.floor(v).toLocaleString('fr-FR')+' / '+nx.at.toLocaleString('fr-FR')+' 🧊':'Tu as atteint le fond de l\'océan !'}</small><div class="tr-bar"><i style="width:${pc.toFixed(1)}%"></i></div><ul class="tr-list">${DIVE.slice(1).map((x,i)=>`<li class="${k>i?'ok':''}">${k>i?'✅':'⬜'} <b>${k>=i?x.n:'???'}</b> · ${x.fx}</li>`).join('')}</ul></div>`;
       if(dv.dataset.k!==html){ dv.dataset.k=html; $('pl-dive-body').innerHTML=html; }
       const bt=$('pl-dive-go'),inv=Math.floor(s.raw*0.5); bt.disabled=inv<10||!nx; setTx(bt,nx?'🤿 Plonger : investir '+inv.toLocaleString('fr-FR')+' 🧊'+(pbase(id).labs?' → compte '+Math.floor(inv*(1+0.1*pbase(id).labs)).toLocaleString('fr-FR')+' (labos +'+Math.round(10*pbase(id).labs)+' %)':''):'🪼 Océan entièrement exploré'); } } }
+  { const sc=$('pl-sat'); if(sc){ const on=id==='titan'; sc.style.display=on?'':'none'; if(on){ const k=satStage(),nx=SAT[k+1],pc=nx?100*SAT_FROM.reduce((a,f)=>a+Math.min(1,satGot(f)/nx.need),0)/SAT_FROM.length:100,num=v=>Math.floor(v).toLocaleString('fr-FR');
+      const html=`<div class="tr-info"><b>${SAT[k].ic} ${SAT[k].n}</b><small>${nx?'Prochaine étape : '+nx.ic+' '+nx.n+' · '+num(nx.need)+' de chaque ressource':'La Station Saturne est terminée !'}</small><div class="tr-bar"><i style="width:${pc.toFixed(1)}%"></i></div></div><ul class="tr-list">${SAT.slice(1).map((x,i)=>`<li class="${k>i?'ok':''}">${k>i?'✅':'⬜'} <b>${x.ic} ${x.n}</b> · ${x.fx}</li>`).join('')}</ul>`;
+      if(sc.dataset.k!==html){ sc.dataset.k=html; $('pl-sat-body').innerHTML=html; }
+      SAT_FROM.forEach(f=>{ const bt=$('pl-sat-'+f),c=pcu(f),have=g.pl[f]?Math.floor(g.pl[f].raw):0,left=nx?nx.need-satGot(f):0,n=Math.min(have,left); bt.style.display=nx?'':'none'; bt.disabled=n<1; if(nx)setTx(bt,c.ic+' '+sector(f).name.split(' · ')[0]+' : '+num(satGot(f))+' / '+num(nx.need)+(left<=0?' ✅':' · livrer '+num(n)+' (stock '+num(have)+')')); }); } } }
   // conseil du moment
   { const nm=plCnt(s,'mine'); let tip;
     if(st.eta<0.999)tip='⚡ <b>Manque d\'énergie</b> : construis une <b>'+pcu(id).a.sol[0]+'</b> ('+pcu(id).a.sol[1]+').';
@@ -2208,6 +2226,7 @@ document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   if(b.id==='pl-terra-go'){ if(id==='mars'){ const k0=terraStage(s),inv=Math.floor(s.raw*0.5); if(inv>=10&&k0<4){ s.raw-=inv; s.terra=(s.terra||0)+inv*(1+0.1*pbase('mars').labs); s.v++; const k1=terraStage(s),q=b.getBoundingClientRect(); Sound.buy(); floatText('🌱 +'+Math.floor(inv*(1+0.1*pbase('mars').labs)).toLocaleString('fr-FR')+' 💧',q.left+q.width/2-40,q.top); if(k1>k0){ Sound.rank(); terraCine(k1); log('🌱 Mars passe au palier « '+TERRA[k1].n+' » ('+TERRA[k1].fx+')'); } render(); } } return; }
   if(b.dataset.disc){ if(discPick(id,b.dataset.disc)){ Sound.rank(); render(); } return; }
   if(b.id==='pl-dive-go'){ if(id==='europe'){ const k0=diveStage(s),inv=Math.floor(s.raw*0.5); if(inv>=10&&k0<4){ s.raw-=inv; s.dive=(s.dive||0)+inv*(1+0.1*pbase(id).labs); s.v++; const k1=diveStage(s),q=b.getBoundingClientRect(); Sound.buy(); floatText('🤿 +'+Math.floor(inv*(1+0.1*pbase(id).labs)).toLocaleString('fr-FR')+' 🧊',q.left+q.width/2-40,q.top); if(k1>k0){ Sound.rank(); diveCine(k1); log('🤿 Europe : palier « '+DIVE[k1].n+' » atteint ('+DIVE[k1].fx+')'); } render(); } } return; }
+  if(b.dataset.sat){ if(id==='titan'){ const k0=satStage(),q=b.getBoundingClientRect(),f=b.dataset.sat,n=satDeliver(f); if(n){ Sound.buy(); floatText('🚀 +'+n.toLocaleString('fr-FR')+' '+pcu(f).ic,q.left+q.width/2-40,q.top); const k1=satStage(); if(k1>k0){ Sound.rank(); toast({head:SAT[k1].ic,name:SAT[k1].n,desc:'Étape terminée : '+SAT[k1].fx}); log('🪐 Station Saturne : « '+SAT[k1].n+' » terminé ('+SAT[k1].fx+')'); } render(); } } return; }
   if(b.id==='pl-auto'){ if(!autoOk(id)){ const c=autoCost(id); if(bal(id)<c)return; spend(id,c); s.autoOk=1; s.auto=true; } else s.auto=s.auto===false; Sound.rank(); render(); return; }
   if(b.dataset.sell==='all'){ const mk0=s.mk,r=plSell(id,'rf',1)+plSell(id,'raw',1); if(r){ Sound.sell(mk0); const q=b.getBoundingClientRect(); floatText('+'+fmtS(id,r),q.left+q.width/2-30,q.top); render(); } return; }
   if(b.dataset.sell){ const [k,f]=b.dataset.sell.split(':'); { const mk0=pst(id).mk; const r=plSell(id,k,+f); if(r){ Sound.sell(mk0); const q=b.getBoundingClientRect(); floatText('+'+fmtS(id,r),q.left+q.width/2-30,q.top); render(); } } return; }
