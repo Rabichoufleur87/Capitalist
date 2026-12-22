@@ -76,6 +76,7 @@ const BORDER=['sol','mine','sto','lab'];
 const TERRA=[{n:'Désert',ic:'🔴',at:0},{n:'Atmosphère',ic:'☁️',at:600,fx:'+10 % d\'extraction'},{n:'Premières plantes',ic:'🌿',at:4000,fx:'+10 % de stockage'},{n:'Planète verte',ic:'🌍',at:20000,fx:'+10 % de prix de vente'},{n:'Âge d\'or',ic:'🌳',at:80000,fx:'+20 % d\'extraction, de stockage et de prix'}]; // paliers (eau investie)
 const terraStage=s=>{ const v=(s&&s.terra)||0; let k=0; TERRA.forEach((t,i)=>{ if(v>=t.at)k=i; }); return k; };
 const terraFx=s=>{ const k=terraStage(s); return {ext:1+(k>=1?0.1:0)+(k>=4?0.2:0),cap:1+(k>=2?0.1:0)+(k>=4?0.2:0),price:1+(k>=3?0.1:0)+(k>=4?0.2:0)}; };
+const PSOON=['europe']; // mondes « bientôt disponibles » : impossible de les acheter (les colonies déjà possédées restent jouables)
 const PV_LIVE=['lune','mars','venus','europe','titan','proxima']; // mondes dont la vidéo d'intro est active pour les joueurs
 // Contenu propre à chaque monde : ressource vendue + noms/icônes/effets des 4 bâtiments
 const PCUS={
@@ -1111,7 +1112,7 @@ function updateBadges(){
   const c=g.cash,cond={
     filiales:()=>BASE.some(x=>!g.sectors.includes(x.id)&&c>=sectorPrice(x.id)),
     pays:()=>g.countries.length<COUNTRIES.length&&c>=countryPrice(),
-    planetes:()=>{ const p=nextPlanet(); if(!p)return false; const q=planetGoal(p.id); return q[0]>=q[1]; },
+    planetes:()=>{ const p=nextPlanet(); if(!p||PSOON.includes(p.id))return false; const q=planetGoal(p.id); return q[0]>=q[1]; },
     quetes:()=>!!g.q&&g.q.list.some(q=>q.done&&!q.claimed),
     talents:()=>exiled()?PT_ALL.some(t=>pt(t.id)<t.max&&ptFree()>=ptCost(t)):TL_ALL.some(t=>tl(t.id)<t.max&&tlFree()>=tlCost(t)),
     prestige:()=>prestigeGain()>=1,
@@ -1565,6 +1566,7 @@ function goEarth(){
   if(e0.pf)g.pf=e0.pf; g.q=e0.q||null; g.earth=null; if(g.bonusE>0){ g.cash+=g.bonusE; g.bonusE=0; } initMarket(); refreshBuildings(); buildSectors(); buildStocks(); renderTabs(); setTab(g.sectors[0]); Sound.rank(); log('🌍 Retour sur Terre'); if(gained>0){ log('💶 Pendant ton absence, ta Terre a rapporté '+fmt(gained)); toast({head:'🌍',name:'Retour sur Terre',desc:'+'+fmt(gained)+' gagnés pendant ton absence'}); } render(); save();
 }
 function colonize(p){
+  if(PSOON.includes(p.id))return;
   g.sectors.push(p.id); g.cur=g.cur||{}; g.cur[p.id]=(g.cur[p.id]||0)+160*PSC[p.id]; // capital de départ // petit capital de départ
   if(p.id==='lune'){ g.sectors=g.sectors.filter(x=>x!=='lune'); leaveEarth(); g.sectors.push('lune'); wipeEarth(); g.q=null; }
   refreshBuildings(); buildPlanets(); setTab(p.id); Sound.rank();
@@ -1585,6 +1587,7 @@ function buildPlanets(){
   box.innerHTML=PLANETS.map(p=>{
     const own=has(p.id),open=nx&&nx.id===p.id;
     if(own)return `<div class="sec-card own"><div class="t">${p.icon} ${p.name} ✓</div><div class="d">${p.desc}</div><div class="hint" data-live="${p.id}"></div><button data-pgo="${p.id}" style="margin-top:8px">${away||!(tab===p.id)?'Y aller':'Tu es ici'}</button></div>`;
+    if(open&&PSOON.includes(p.id))return `<div class="sec-card"><div class="t">${p.icon} ${p.name}</div><div class="d">${p.desc}</div><div class="hint">🚧 <b>Bientôt disponible</b> : ce monde arrive dans une prochaine mise à jour.</div><button disabled style="margin-top:8px">Bientôt disponible</button></div>`;
     if(open&&(p.id==='lune'||true))return `<div class="sec-card" data-sec="${p.id}"><div class="t">${p.id==='lune'?p.icon+' '+p.name:'❓ ???'}</div><div class="d">${p.id==='lune'?p.desc:'Un monde inconnu, plus loin encore…'}</div><div class="hint" data-goal="${p.id}"></div><div class="bar"><i data-gb="${p.id}"></i></div>`+(away?'<div class="hint">Retourne dans tes colonies pour partir plus loin.</div>':'<button data-lbl="Coloniser" style="margin-top:8px"></button>')+'</div>';
     return `<div class="sec-card"><div class="t">❓ ???</div><div class="d">Un monde inconnu…</div></div>`;
   }).join('');
