@@ -125,3 +125,23 @@ body.light .tr-bar{background:#14141418}
 .tile.deep{box-shadow:inset 0 0 0 2px #38bdf8}
 .tile.deep::before{content:"🌊";position:absolute;top:2px;left:3px;font-size:.85rem;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
 .tile.deep.brk{box-shadow:inset 0 0 0 2px #e5484dcc}
+
+/* Europe : plongée sous la banquise */
+#pl-dive-body{display:flex;gap:14px;margin:8px 0}
+.dv-sea{position:relative;flex:none;width:76px;min-height:190px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#8fd3f4,#1b5a86 30%,#08233d 65%,#020a14)}
+.dv-ice{position:absolute;left:0;right:0;top:0;height:9%;background:#eaf7ff}
+.dv-sub,.dv-mark{position:absolute;font-style:normal;line-height:1}
+.dv-sub{left:8px;font-size:1.5rem;transition:top .8s ease-in-out;animation:dvbob 2.4s ease-in-out infinite}
+.dv-mark{right:6px;font-size:.95rem;opacity:.35;filter:grayscale(1)}.dv-mark.ok{opacity:1;filter:none}
+@keyframes dvbob{50%{translate:0 4px}}
+#pl-dive .tr-info{flex:1;min-width:0}#pl-dive .tr-info b{display:block}#pl-dive .tr-info small{display:block;font-size:.76rem;color:var(--mute)}
+#pl-dive .tr-bar{height:7px;border-radius:9px;background:#8884;margin:6px 0 8px;overflow:hidden}#pl-dive .tr-bar i{display:block;height:100%;background:#38bdf8}
+#pl-dive .tr-list{margin:0;font-size:.78rem}#pl-dive .tr-list li b{display:inline}
+.tcine.dive{background:linear-gradient(180deg,#0f4c75,#06233d 45%,#01060d);color:#ece7da}
+.tcine.dive p b,.tcine.dive.last h2{color:#7fd8ff}
+.dv-big{font-size:120px;line-height:1.2;animation:tcpop 1.2s .3s cubic-bezier(.2,1.4,.4,1) both}
+.dv-bubbles i{position:absolute;bottom:-40px;left:var(--x);width:calc(18px*var(--s));height:calc(18px*var(--s));border-radius:50%;border:2px solid #bfeaff88;animation:dvup 3.4s var(--d) ease-in infinite}
+@keyframes dvup{to{transform:translateY(-110vh)}}
+body.on-planet[data-pl="europe"][data-dive="2"] .panel.planet{box-shadow:0 0 60px -6px #1e90ff66}
+body.on-planet[data-pl="europe"][data-dive="3"] .panel.planet{box-shadow:0 0 70px -4px #ff8c4266}
+body.on-planet[data-pl="europe"][data-dive="4"] .panel.planet{box-shadow:0 0 80px 0 #4dffd288}
