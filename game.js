@@ -280,7 +280,7 @@ function plTick(id,dt,off){
   while(s.ma>=1){ s.ma-=1; { const mp=MKP[id]||MKP.d; s.trg=Math.min(mp[2],Math.max(mp[1],(s.trg||1)+(1-(s.trg||1))*mp[3]+(Math.random()-0.5)*mp[0])); } /* tendance lente (haussière / baissière) */ s.mk+=(s.trg-s.mk)*0.2+(Math.random()-0.5)*0.06; s.mk=Math.min(2,Math.max(0.02,s.mk)); { const prev=s.hist.length?s.hist[s.hist.length-1]:1; s.hist.push(Math.round(s.mk*100)/100); if(s.hist.length>40)s.hist.shift(); if(s.mk>(s.bestMk||1))s.bestMk=s.mk; if(s.mk>prev+0.02&&tab===id&&!off)Sound.up(); } }
   s.con=(s.con||[]).filter(c=>s.t<c.until);
   if(s.d&&s.con.length<2&&s.t>=s.conAt){ const rfOk=st.hasRef&&Math.random()<0.5,k=rfOk?'rf':'raw',q=Math.max(k==='rf'?8:15,Math.floor(st.cap*(k==='rf'?0.12+Math.random()*0.15:0.3+Math.random()*0.25))),m=2+Math.random();
-    s.con.push({id:++s.cid,k,q,v:Math.round(2.5*q*(k==='rf'?5:1)*PSC[id]*m*(1+0.1*pt('pcon'))*(1+0.08*(st.ant||0)+st.R.con)),until:s.t+170+Math.random()*60}); s.conAt=s.t+(90+Math.random()*70)*(1-0.08*pt('pcfq'))/(1+0.1*(st.ant||0)); }
+    s.con.push({id:++s.cid,k,q,v:Math.round(2.5*q*(k==='rf'?5:1)*PSC[id]*m*(1+0.1*pt('pcon'))*(1+0.08*(st.ant||0)+st.R.con)),until:s.t+170+Math.random()*60}); if(!off){ toast({head:'📜',name:'Nouveau contrat · '+sector(id).name,desc:'Livrer '+q+' '+(k==='rf'?'alliage':pcu(id).low)+' · récompense '+fmtS(id,s.con[s.con.length-1].v)}); Sound.rank(); } s.conAt=s.t+(90+Math.random()*70)*(1-0.08*pt('pcfq'))/(1+0.1*(st.ant||0)); }
   if(st.R.auto>0)(s.con||[]).slice().forEach(c=>{ if((c.k==='raw'?s.raw:s.rf)>=c.q)plDeliver(id,c.id); });
 }
 function plDeliver(id,cid){ const s=pst(id),c=(s.con||[]).find(x=>x.id===cid); if(!c||s.t>=c.until)return false; if((c.k==='raw'?s.raw:s.rf)<c.q)return false;
@@ -1103,8 +1103,8 @@ function updateBadges(){
     holding:()=>holdGain()>=1||PERKS.some(p=>!g.perks[p.id]&&sharesFree()>=p.cost),
   };
   document.querySelectorAll('#tabs button').forEach(b=>{
-    const t=b.dataset.t; let on=false;
-    if(cond[t])on=cond[t](); else if(isSector(t)){ const lv=g.tiers[t]||0; on=lv<10&&c>=tierCost(t,lv); }
+    const t=b.dataset.t; let on=false; const hasCon=x=>!!(g.pl&&g.pl[x]&&(g.pl[x].con||[]).some(c=>g.pl[x].t<c.until));
+    if(b.dataset.go==='col')on=(g.colSec||[]).some(hasCon); else if(isPl(t))on=hasCon(t); else if(cond[t])on=cond[t](); else if(isSector(t)){ const lv=g.tiers[t]||0; on=lv<10&&c>=tierCost(t,lv); }
     b.classList.toggle('dot',on&&t!==tab);
   });
 }
