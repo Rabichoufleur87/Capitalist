@@ -81,7 +81,7 @@ const diveFx=(id,s)=>{ const k=id==='europe'?diveStage(s):0; return {ext:1+(k>=1
 const terraStage=s=>{ const v=(s&&s.terra)||0; let k=0; TERRA.forEach((t,i)=>{ if(v>=t.at)k=i; }); return k; };
 const terraFx=s=>{ const k=terraStage(s); return {ext:1+(k>=1?0.1:0)+(k>=4?0.2:0),cap:1+(k>=2?0.1:0)+(k>=4?0.2:0),price:1+(k>=3?0.1:0)+(k>=4?0.2:0)}; };
 // Titan : la Station Saturne, chantier commun approvisionné par les anciennes colonies (bonus permanents sur TOUTES les colonies)
-const SAT=[{n:'Orbite vide',ic:'🪐'},{n:'Quai orbital',ic:'⚓',need:500,fx:'+10 % d\'extraction partout'},{n:'Entrepôts en anneau',ic:'📦',need:2500,fx:'+10 % de stockage partout'},{n:'Comptoir de Saturne',ic:'💱',need:10000,fx:'+10 % de prix de vente partout'},{n:'Station Saturne',ic:'🛰️',need:40000,fx:'+20 % d\'extraction, de stockage et de prix partout'}]; // need : quantité demandée à CHAQUE colonie
+const SAT=[{n:'Orbite vide',ic:'🪐'},{n:'Quai orbital',ic:'⚓',need:100000,fx:'+10 % d\'extraction partout'},{n:'Entrepôts en anneau',ic:'📦',need:350000,fx:'+10 % de stockage partout'},{n:'Comptoir de Saturne',ic:'💱',need:950000,fx:'+10 % de prix de vente partout'},{n:'Station Saturne',ic:'🛰️',need:1500000,fx:'+20 % d\'extraction, de stockage et de prix partout'}]; // need : quantité demandée à CHAQUE colonie
 const SAT_FROM=['lune','mars','venus','europe'];
 const satStage=()=>{ const t=g.pl&&g.pl.titan; return (t&&t.sat&&t.sat.k)||0; };
 const satGot=id=>{ const t=g.pl&&g.pl.titan; return (t&&t.sat&&t.sat.d&&t.sat.d[id])||0; };
