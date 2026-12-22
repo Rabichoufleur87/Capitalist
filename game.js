@@ -138,7 +138,7 @@ const plAdj=i=>{ const c=i%PW,r=Math.floor(i/PW),a=[]; if(c>0)a.push(i-1); if(c<
 const plCnt=(s,k)=>s.map.reduce((n,x)=>n+(x&&x[0]===k?1:0),0);
 const plStored=s=>Array.isArray(s.store)?s.store:(s.store=[]);
 const plCost=(id,k)=>{ const s=pst(id); return Math.ceil(BLD[k].b*PSC[id]*Math.pow(1.22,plCnt(s,k)+plStored(s).filter(x=>x[0]===k).length)); }; // les bâtiments rangés comptent dans le prix (pas d'astuce)
-function plStore(id,i){ const s=pst(id),x=s.map[i]; if(!x||(s.bad&&s.bad[i]))return false; plStored(s).push([x[0],x[1]]); s.map[i]=0; s.v++; return true; }
+function plStore(id,i){ const s=pst(id),x=s.map[i]; if(!x||(s.bad&&s.bad[i]))return false; plStored(s).push([x[0],x[1]]); if(s.deep)delete s.deep[i]; s.map[i]=0; s.v++; return true; }
 function plPlace(id,i,n){ const s=pst(id),st=plStored(s); if(s.map[i]||!plVis(id,i)||!st[n])return false; s.map[i]=st.splice(n,1)[0]; s.v++; g.pact=(g.pact||0)+1; return true; }
 const plUpCost=(id,k,l)=>Math.ceil(BLD[k].b*PSC[id]*1.5*Math.pow(1.9,l));
 const plExCost=id=>Math.ceil(300*PSC[id]*Math.pow(4,pst(id).ex||0));
@@ -204,11 +204,20 @@ function chBanner(t,sub){ const e=document.createElement('div'); e.className='ch
 function plBuild(id,i,k){ const s=pst(id),d=BLD[k]; if(!d||!bOpen(s,k)||s.map[i]||!plVis(id,i)||(d.only&&pter(id)[i].t!==d.only)||(k==='spc'&&plCnt(s,'spc')))return false;
   const c=plCost(id,k); if(bal(id)<c)return false; spend(id,c); s.map[i]=[k,1]; s.v++; g.pact=(g.pact||0)+1; return true; }
 function plUp(id,i){ const s=pst(id),x=s.map[i]; if(!x||x[1]>=10)return false; const c=plUpCost(id,x[0],x[1]); if(bal(id)<c)return false; spend(id,c); x[1]++; s.v++; g.pact=(g.pact||0)+1; return true; }
-function plDel(id,i){ const s=pst(id),x=s.map[i]; if(!x)return false; if(s.bad)delete s.bad[i]; g.cur[id]=(g.cur[id]||0)+Math.floor(0.4*BLD[x[0]].b*PSC[id]*x[1]); s.map[i]=0; s.v++; return true; }
+function plDel(id,i){ const s=pst(id),x=s.map[i]; if(!x)return false; if(s.bad)delete s.bad[i]; if(s.deep)delete s.deep[i]; g.cur[id]=(g.cur[id]||0)+Math.floor(0.4*BLD[x[0]].b*PSC[id]*x[1]); s.map[i]=0; s.v++; return true; }
 function plExplore(id){ const s=pst(id); if((s.ex||0)>=4)return false; const c=plExCost(id); if(bal(id)<c)return false; spend(id,c); s.ex++; s.v++; g.pact=(g.pact||0)+1; return true; }
 const pEvFx=(s,k)=>(s.ev&&s.t<s.ev.until&&s.ev.fx[k])||1;
 const plCare=id=>Math.ceil(120*PSC[id]*(1-0.1*pt('pcare')));
 const PCACHE=new WeakMap();
+// Europe : forage profond (production ×2, énergie ×3, risque de panne) et découvertes au choix
+const DEEP={prod:2,dem:3,panne:240}; // panne : en moyenne une toutes les 240 s par foreuse profonde
+const isDeep=(s,i)=>!!(s.deep&&s.deep[i]);
+const DISC={ext:['⛏️','Courant porteur','+4 % d\'extraction'],prx:['💰','Cristaux rares','+3 % sur le prix de vente'],cap:['📦','Cavernes de glace','+6 % de stockage'],saf:['🛡️','Alliage anti-pression','−15 % de pannes en profondeur']};
+const DPAIRS=[['ext','prx'],['cap','saf'],['ext','saf'],['prx','cap'],['ext','cap'],['prx','saf']]; // ordre fixe : recharger ne change pas l'offre
+const dpk=(s,k)=>k==='ext'?(s.dis||0)-['prx','cap','saf'].reduce((a,x)=>a+dpk(s,x),0):((s.pk&&s.pk[k])||0); // les anciennes découvertes comptent en extraction
+const deepRisk=s=>Math.pow(0.85,dpk(s,'saf'));
+function discPick(id,k){ const s=pst(id); if(!prixFixe(id)||!s.dp||!DPAIRS[(s.dis||0)%DPAIRS.length].includes(k))return false; if(k!=='ext'){ s.pk=s.pk||{}; s.pk[k]=(s.pk[k]||0)+1; } s.dis=(s.dis||0)+1; s.dp=0; s.dt=0; s.v++; return true; }
+function deepToggle(id,i){ const s=pst(id),x=s.map[i]; if(!prixFixe(id)||!x||x[0]!=='mine'||(s.bad&&s.bad[i]))return false; s.deep=s.deep||{}; if(s.deep[i])delete s.deep[i]; else s.deep[i]=1; s.v++; return true; }
 const plLab=(id,s,i)=>(id!=='lune'&&id!=='proxima')?1:1+0.1*plAdj(i).reduce((a,j)=>a+(s.map[j]&&s.map[j][0]==='lab'?lvM(s.map[j][1]):0),0);
 function pbase(id){ // totaux de la carte (recalculés seulement quand elle change)
   const s=pst(id); let c=PCACHE.get(s); if(c&&c.v===s.v)return c; const T=pter(id);
@@ -216,7 +225,7 @@ function pbase(id){ // totaux de la carte (recalculés seulement quand elle chan
   const lb=i=>plLab(id,s,i),LS=s.map.reduce((a,x)=>a+(x&&x[0]==='lab'?lvM(x[1]):0),0),jetB=Math.min(1.2,0.5+0.1*LS);
   s.map.forEach((x,i)=>{ if(!x)return; const k=x[0],l=x[1],m=lvM(l)*(s.bad?(s.bad[i]===2?0:s.bad[i]===1?0.5:1):1); c.nb++;
     if(k==='sol')c.en+=4*m*(T[i].t==='sun'?1.5:1); else if(k==='geo')c.en+=14*m;
-    else if(k==='mine')c.mine+=0.8*2*m*lb(i)*(id==='venus'&&s.jet===(i%PW)?1+jetB:1);
+    else if(k==='mine')c.mine+=0.8*2*m*lb(i)*(id==='venus'&&s.jet===(i%PW)?1+jetB:1)*(isDeep(s,i)?DEEP.prod:1);
     else if(k==='ref'){ const am=plAdj(i).filter(j=>s.map[j]&&s.map[j][0]==='mine').length; c.ref+=1.2*m*(1+0.15*Math.min(4,am))*lb(i); }
     else if(k==='hab')c.hab+=8*m;
     else if(k==='farm'){ const ai=plAdj(i).some(j=>T[j].t==='ice'); c.food+=3*m*(ai?1.5:1)*lb(i); }
@@ -224,18 +233,18 @@ function pbase(id){ // totaux de la carte (recalculés seulement quand elle chan
     else if(k==='pad'){ const as=plAdj(i).some(j=>s.map[j]&&s.map[j][0]==='sto'); c.pad+=0.06*m*(as?2:1); }
     else if(k==='spc')c.sp=l;
     else if(k==='lab')c.labs+=m; else if(k==='shd')c.shd+=m; else if(k==='ant')c.ant+=m; else if(k==='rec'){ c.rec+=m; c.hab+=4*m; }
-    c.dem+=(BLD[k].dem||0)*(1+0.3*(l-1)); c.wk+=BLD[k].wk||0; });
+    c.dem+=(BLD[k].dem||0)*(1+0.3*(l-1))*(isDeep(s,i)?DEEP.dem:1); c.wk+=BLD[k].wk||0; });
   PCACHE.set(s,c); return c;
 }
 const fuelB=()=>{ const t=g.pl&&g.pl.titan; return t&&t.map?1+0.04*pbase('titan').labs:1; }; // carburant de Titan : bonus sur toutes les colonies
 function pstat(id){
-  const s=pst(id),b=pbase(id),sp=b.sp,dd=s.d,ter=id==='mars'?1+0.05*b.labs:1,prb=id==='europe'?1+0.04*(s.dis||0):1;
+  const s=pst(id),b=pbase(id),sp=b.sp,dd=s.d,ter=id==='mars'?1+0.05*b.labs:1,prb=id==='europe'?1+0.04*dpk(s,'ext'):1;
   const R=rtAll(id),supply=(2+b.en*(1+R.en))*pEvFx(s,'gen'),demand=b.dem*(1-R.dem),eta=demand>0?Math.min(1,supply/demand):1,w=1,pw=eta*w*(1+0.03*Math.min(5,b.rec)+R.eff);
-  return {R,shd:b.shd,shdE:0.12*b.shd+R.shd,ant:b.ant,cper:40/(1+sp)/(1+R.cat),rpR:b.labs*0.04*(1+R.rp)*eta,cap:Math.floor(b.cap*ter*(id==='mars'?terraFx(s).cap:1)*(1+R.cap)*(dd==='res'?1.2:1)),supply,demand,eta,w,pw,popCap:b.hab*(1+R.hab),wk:b.wk,sp,nb:b.nb,
+  return {R,shd:b.shd,shdE:0.12*b.shd+R.shd,ant:b.ant,cper:40/(1+sp)/(1+R.cat),rpR:b.labs*0.04*(1+R.rp)*eta,cap:Math.floor(b.cap*ter*(id==='mars'?terraFx(s).cap:1)*(1+R.cap)*(dd==='res'?1.2:1)*(1+0.06*dpk(s,'cap'))),supply,demand,eta,w,pw,popCap:b.hab*(1+R.hab),wk:b.wk,sp,nb:b.nb,
     mineR:b.mine*pw*ter*prb*(id==='mars'?terraFx(s).ext:1)*pEvFx(s,'ext')*(1+R.mine)*(dd==='ind'?1.25:dd==='com'?0.9:1),refR:b.ref*pw*(1+R.ref),ratio:id==='titan'?Math.max(1,2/(1+0.1*sp)):2,
     food:b.food*pw*(1+R.food),eat:0,hasRef:b.ref>0,
     depth:300*PSC[id]*(1+R.depth)*(1+0.15*b.sto)*(dd==='com'?1.3:1),
-    unit:2.5*PSC[id]*(id==='mars'?terraFx(s).price:1)*(1+b.pad+R.price)*(id==='proxima'?1+0.03*b.labs:1)*fuelB()*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)};
+    unit:2.5*PSC[id]*(id==='mars'?terraFx(s).price:1)*(1+b.pad+R.price)*(1+0.03*dpk(s,'prx'))*(id==='proxima'?1+0.03*b.labs:1)*fuelB()*pEvFx(s,'price')*(dd==='ind'?0.9:dd==='com'?1.15:1)};
 }
 // Vendre : le cours baisse à chaque vente (exp), il remonte ensuite tout seul. Vendre tout d'un coup rapporte donc moins.
 function plSell(id,kind,frac,fac,dry,auto){
@@ -272,7 +281,8 @@ function plTick(id,dt,off){
   if(s.pop<st.popCap)s.pop=Math.min(st.popCap,s.pop+Math.max(0.15,0.04*(st.popCap-s.pop))*dt); else if(s.pop>st.popCap)s.pop=Math.max(st.popCap,s.pop-0.1*dt);
   if(id==='lune'&&st.sp>0){ s.au+=dt; if(s.au>=st.cper){ s.au=0; s.cat=(s.cat||0)+1; plSell(id,'raw',0.4,0.9,false,true); plSell(id,'rf',0.4,0.9,false,true); } } // la catapulte tire aussi hors ligne : revenu passif
   if(!off&&s.auto!==false&&autoOk(id)){ s.as=(s.as||0)+dt; if(s.as>=2){ s.as=0; if(s.raw>=20&&(s.mk>=1.2||s.raw>=st.cap*0.9))plSell(id,'raw',0.6); } }
-  if(id==='europe'){ const ls=pbase(id).labs; if(ls>0&&(s.dis||0)<30){ s.dt=(s.dt||0)+dt*ls; if(s.dt>=120){ s.dt=0; s.dis=(s.dis||0)+1; s.v++; if(!off){ toast({head:'🧬',name:'Découverte !',desc:'Le labo trouve quelque chose : +4 % d\'extraction pour toujours (total +'+4*s.dis+' %)'}); Sound.rank(); } } } }
+  if(id==='europe'){ const ls=pbase(id).labs; if(ls>0&&!s.dp&&(s.dis||0)<30){ s.dt=(s.dt||0)+dt*ls; if(s.dt>=120){ s.dp=1; s.v++; if(!off){ toast({head:'🧬',name:'Découverte !',desc:'Le labo a trouvé quelque chose : choisis ton bonus sur Europe.'}); Sound.rank(); } } }
+    if(!off){ const idx=Object.keys(s.deep||{}).map(Number).filter(i=>s.map[i]&&!(s.bad&&s.bad[i])); if(idx.length&&Math.random()<idx.length*dt/DEEP.panne*deepRisk(s)){ s.bad=s.bad||{}; s.bad[idx[Math.floor(Math.random()*idx.length)]]=2; s.v++; toast({head:'🌊',name:'Panne en profondeur',desc:'La pression a arrêté une foreuse. Clique-la pour la relancer (gratuit).'}); Sound.sell(0.3); } } }
   if(id==='venus'){ s.jt=(s.jt||0)+dt; if(s.jet==null||s.jt>=45){ s.jt=0; s.jet=Math.floor(Math.random()*PCOLS[s.ex||0]); s.v++; } }
   if(prixFixe(id)){ s.mk=1; s.hist=[]; }
   if(off){ s.mk+=(1-s.mk)*0.1*dt; return; }
@@ -1443,11 +1453,11 @@ const bArt=(k,id)=>{ const alt=PART[id]&&PART[id][k]; return SV((k==='spc'?(id==
 function bStat(id,i){ // ce que produit un bâtiment, en clair
   const s=pst(id),x=s.map[i]; if(!x)return ''; const k=x[0],m=lvM(x[1]),T=pter(id)[i],b=pbase(id),st=pstat(id),r1=n=>Math.round(n*10)/10; let t='';
   if(k==='sol')t='⚡ +'+r1(4*m*(T.t==='sun'?1.5:1)*pEvFx(s,'gen'))+' énergie'; else if(k==='geo')t='⚡ +'+r1(14*m*pEvFx(s,'gen'))+' énergie';
-  else if(k==='mine'&&b.mine){ const lbv=plLab(id,s,i),jt=id==='venus'&&s.jet===(i%PW); t=pcu(id).ic+' +'+r1(0.8*2*m*lbv*(jt?1+Math.min(1.2,0.5+0.1*b.labs):1)/b.mine*st.mineR)+' '+pcu(id).low+'/s'+(lbv>1?' (labo voisin +'+Math.round((lbv-1)*100)+' %)':'')+(jt?' · 🌀 jet-stream +'+Math.round(Math.min(1.2,0.5+0.1*b.labs)*100)+' %':''); }
+  else if(k==='mine'&&b.mine){ const lbv=plLab(id,s,i),jt=id==='venus'&&s.jet===(i%PW); t=pcu(id).ic+' +'+r1(0.8*2*m*lbv*(jt?1+Math.min(1.2,0.5+0.1*b.labs):1)*(isDeep(s,i)?DEEP.prod:1)/b.mine*st.mineR)+' '+pcu(id).low+'/s'+(isDeep(s,i)?' · 🌊 forage profond':'')+(lbv>1?' (labo voisin +'+Math.round((lbv-1)*100)+' %)':'')+(jt?' · 🌀 jet-stream +'+Math.round(Math.min(1.2,0.5+0.1*b.labs)*100)+' %':''); }
   else if(k==='ref'){ const am=plAdj(i).filter(j=>s.map[j]&&s.map[j][0]==='mine').length; t='💠 +'+r1(b.ref?1.2*m*(1+0.15*Math.min(4,am))/b.ref*st.refR/st.ratio:0)+' alliage/s · '+am+' mine(s) voisine(s)'; }
   else if(k==='hab')t='👥 loge '+Math.round(8*m)+' colons'; else if(k==='farm')t='🌱 ancienne serre (démolis-la pour être remboursé)';
   else if(k==='sto')t='📦 +'+Math.round(120*m)+' stockage'; else if(k==='pad'){ const as=plAdj(i).some(j=>s.map[j]&&s.map[j][0]==='sto'); t='🏪 +'+Math.round(6*m*(as?2:1))+' % sur les prix'+(as?' (entrepôt voisin)':''); }
-  else if(k==='lab')t=id==='mars'?'🌱 +'+Math.round(5*m)+' % d\'eau et de stockage (toute la colonie)':id==='venus'?'🌀 jet-stream : +'+Math.round(Math.min(1.2,0.5+0.1*b.labs)*100)+' % sur la colonne balayée':id==='europe'?'🧪 '+(s.dis||0)+' découverte(s) · +'+Math.round(4*(s.dis||0))+' % d\'extraction':id==='titan'?'⛽ +'+Math.round(4*m)+' % de prix de vente (toutes colonies)':id==='proxima'?'🔭 +'+Math.round(10*m)+' % aux voisines · +'+Math.round(3*m)+' % de prix':'🔬 +'+Math.round(10*m)+' % aux mines voisines'; else if(k==='shd')t='🛡️ incidents −'+Math.round((1-1/(1+0.12*m))*100)+' % de durée'; else if(k==='ant')t='📡 contrats +'+Math.round(8*m)+' % de valeur, +'+Math.round(10*m)+' % de fréquence'; else if(k==='rec')t='🎡 loge '+Math.round(4*m)+' colons · +'+Math.round(3*m)+' % de rendement'; else if(k==='spc')t='Niveau '+x[1]+' : effet qui grandit à chaque niveau';
+  else if(k==='lab')t=id==='mars'?'🌱 +'+Math.round(5*m)+' % d\'eau et de stockage (toute la colonie)':id==='venus'?'🌀 jet-stream : +'+Math.round(Math.min(1.2,0.5+0.1*b.labs)*100)+' % sur la colonne balayée':id==='europe'?'🧪 '+(s.dis||0)+' découverte(s) sur 30':id==='titan'?'⛽ +'+Math.round(4*m)+' % de prix de vente (toutes colonies)':id==='proxima'?'🔭 +'+Math.round(10*m)+' % aux voisines · +'+Math.round(3*m)+' % de prix':'🔬 +'+Math.round(10*m)+' % aux mines voisines'; else if(k==='shd')t='🛡️ incidents −'+Math.round((1-1/(1+0.12*m))*100)+' % de durée'; else if(k==='ant')t='📡 contrats +'+Math.round(8*m)+' % de valeur, +'+Math.round(10*m)+' % de fréquence'; else if(k==='rec')t='🎡 loge '+Math.round(4*m)+' colons · +'+Math.round(3*m)+' % de rendement'; else if(k==='spc')t='Niveau '+x[1]+' : effet qui grandit à chaque niveau';
   if(BLD[k].wk&&st.pw<0.999)t+='<br>⚠️ tourne à '+Math.round(st.pw*100)+' % ('+(st.eta<0.999?'manque d\'énergie':'manque de colons')+')';
   return t;
 }
@@ -1459,6 +1469,7 @@ function renderSide(id,s){
   if(!x){ const stv=plStored(s); if(stv.length)h+='<div class="label">📦 Bâtiments rangés · à reposer gratuitement</div>'+stv.map((y,n)=>{ const d=bdef(id,y[0]); return `<div class="bcard"><div class="ic">${bArt(y[0],id)}</div><div class="info"><div class="name">${d.n} <span class="lvl">niv. ${y[1]} / 10</span></div><div class="desc">${d.d}</div></div><button data-act="put:${n}">Poser</button></div>`; }).join('')+'<p class="hint">Ils gardent leur niveau : repose-les là où leur bonus sert le plus.</p>'; h+='<div class="label">Construire</div>'+BORDER.filter(k=>!(BLD[k].only&&T.t!==BLD[k].only)&&!(k==='spc'&&plCnt(s,'spc'))).map(k=>{ const d=bdef(id,k); if(!bOpen(s,k))return `<div class="bcard locked"><div class="ic">🔒</div><div class="info"><div class="name">${d.n}</div><div class="desc">Se débloque au chapitre ${BU[k]+1} de la campagne</div></div></div>`; return `<div class="bcard"><div class="ic">${bArt(k,id)}</div><div class="info"><div class="name">${d.n}</div><div class="desc">${d.d}</div></div><button data-act="b:${k}"><span class="cc"></span></button></div>`; }).join(''); }
   else{ const d=bdef(id,x[0]); h+=`<div class="bcard cur"><div class="ic">${bArt(x[0],id)}</div><div class="info"><div class="name">${d.n} <span class="lvl">niv. ${x[1]} / 10</span></div><div class="desc">${d.d}</div><div class="sd-stat"></div></div></div>`+
     (s.bad&&s.bad[plSel]===1?'<p class="hint">☄️ Endommagé par une météorite : production −50 %.</p><button class="sd-btn" data-act="fix">🔧 Réparer · <span class="cc"></span></button>':'')+(s.bad&&s.bad[plSel]===2?'<p class="hint">⚙️ En panne : ce bâtiment ne produit plus.</p><button class="sd-btn" data-act="fix">🔧 Relancer (gratuit)</button>':'')+
+    (prixFixe(id)&&x[0]==='mine'&&!(s.bad&&s.bad[plSel])?(isDeep(s,plSel)?'<button class="sd-btn" data-act="deep">🧊 Remonter en surface</button>':`<button class="sd-btn" data-act="deep">🌊 Forer en profondeur</button><p class="hint">Production ×${DEEP.prod}, mais énergie ×${DEEP.dem} et risque de panne.</p>`):'')+
     (x[1]<10?`<button class="sd-btn" data-act="up">Améliorer → niv. ${x[1]+1} · <span class="cc"></span></button>`:'<p class="hint">Niveau maximum atteint.</p>')+(s.bad&&s.bad[plSel]?'':`<button class="sd-btn" data-act="store">📦 Ranger pour le déplacer (gratuit)</button>`)+`<button class="sd-btn ghost" data-act="del">Démolir (rend 40 %)</button>`; }
   box.innerHTML=h;
 }
@@ -1493,6 +1504,10 @@ function updatePlanet(){
       const html=`<div class="tr-top"><div class="tr-ball"><i class="r"></i><i class="gr" style="opacity:${fr.toFixed(3)}"></i></div><div class="tr-info"><b>${TERRA[k].ic} ${TERRA[k].n}</b><small>${nx?'Prochain palier : '+nx.ic+' '+nx.n+' · '+Math.floor(v).toLocaleString('fr-FR')+' / '+nx.at.toLocaleString('fr-FR')+' 💧':'Terraformation terminée !'}</small><div class="tr-bar"><i style="width:${pc.toFixed(1)}%"></i></div></div></div><ul class="tr-list">${TERRA.slice(1).map((t,i)=>`<li class="${k>i?'ok':''}">${k>i?'✅':'⬜'} <b>${t.ic} ${t.n}</b> · ${t.fx}</li>`).join('')}</ul>`;
       if(tc.dataset.k!==html){ tc.dataset.k=html; $('pl-terra-body').innerHTML=html; }
       const bt=$('pl-terra-go'),inv=Math.floor(s.raw*0.5); bt.disabled=inv<10||!nx; setTx(bt,nx?'🌱 Investir 50 % de l\'eau ('+inv.toLocaleString('fr-FR')+' 💧)':'🌍 Planète terraformée'); } } }
+  { const dc=$('pl-disc'); if(dc){ const on=prixFixe(id); dc.style.display=on?'':'none'; if(on){ const n=s.dis||0,got=Object.keys(DISC).filter(k=>dpk(s,k)>0).map(k=>DISC[k][0]+' ×'+dpk(s,k)).join(' · ');
+      const html=(s.dp?'<p class="hint">Choisis un bonus, il est permanent :</p>'+DPAIRS[n%DPAIRS.length].map(k=>`<button class="pl-auto" type="button" data-disc="${k}">${DISC[k][0]} <b>${DISC[k][1]}</b> · ${DISC[k][2]}</button>`).join('')
+        :`<p class="hint">${n>=30?'Toutes les découvertes sont faites.':pbase(id).labs?'Le labo cherche… '+Math.min(99,Math.floor(100*(s.dt||0)/120))+' %':'Construis un laboratoire pour faire des découvertes.'}</p>`)+(got?`<p class="hint">Acquis : ${got}</p>`:'');
+      if(dc.dataset.k!==html){ dc.dataset.k=html; $('pl-disc-body').innerHTML=html; } } } }
   // conseil du moment
   { const nm=plCnt(s,'mine'); let tip;
     if(st.eta<0.999)tip='⚡ <b>Manque d\'énergie</b> : construis une <b>'+pcu(id).a.sol[0]+'</b> ('+pcu(id).a.sol[1]+').';
@@ -1504,9 +1519,9 @@ function updatePlanet(){
     setHt($('pl-tip'),tip); }
   // carte
   const warn=st.pw<0.999;
-  document.querySelectorAll('#pl-map .tile').forEach(el=>{ const i=+el.dataset.i,T=pter(id)[i],x=s.map[i],vis=plVis(id,i),jt=id==='venus'&&s.jet===(i%PW),k=(vis?1:0)+'|'+(x?x[0]+x[1]:'')+'|'+(plSel===i?1:0)+'|'+(x&&warn&&BLD[x[0]].wk?1:0)+'|'+(jt?1:0)+'|'+(s.bad&&s.bad[i]||0);
+  document.querySelectorAll('#pl-map .tile').forEach(el=>{ const i=+el.dataset.i,T=pter(id)[i],x=s.map[i],vis=plVis(id,i),jt=id==='venus'&&s.jet===(i%PW),k=(vis?1:0)+'|'+(x?x[0]+x[1]:'')+'|'+(plSel===i?1:0)+'|'+(x&&warn&&BLD[x[0]].wk?1:0)+'|'+(jt?1:0)+'|'+(s.bad&&s.bad[i]||0)+'|'+(isDeep(s,i)?1:0);
     if(el.dataset.k===k)return; el.dataset.k=k;
-    el.className='tile '+(vis?'t-'+T.t:'fog')+(plSel===i?' sel':'')+(x&&warn&&BLD[x[0]].wk?' warn':'')+(jt&&vis?' jet':'')+(x&&s.bad&&s.bad[i]===1?' dmg':'')+(x&&s.bad&&s.bad[i]===2?' brk':'');
+    el.className='tile '+(vis?'t-'+T.t:'fog')+(plSel===i?' sel':'')+(x&&warn&&BLD[x[0]].wk?' warn':'')+(jt&&vis?' jet':'')+(x&&s.bad&&s.bad[i]===1?' dmg':'')+(x&&s.bad&&s.bad[i]===2?' brk':'')+(x&&isDeep(s,i)?' deep':'');
     el.querySelector('.tt').innerHTML=vis?terrArt(T,i,id):'<span class="q">?</span>'; el.querySelector('.tb').innerHTML=x?bArt(x[0],id):''; el.querySelector('.tl').textContent=x?x[1]:(vis&&T.t==='ore'?'●'.repeat(T.r):''); el.disabled=!vis; });
   const ex=$('pl-explore'); if(ex){ if((s.ex||0)>=4)ex.classList.add('hidden'); else { ex.classList.remove('hidden'); setTx(ex,'🧭 Explorer plus loin · '+fmtS(id,plExCost(id))); ex.disabled=bal(id)<plExCost(id); } }
   // panneau de la case
@@ -1799,7 +1814,7 @@ function sanitizeSave(s){
       const map=Array.from({length:PN},(_,j)=>{ const x=Array.isArray(p.map)?p.map[j]:0; if(!Array.isArray(x)||!BLD[x[0]])return 0; const k=x[0],l=Math.min(10,Math.max(1,Math.floor(Number(x[1])||1)));
         if(BLD[k].only&&T[j].t!==BLD[k].only)return 0; if(k==='spc'){ if(spc)return 0; spc=1; } return [k,l]; });
       const t=ok(p.t,0,1e9)?p.t:0;
-      out[i]={map,ex:ok(p.ex,0,4)?Math.floor(p.ex):0,v:0,pop:ok(p.pop,0,1e6)?p.pop:6,fd:ok(p.fd,0,150)?p.fd:60,raw:ok(p.raw,0,1e9)?p.raw:0,rf:ok(p.rf,0,1e9)?p.rf:0,mk:ok(p.mk,0.02,2.2)?p.mk:1,t,ev:null,evAt:t+90,au:0,d:['ind','com','res'].includes(p.d)?p.d:null,con:[],conAt:t+60,cid:0,cat:ok(p.cat,0,1e9)?Math.floor(p.cat):0,autoOk:p.autoOk?1:0,catU:ok(p.catU,0,1e18)?p.catU:0,catUr:ok(p.catUr,0,1e18)?p.catUr:0,catUf:ok(p.catUf,0,1e18)?p.catUf:0,catR:ok(p.catR,0,1e30)?p.catR:0,soldU:ok(p.soldU,0,1e18)?p.soldU:0,soldR:ok(p.soldR,0,1e30)?p.soldR:0,bestMk:ok(p.bestMk,0.02,2.2)?p.bestMk:1,bestSale:ok(p.bestSale,0,1e30)?p.bestSale:0,auto:p.auto===false?false:true,ch:ok(p.ch,0,40)?Math.floor(p.ch):0,rp:ok(p.rp,0,1e9)?p.rp:0,tech:(()=>{ const o={}; if(p.tech&&typeof p.tech==='object')TECH.forEach(t=>{ if(p.tech[t.id]===true)o[t.id]=true; }); return o; })(),terra:ok(p.terra,0,1e12)?p.terra:0,iAt:ok(p.iAt,0,1e9)?p.iAt:undefined,bad:(()=>{ const o={}; if(p.bad&&typeof p.bad==='object')Object.keys(p.bad).forEach(k=>{ const n=+k; if(Number.isInteger(n)&&n>=0&&n<PN&&(p.bad[k]===1||p.bad[k]===2)&&map[n])o[n]=p.bad[k]; }); return Object.keys(o).length?o:undefined; })(),store:Array.isArray(p.store)?p.store.filter(x=>Array.isArray(x)&&BORDER.includes(x[0])&&isFinite(x[1])).slice(0,60).map(x=>[x[0],Math.min(10,Math.max(1,Math.floor(x[1])))]):[],dis:ok(p.dis,0,30)?Math.floor(p.dis):0,dt:ok(p.dt,0,1e6)?p.dt:0,evN:ok(p.evN,0,1e6)?Math.floor(p.evN):0,conN:ok(p.conN,0,1e6)?Math.floor(p.conN):0,hist:Array.isArray(p.hist)?p.hist.filter(v=>ok(v,0.02,2.2)).slice(-30):[]}; });
+      out[i]={map,ex:ok(p.ex,0,4)?Math.floor(p.ex):0,v:0,pop:ok(p.pop,0,1e6)?p.pop:6,fd:ok(p.fd,0,150)?p.fd:60,raw:ok(p.raw,0,1e9)?p.raw:0,rf:ok(p.rf,0,1e9)?p.rf:0,mk:ok(p.mk,0.02,2.2)?p.mk:1,t,ev:null,evAt:t+90,au:0,d:['ind','com','res'].includes(p.d)?p.d:null,con:[],conAt:t+60,cid:0,cat:ok(p.cat,0,1e9)?Math.floor(p.cat):0,autoOk:p.autoOk?1:0,catU:ok(p.catU,0,1e18)?p.catU:0,catUr:ok(p.catUr,0,1e18)?p.catUr:0,catUf:ok(p.catUf,0,1e18)?p.catUf:0,catR:ok(p.catR,0,1e30)?p.catR:0,soldU:ok(p.soldU,0,1e18)?p.soldU:0,soldR:ok(p.soldR,0,1e30)?p.soldR:0,bestMk:ok(p.bestMk,0.02,2.2)?p.bestMk:1,bestSale:ok(p.bestSale,0,1e30)?p.bestSale:0,auto:p.auto===false?false:true,ch:ok(p.ch,0,40)?Math.floor(p.ch):0,rp:ok(p.rp,0,1e9)?p.rp:0,tech:(()=>{ const o={}; if(p.tech&&typeof p.tech==='object')TECH.forEach(t=>{ if(p.tech[t.id]===true)o[t.id]=true; }); return o; })(),terra:ok(p.terra,0,1e12)?p.terra:0,iAt:ok(p.iAt,0,1e9)?p.iAt:undefined,bad:(()=>{ const o={}; if(p.bad&&typeof p.bad==='object')Object.keys(p.bad).forEach(k=>{ const n=+k; if(Number.isInteger(n)&&n>=0&&n<PN&&(p.bad[k]===1||p.bad[k]===2)&&map[n])o[n]=p.bad[k]; }); return Object.keys(o).length?o:undefined; })(),store:Array.isArray(p.store)?p.store.filter(x=>Array.isArray(x)&&BORDER.includes(x[0])&&isFinite(x[1])).slice(0,60).map(x=>[x[0],Math.min(10,Math.max(1,Math.floor(x[1])))]):[],dis:ok(p.dis,0,30)?Math.floor(p.dis):0,dp:p.dp?1:0,pk:(()=>{ const o={}; let left=ok(p.dis,0,30)?Math.floor(p.dis):0; ['prx','cap','saf'].forEach(k=>{ const n=p.pk&&p.pk[k]; if(ok(n,1,30)){ o[k]=Math.min(left,Math.floor(n)); left-=o[k]; } }); return o; })(),deep:(()=>{ const o={}; Object.keys(p.deep&&typeof p.deep==='object'?p.deep:{}).forEach(k=>{ const n=+k; if(Number.isInteger(n)&&n>=0&&n<PN&&map[n]&&map[n][0]==='mine')o[n]=1; }); return o; })(),dt:ok(p.dt,0,1e6)?p.dt:0,evN:ok(p.evN,0,1e6)?Math.floor(p.evN):0,conN:ok(p.conN,0,1e6)?Math.floor(p.conN):0,hist:Array.isArray(p.hist)?p.hist.filter(v=>ok(v,0.02,2.2)).slice(-30):[]}; });
     s.pl=out; } else delete s.pl;
   ['cur','curTot'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ const n=s[k][i]; if(!isPl(i)||typeof n!=='number'||!isFinite(n)||n<0)delete s[k][i]; }); });
   if(isObj(s.talents)&&typeof TL_ALL!=='undefined')Object.keys(s.talents).forEach(i=>{ const t=TL_ALL.find(x=>x.id===i); if(!t)delete s.talents[i]; else s.talents[i]=Math.min(t.max,s.talents[i]); });
@@ -2092,7 +2107,7 @@ const PINTRO={
   lune:{tag:'Le premier pas hors de la Terre',root:130.8,sc:[0,2,4,7,9,12],ball:'moon',perk:{ic:'🔬',t:'Le laboratoire',d:'Colle-le à tes mines : chaque mine voisine produit +10 % de minerai.'},demo:'lune'},
   mars:{tag:'La planète rouge devient ton chantier',root:110,sc:[0,3,5,7,10,12],ball:'mars',perk:{ic:'🌱',t:'La terraformation',d:'L\'atelier fait verdir la planète : +5 % d\'eau et de stockage sur TOUTE la colonie, à chaque niveau.'},demo:'mars'},
   venus:{tag:'Des villes flottantes dans les nuages',root:123.5,sc:[0,2,4,6,7,11],ball:'venus',perk:{ic:'🌀',t:'Le jet-stream',d:'Un vent puissant balaie une colonne de la carte toutes les 45 s : +50 % de production sur son passage. La station météo l\'amplifie.'},demo:'venus'},
-  europe:{tag:'Un océan caché sous la glace',root:196,sc:[0,2,4,7,9,14],ball:'europe',perk:{ic:'🧬',t:'Les découvertes',d:'Le labo biologique fait une découverte toutes les 2 minutes : +4 % d\'extraction, pour toujours. Le prix de vente est fixe ici.'},demo:'europe'},
+  europe:{tag:'Un océan caché sous la glace',root:196,sc:[0,2,4,7,9,14],ball:'europe',perk:{ic:'🧬',t:'Les découvertes',d:'Le labo fait des découvertes : choisis ton bonus. Tes foreuses peuvent aussi descendre en profondeur : production ×2, mais énergie ×3 et risque de panne.'},demo:'europe'},
   titan:{tag:'Des lacs de méthane à perte de vue',root:82.4,sc:[0,3,5,7,10,12],ball:'titan',perk:{ic:'⛽',t:'Le carburant',d:'La raffinerie orbitale alimente tout ton empire : +4 % de prix de vente dans TOUTES tes colonies, à chaque niveau.'},demo:'titan'},
   proxima:{tag:'Le premier monde d\'une autre étoile',root:146.8,sc:[0,4,7,11,14,16],ball:'proxima',perk:{ic:'🔭',t:'L\'observatoire',d:'Il booste ses voisines de +10 % et fait grimper de +3 % le prix de vente de toute la colonie, à chaque niveau.'},demo:'proxima'}
 };
@@ -2108,7 +2123,7 @@ function pvScenes(id){
     lune:`<div class="pvd-grid g3">${['mine','mine','mine','mine','lab','mine','mine','mine','mine'].map((k,i)=>`<div class="vt tile"><span class="tb">${bArt(k,id)}</span>${k==='mine'?`<b class="pvd-plus" style="--d:${1+i*.12}s">+10 %</b>`:''}</div>`).join('')}</div>`,
     mars:`<div class="pvd-terra"><div class="pv-ball b-mars"></div><div class="pv-ball b-marsgreen"></div></div><div class="pvd-bars"><i style="--w:70%">💧 +5 %</i><i style="--w:55%">📦 +5 %</i><i style="--w:90%">🌱 Terraformation</i></div>`,
     venus:`<div class="pvd-grid g7">${Array.from({length:21},(_,i)=>`<div class="vt tile">${i%7===1?`<span class="tb">${bArt('mine',id)}</span>`:''}</div>`).join('')}<div class="pvd-jet"></div></div>`,
-    europe:`<div class="pvd-dis">${[1,2,3,4,5].map(n=>`<div style="--d:${.6+n*.9}s"><span>🧬</span><b>+${n*4} %</b></div>`).join('')}</div>`,
+    europe:`<div class="pvd-dis">${[1,2,3,4,5].map(n=>`<div style="--d:${.6+n*.9}s"><span>🧬</span><b>Au choix</b></div>`).join('')}</div>`,
     titan:`<div class="pvd-fuel"><div class="pvd-src"><span>⛽</span><small>Titan</small></div>${[['🌕','Lune'],['🔴','Mars'],['🟡','Vénus']].map((x,i)=>`<div class="pvd-dst" style="--d:${.8+i*.6}s"><i>➜</i><span>${x[0]}</span><b>+4 %</b></div>`).join('')}</div>`,
     proxima:`<div class="pvd-grid g3">${['mine','mine','mine','mine','lab','mine','mine','mine','mine'].map((k,i)=>`<div class="vt tile"><span class="tb">${bArt(k,id)}</span>${k==='mine'?`<b class="pvd-plus" style="--d:${1+i*.12}s">+10 %</b>`:''}</div>`).join('')}</div><div class="pvd-stars">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*71)%100}%;--d:${(i*.37).toFixed(2)}s">✦</i>`).join('')}</div><div class="pvd-price">+3 % prix de vente</div>`
   }[P.demo];
@@ -2190,6 +2205,7 @@ document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   if(b.classList.contains('tile')){ plSel=(plSel===+b.dataset.i)?-1:+b.dataset.i; $('pl-map').querySelectorAll('.tile').forEach(t=>t.dataset.k=''); render(); return; }
   if(b.id==='pl-explore'){ if(plExplore(id)){ Sound.rank(); render(); } return; }
   if(b.id==='pl-terra-go'){ if(id==='mars'){ const k0=terraStage(s),inv=Math.floor(s.raw*0.5); if(inv>=10&&k0<4){ s.raw-=inv; s.terra=(s.terra||0)+inv*(1+0.1*pbase('mars').labs); s.v++; const k1=terraStage(s),q=b.getBoundingClientRect(); Sound.buy(); floatText('🌱 +'+inv.toLocaleString('fr-FR')+' 💧',q.left+q.width/2-40,q.top); if(k1>k0){ Sound.rank(); terraCine(k1); log('🌱 Mars passe au palier « '+TERRA[k1].n+' » ('+TERRA[k1].fx+')'); } render(); } } return; }
+  if(b.dataset.disc){ if(discPick(id,b.dataset.disc)){ Sound.rank(); render(); } return; }
   if(b.id==='pl-auto'){ if(!autoOk(id)){ const c=autoCost(id); if(bal(id)<c)return; spend(id,c); s.autoOk=1; s.auto=true; } else s.auto=s.auto===false; Sound.rank(); render(); return; }
   if(b.dataset.sell==='all'){ const mk0=s.mk,r=plSell(id,'rf',1)+plSell(id,'raw',1); if(r){ Sound.sell(mk0); const q=b.getBoundingClientRect(); floatText('+'+fmtS(id,r),q.left+q.width/2-30,q.top); render(); } return; }
   if(b.dataset.sell){ const [k,f]=b.dataset.sell.split(':'); { const mk0=pst(id).mk; const r=plSell(id,k,+f); if(r){ Sound.sell(mk0); const q=b.getBoundingClientRect(); floatText('+'+fmtS(id,r),q.left+q.width/2-30,q.top); render(); } } return; }
@@ -2198,6 +2214,7 @@ document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
   if(a.startsWith('b:')){ if(plBuild(id,plSel,a.slice(2))){ Sound.buy(); const q=b.getBoundingClientRect(); floatText('🏗️ Construit !',q.left+q.width/2-40,q.top); render(); } }
   else if(a==='up'){ if(plUp(id,plSel)){ Sound.buy(); const q=b.getBoundingClientRect(); floatText('⬆️ Niveau '+pst(id).map[plSel][1],q.left+q.width/2-40,q.top); render(); } }
   else if(a==='fix'){ const bd=pst(id).bad&&pst(id).bad[plSel],c=incRepair(id,plSel); if(bd&&bal(id)>=c){ if(c)spend(id,c); delete pst(id).bad[plSel]; pst(id).v++; Sound.buy(); floatText('🔧 Réparé !',innerWidth/2-30,innerHeight/2); render(); } }
+  else if(a==='deep'){ if(deepToggle(id,plSel)){ Sound.buy(); render(); } }
   else if(a==='store'){ if(plStore(id,plSel)){ Sound.buy(); floatText('📦 Rangé',innerWidth/2-30,innerHeight/2); render(); } }
   else if(a.startsWith('put:')){ if(plPlace(id,plSel,+a.slice(4))){ Sound.buy(); const q=b.getBoundingClientRect(); floatText('📍 Posé !',q.left+q.width/2-30,q.top); render(); } }
   else if(a==='del'){ askConfirm('Démolir ce bâtiment ?','Tu récupères 40 % de sa valeur.','Démolir',()=>{ if(plDel(id,plSel)){ render(); } }); }
