@@ -145,3 +145,19 @@ body.light .tr-bar{background:#14141418}
 body.on-planet[data-pl="europe"][data-dive="2"] .panel.planet{box-shadow:0 0 60px -6px #1e90ff66}
 body.on-planet[data-pl="europe"][data-dive="3"] .panel.planet{box-shadow:0 0 70px -4px #ff8c4266}
 body.on-planet[data-pl="europe"][data-dive="4"] .panel.planet{box-shadow:0 0 80px 0 #4dffd288}
+
+/* Intro Europe : découvertes, forage profond, plongée */
+.pvd-europe .pvd-dis div{width:150px}.pvd-europe .pvd-dis small{font-size:14px;text-align:center}.pvd-europe .pvd-dis b{font-size:14px;text-align:center;line-height:1.3}
+.pvf{position:absolute;left:0;right:0;top:124px;display:flex;align-items:center;justify-content:center;gap:30px}
+.pvf>i{font-style:normal;font-size:40px;color:#38bdf8;opacity:0;animation:vfade .6s var(--d) both}
+.pvf-c{width:250px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 18px;border-radius:18px;background:#12151d;border:1px solid #ffffff18;text-align:center;opacity:0;animation:vfade .7s var(--d) both}
+.pvf-c.deep{border-color:#38bdf8;box-shadow:0 0 30px #38bdf844}
+.pvf-c .tb{display:block;width:80px;height:80px}.pvf-c .tb svg{width:100%;height:100%}
+.pvf-c b{font-size:22px}.pvf-c small{font-size:16px;color:#a8a290;line-height:1.5}
+.pvf-c em{font-style:normal;font-weight:700}.pvf-c em.up{color:#4ade80}.pvf-c em.dn{color:#f87171}
+.pvf-n{opacity:0;animation:vfade .7s var(--d) both}
+.pvr-sea{position:relative;width:100%;height:150px;border-radius:14px;overflow:hidden;border:1px solid #ffffff22;background:linear-gradient(#1d6f9e,#07263f)}
+.dv2 .pvr-sea{background:linear-gradient(#0d4a75,#03101f)}.dv3 .pvr-sea{background:linear-gradient(#07283f,#1a0a12 75%,#5a1f0e)}.dv4 .pvr-sea{background:linear-gradient(#052031,#062a2a 70%,#0f5a4a)}
+.pvr-sea i{position:absolute;font-style:normal}
+.pvr-sea .ice{left:0;right:0;top:0;height:16%;background:linear-gradient(#f2fbff,#a9d8ee)}
+.pvr-sea .sub{left:18%;font-size:26px}.pvr-sea .ic{right:14%;bottom:10px;font-size:40px}
