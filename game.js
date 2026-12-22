@@ -81,16 +81,17 @@ const diveFx=(id,s)=>{ const k=id==='europe'?diveStage(s):0; return {ext:1+(k>=1
 const terraStage=s=>{ const v=(s&&s.terra)||0; let k=0; TERRA.forEach((t,i)=>{ if(v>=t.at)k=i; }); return k; };
 const terraFx=s=>{ const k=terraStage(s); return {ext:1+(k>=1?0.1:0)+(k>=4?0.2:0),cap:1+(k>=2?0.1:0)+(k>=4?0.2:0),price:1+(k>=3?0.1:0)+(k>=4?0.2:0)}; };
 // Titan : la Station Saturne, chantier commun approvisionné par les anciennes colonies (bonus permanents sur TOUTES les colonies)
-const SAT=[{n:'Orbite vide',ic:'🪐'},{n:'Quai orbital',ic:'⚓',need:100000,fx:'+10 % d\'extraction partout'},{n:'Entrepôts en anneau',ic:'📦',need:350000,fx:'+10 % de stockage partout'},{n:'Comptoir de Saturne',ic:'💱',need:950000,fx:'+10 % de prix de vente partout'},{n:'Station Saturne',ic:'🛰️',need:1500000,fx:'+20 % d\'extraction, de stockage et de prix partout'}]; // need : quantité demandée à CHAQUE colonie
+const SAT=[{n:'Orbite vide',ic:'🪐'},{n:'Quai orbital',ic:'⚓',fx:'+10 % d\'extraction partout'},{n:'Entrepôts en anneau',ic:'📦',fx:'+10 % de stockage partout'},{n:'Comptoir de Saturne',ic:'💱',fx:'+10 % de prix de vente partout'},{n:'Station Saturne',ic:'🛰️',fx:'+20 % d\'extraction, de stockage et de prix partout'}];
+const SAT_NEED={lune:100000,mars:350000,venus:950000,europe:1500000}; // quantité demandée à chaque colonie, à chaque étape
 const SAT_FROM=['lune','mars','venus','europe'];
 const satStage=()=>{ const t=g.pl&&g.pl.titan; return (t&&t.sat&&t.sat.k)||0; };
 const satGot=id=>{ const t=g.pl&&g.pl.titan; return (t&&t.sat&&t.sat.d&&t.sat.d[id])||0; };
 const satFx=()=>{ const k=satStage(); return {ext:1+(k>=1?0.1:0)+(k>=4?0.2:0),cap:1+(k>=2?0.1:0)+(k>=4?0.2:0),price:1+(k>=3?0.1:0)+(k>=4?0.2:0)}; };
 function satDeliver(from){ // livre le stock d'une colonie au chantier ; renvoie la quantité prise
   const nx=SAT[satStage()+1],src=g.pl&&g.pl[from]; if(!nx||!src)return 0;
-  const n=Math.floor(Math.min(src.raw,nx.need-satGot(from))); if(n<1)return 0;
+  const n=Math.floor(Math.min(src.raw,SAT_NEED[from]-satGot(from))); if(n<1)return 0;
   const t=pst('titan'),sat=t.sat||(t.sat={k:0,d:{}}); src.raw-=n; sat.d[from]=satGot(from)+n;
-  if(SAT_FROM.every(id=>satGot(id)>=nx.need)){ sat.k++; sat.d={}; Sound.rank(); toast({head:nx.ic,name:nx.n,desc:'Étape terminée : '+nx.fx}); log('🪐 Station Saturne : « '+nx.n+' » terminé ('+nx.fx+')'); }
+  if(SAT_FROM.every(id=>satGot(id)>=SAT_NEED[id])){ sat.k++; sat.d={}; Sound.rank(); toast({head:nx.ic,name:nx.n,desc:'Étape terminée : '+nx.fx}); log('🪐 Station Saturne : « '+nx.n+' » terminé ('+nx.fx+')'); }
   return n;
 }
 const satAuto=id=>{ const t=g.pl&&g.pl.titan; return !!(t&&t.satAuto&&t.satAuto[id]); };
@@ -1510,10 +1511,10 @@ function updatePlanet(){
       const html=`<div class="dv-sea"><i class="dv-ice"></i><i class="dv-sub" style="top:${(8+depth*76).toFixed(1)}%">🤿</i>${DIVE.slice(1).map((x,i)=>`<span class="dv-mark${k>i?' ok':''}" style="top:${8+(i+1)*19}%">${x.ic}</span>`).join('')}</div><div class="tr-info"><b>${DIVE[k].ic} ${DIVE[k].n}</b><small>${nx?'Prochain palier : '+nx.ic+' '+nx.n+' · '+Math.floor(v).toLocaleString('fr-FR')+' / '+nx.at.toLocaleString('fr-FR')+' 🧊':'Tu as atteint le fond de l\'océan !'}</small><div class="tr-bar"><i style="width:${pc.toFixed(1)}%"></i></div><ul class="tr-list">${DIVE.slice(1).map((x,i)=>`<li class="${k>i?'ok':''}">${k>i?'✅':'⬜'} <b>${k>=i?x.n:'???'}</b> · ${x.fx}</li>`).join('')}</ul></div>`;
       if(dv.dataset.k!==html){ dv.dataset.k=html; $('pl-dive-body').innerHTML=html; }
       const bt=$('pl-dive-go'),inv=Math.floor(s.raw*0.5); bt.disabled=inv<10||!nx; setTx(bt,nx?'🤿 Plonger : investir '+inv.toLocaleString('fr-FR')+' 🧊'+(pbase(id).labs?' → compte '+Math.floor(inv*(1+0.1*pbase(id).labs)).toLocaleString('fr-FR')+' (labos +'+Math.round(10*pbase(id).labs)+' %)':''):'🪼 Océan entièrement exploré'); } } }
-  { const sc=$('pl-sat'); if(sc){ const on=id==='titan'; sc.style.display=on?'':'none'; if(on){ const k=satStage(),nx=SAT[k+1],pc=nx?100*SAT_FROM.reduce((a,f)=>a+Math.min(1,satGot(f)/nx.need),0)/SAT_FROM.length:100,num=v=>Math.floor(v).toLocaleString('fr-FR');
-      const html=`<div class="tr-info"><b>${SAT[k].ic} ${SAT[k].n}</b><small>${nx?'Prochaine étape : '+nx.ic+' '+nx.n+' · '+num(nx.need)+' de chaque ressource':'La Station Saturne est terminée !'}</small><div class="tr-bar"><i style="width:${pc.toFixed(1)}%"></i></div></div><ul class="tr-list">${SAT.slice(1).map((x,i)=>`<li class="${k>i?'ok':''}">${k>i?'✅':'⬜'} <b>${x.ic} ${x.n}</b> · ${x.fx}</li>`).join('')}</ul>`;
+  { const sc=$('pl-sat'); if(sc){ const on=id==='titan'; sc.style.display=on?'':'none'; if(on){ const k=satStage(),nx=SAT[k+1],pc=nx?100*SAT_FROM.reduce((a,f)=>a+Math.min(1,satGot(f)/SAT_NEED[f]),0)/SAT_FROM.length:100,num=v=>Math.floor(v).toLocaleString('fr-FR');
+      const html=`<div class="tr-info"><b>${SAT[k].ic} ${SAT[k].n}</b><small>${nx?'Prochaine étape : '+nx.ic+' '+nx.n:'La Station Saturne est terminée !'}</small><div class="tr-bar"><i style="width:${pc.toFixed(1)}%"></i></div></div><ul class="tr-list">${SAT.slice(1).map((x,i)=>`<li class="${k>i?'ok':''}">${k>i?'✅':'⬜'} <b>${x.ic} ${x.n}</b> · ${x.fx}</li>`).join('')}</ul>`;
       if(sc.dataset.k!==html){ sc.dataset.k=html; $('pl-sat-body').innerHTML=html; }
-      SAT_FROM.forEach(f=>{ const bt=$('pl-sat-'+f),c=pcu(f),have=g.pl[f]?Math.floor(g.pl[f].raw):0,left=nx?nx.need-satGot(f):0,n=Math.min(have,left); bt.style.display=nx?'':'none'; bt.disabled=n<1; if(nx)setTx(bt,c.ic+' '+sector(f).name.split(' · ')[0]+' : '+num(satGot(f))+' / '+num(nx.need)+(left<=0?' ✅':' · livrer '+num(n)+' (stock '+num(have)+')'));
+      SAT_FROM.forEach(f=>{ const bt=$('pl-sat-'+f),c=pcu(f),have=g.pl[f]?Math.floor(g.pl[f].raw):0,left=nx?SAT_NEED[f]-satGot(f):0,n=Math.min(have,left); bt.style.display=nx?'':'none'; bt.disabled=n<1; if(nx)setTx(bt,c.ic+' '+sector(f).name.split(' · ')[0]+' : '+num(satGot(f))+' / '+num(SAT_NEED[f])+(left<=0?' ✅':' · livrer '+num(n)+' (stock '+num(have)+')'));
         const au=$('pl-satauto-'+f),on2=satAuto(f); au.style.display=nx?'':'none'; au.classList.toggle('on',on2); setTx(au,(on2?'✅':'⬜')+' Livraison automatique'); }); } } }
   // conseil du moment
   { const nm=plCnt(s,'mine'); let tip;
