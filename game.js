@@ -603,7 +603,7 @@ function onPrestige(){
 }
 
 // ---- Classement partagé ----
-const APP_VERSION='1.6.3'; // à augmenter à chaque mise à jour
+const APP_VERSION='1.6.4'; // à augmenter à chaque mise à jour
 const LB={db:null,id:null,last:'',busy:false,timer:null};
 // Adresse du mini-serveur Google Apps Script (voir backend/Code.gs). Vide = pas de classement hors claude.ai.
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwEmgyun-MOF4TbfD2kkmxyeWK536rM7XYvLQZOKXUp9ngbBhrRU6YeHg0e8XWknXzkDA/exec';
@@ -1474,6 +1474,7 @@ function renderSide(id,s){
 }
 function updatePlanet(){
   pvAuto(tab);
+  { const top=document.querySelector('.top'); if(top)document.documentElement.style.setProperty('--toph',(getComputedStyle(top).position==='sticky'?top.offsetHeight+8:8)+'px'); } // les colonnes restent sous la barre du haut
   const id=tab,s=pst(id),st=pstat(id),r1=n=>Math.round(n*10)/10;
   if(!s.d)return;
   { const pc=$('pl-cat'); if(pc){ const on=id==='lune'&&st.sp>0,pill=pc.closest('.pill'); pill.style.display=on?'':'none';
@@ -1554,6 +1555,8 @@ function wipeEarth(){
 function leaveEarth(){ g.earth={rate:g.cps(),c0:g.cash,cash:g.cash,owned:g.owned,dec:g.dec,lev:g.lev,regime:g.regime,pf:g.pf,q:g.q,sec:g.sectors.filter(x=>!isPl(x))}; g.colSec=null; }
 // Travail en arrière-plan : la Terre rapporte pendant qu'on est en colonie, et les colonies produisent pendant qu'on est sur Terre
 const BGF=0.5;
+// fortune restée sur Terre (trésorerie + actions) pendant qu'on est dans les colonies
+const earthWorth=()=>{ const e=exiled()&&g.earth; return e?(e.cash||0)+STOCKS.reduce((a,x)=>a+((e.pf&&e.pf[x.id]&&e.pf[x.id].qty)||0)*((g.mkt[x.id]&&g.mkt[x.id].price)||0),0):0; };
 function bgTick(dt){
   (g.colSec||[]).forEach(sc=>plTick(sc,dt)); // écosystème complet (marché, événements, contrats) ; la catapulte tire aussi
   if(g.earth&&g.earth.rate>0){ const x=g.earth.rate*dt*BGF; g.earth.cash+=x; g.total+=x; g.lifetime+=x; }
@@ -1824,7 +1827,7 @@ function sanitizeSave(s){
       const map=Array.from({length:PN},(_,j)=>{ const x=Array.isArray(p.map)?p.map[j]:0; if(!Array.isArray(x)||!BLD[x[0]])return 0; const k=x[0],l=Math.min(10,Math.max(1,Math.floor(Number(x[1])||1)));
         if(BLD[k].only&&T[j].t!==BLD[k].only)return 0; if(k==='spc'){ if(spc)return 0; spc=1; } return [k,l]; });
       const t=ok(p.t,0,1e9)?p.t:0;
-      out[i]={map,ex:ok(p.ex,0,4)?Math.floor(p.ex):0,v:0,pop:ok(p.pop,0,1e6)?p.pop:6,fd:ok(p.fd,0,150)?p.fd:60,raw:ok(p.raw,0,1e9)?p.raw:0,rf:ok(p.rf,0,1e9)?p.rf:0,mk:ok(p.mk,0.02,2.2)?p.mk:1,t,ev:null,evAt:t+90,au:0,d:['ind','com','res'].includes(p.d)?p.d:null,con:[],conAt:t+60,cid:0,cat:ok(p.cat,0,1e9)?Math.floor(p.cat):0,autoOk:p.autoOk?1:0,catU:ok(p.catU,0,1e18)?p.catU:0,catUr:ok(p.catUr,0,1e18)?p.catUr:0,catUf:ok(p.catUf,0,1e18)?p.catUf:0,catR:ok(p.catR,0,1e30)?p.catR:0,soldU:ok(p.soldU,0,1e18)?p.soldU:0,soldR:ok(p.soldR,0,1e30)?p.soldR:0,bestMk:ok(p.bestMk,0.02,2.2)?p.bestMk:1,bestSale:ok(p.bestSale,0,1e30)?p.bestSale:0,auto:p.auto===false?false:true,ch:ok(p.ch,0,40)?Math.floor(p.ch):0,rp:ok(p.rp,0,1e9)?p.rp:0,tech:(()=>{ const o={}; if(p.tech&&typeof p.tech==='object')TECH.forEach(t=>{ if(p.tech[t.id]===true)o[t.id]=true; }); return o; })(),terra:ok(p.terra,0,1e12)?p.terra:0,dive:ok(p.dive,0,1e12)?p.dive:0,iAt:ok(p.iAt,0,1e9)?p.iAt:undefined,bad:(()=>{ const o={}; if(p.bad&&typeof p.bad==='object')Object.keys(p.bad).forEach(k=>{ const n=+k; if(Number.isInteger(n)&&n>=0&&n<PN&&(p.bad[k]===1||p.bad[k]===2)&&map[n])o[n]=p.bad[k]; }); return Object.keys(o).length?o:undefined; })(),store:Array.isArray(p.store)?p.store.filter(x=>Array.isArray(x)&&BORDER.includes(x[0])&&isFinite(x[1])).slice(0,60).map(x=>[x[0],Math.min(10,Math.max(1,Math.floor(x[1])))]):[],dis:ok(p.dis,0,30)?Math.floor(p.dis):0,dp:p.dp?1:0,pk:(()=>{ const o={}; let left=ok(p.dis,0,30)?Math.floor(p.dis):0; ['prx','cap','saf'].forEach(k=>{ const n=p.pk&&p.pk[k]; if(ok(n,1,30)){ o[k]=Math.min(left,Math.floor(n)); left-=o[k]; } }); return o; })(),deep:(()=>{ const o={}; Object.keys(p.deep&&typeof p.deep==='object'?p.deep:{}).forEach(k=>{ const n=+k; if(Number.isInteger(n)&&n>=0&&n<PN&&map[n]&&map[n][0]==='mine')o[n]=1; }); return o; })(),dt:ok(p.dt,0,1e6)?p.dt:0,evN:ok(p.evN,0,1e6)?Math.floor(p.evN):0,conN:ok(p.conN,0,1e6)?Math.floor(p.conN):0,hist:Array.isArray(p.hist)?p.hist.filter(v=>ok(v,0.02,2.2)).slice(-30):[]}; });
+      out[i]={map,ex:ok(p.ex,0,4)?Math.floor(p.ex):0,v:0,pop:ok(p.pop,0,1e6)?p.pop:6,fd:ok(p.fd,0,150)?p.fd:60,raw:ok(p.raw,0,1e9)?p.raw:0,rf:ok(p.rf,0,1e9)?p.rf:0,mk:ok(p.mk,0.02,2.2)?p.mk:1,t,ev:null,evAt:t+90,au:0,d:['ind','com','res'].includes(p.d)?p.d:null,con:[],conAt:t+60,cid:0,cat:ok(p.cat,0,1e9)?Math.floor(p.cat):0,autoOk:p.autoOk?1:0,catU:ok(p.catU,0,1e18)?p.catU:0,catUr:ok(p.catUr,0,1e18)?p.catUr:0,catUf:ok(p.catUf,0,1e18)?p.catUf:0,catR:ok(p.catR,0,1e30)?p.catR:0,soldU:ok(p.soldU,0,1e18)?p.soldU:0,soldR:ok(p.soldR,0,1e30)?p.soldR:0,bestMk:ok(p.bestMk,0.02,2.2)?p.bestMk:1,bestSale:ok(p.bestSale,0,1e30)?p.bestSale:0,auto:p.auto===false?false:true,ch:ok(p.ch,0,40)?Math.floor(p.ch):0,rp:ok(p.rp,0,1e9)?p.rp:0,tech:(()=>{ const o={}; if(p.tech&&typeof p.tech==='object')TECH.forEach(t=>{ if(p.tech[t.id]===true)o[t.id]=true; }); return o; })(),sat:(()=>{ const q=p.sat; if(!q||typeof q!=='object')return undefined; const d={}; SAT_FROM.forEach(f=>{ const n=q.d&&q.d[f]; if(ok(n,0,SAT_NEED[f]))d[f]=Math.floor(n); }); return {k:ok(q.k,0,SAT.length-1)?Math.floor(q.k):0,d}; })(),satAuto:(()=>{ const o={}; SAT_FROM.forEach(f=>{ if(p.satAuto&&p.satAuto[f]===true)o[f]=true; }); return o; })(),terra:ok(p.terra,0,1e12)?p.terra:0,dive:ok(p.dive,0,1e12)?p.dive:0,iAt:ok(p.iAt,0,1e9)?p.iAt:undefined,bad:(()=>{ const o={}; if(p.bad&&typeof p.bad==='object')Object.keys(p.bad).forEach(k=>{ const n=+k; if(Number.isInteger(n)&&n>=0&&n<PN&&(p.bad[k]===1||p.bad[k]===2)&&map[n])o[n]=p.bad[k]; }); return Object.keys(o).length?o:undefined; })(),store:Array.isArray(p.store)?p.store.filter(x=>Array.isArray(x)&&BORDER.includes(x[0])&&isFinite(x[1])).slice(0,60).map(x=>[x[0],Math.min(10,Math.max(1,Math.floor(x[1])))]):[],dis:ok(p.dis,0,30)?Math.floor(p.dis):0,dp:p.dp?1:0,pk:(()=>{ const o={}; let left=ok(p.dis,0,30)?Math.floor(p.dis):0; ['prx','cap','saf'].forEach(k=>{ const n=p.pk&&p.pk[k]; if(ok(n,1,30)){ o[k]=Math.min(left,Math.floor(n)); left-=o[k]; } }); return o; })(),deep:(()=>{ const o={}; Object.keys(p.deep&&typeof p.deep==='object'?p.deep:{}).forEach(k=>{ const n=+k; if(Number.isInteger(n)&&n>=0&&n<PN&&map[n]&&map[n][0]==='mine')o[n]=1; }); return o; })(),dt:ok(p.dt,0,1e6)?p.dt:0,evN:ok(p.evN,0,1e6)?Math.floor(p.evN):0,conN:ok(p.conN,0,1e6)?Math.floor(p.conN):0,hist:Array.isArray(p.hist)?p.hist.filter(v=>ok(v,0.02,2.2)).slice(-30):[]}; });
     s.pl=out; } else delete s.pl;
   ['cur','curTot'].forEach(k=>{ if(isObj(s[k]))Object.keys(s[k]).forEach(i=>{ const n=s[k][i]; if(!isPl(i)||typeof n!=='number'||!isFinite(n)||n<0)delete s[k][i]; }); });
   if(isObj(s.talents)&&typeof TL_ALL!=='undefined')Object.keys(s.talents).forEach(i=>{ const t=TL_ALL.find(x=>x.id===i); if(!t)delete s.talents[i]; else s.talents[i]=Math.min(t.max,s.talents[i]); });
@@ -2019,6 +2022,7 @@ setTimeout(checkUpdate,10000); setInterval(checkUpdate,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkUpdate(); });
 
 const CHANGELOG=[
+  {v:'1.6.4',items:['🛠️ Station Saturne : la progression et la livraison automatique sont enfin conservées après une mise à jour.','💎 Record de fortune : il continue de monter quand tu es dans les colonies.','🖥️ Colonies sur grand écran : bâtiments à gauche, carte au milieu, le reste à droite.']},
   {v:'1.6.3',items:['🪐 Titan : construis la Station Saturne avec les ressources de la Lune, de Mars, de Vénus et d\'Europe.','🎁 Quatre étapes, avec des bonus permanents sur toutes tes colonies.','🚀 Livraison automatique à activer colonie par colonie.']},
   {v:'1.6.0',items:['🧊 Europe, la lune de Jupiter, est ouverte !','🤿 Plonge sous la banquise : investis ta glace pour débloquer des bonus permanents.','🌊 Forage profond : production doublée, mais plus gourmand en énergie et risque de panne.','🧬 Découvertes : choisis toi-même tes bonus.','🏷️ Sur Europe le prix de vente est fixe, et la vente automatique se débloque.','🌱 Mars : la planète verdit mieux et le bonus des ateliers est affiché.']},
   {v:'1.5.0',items:['🌱 Mars : investis ton eau pour terraformer la planète. Bonus permanents et décor qui change.','☄️ Mars : pluies de météorites, pannes de matériel et nappes d\'eau à découvrir.','📜 Colonies : une notification à chaque nouveau contrat.','🎬 Nouveaux mondes avec leurs thèmes et leur vidéo d\'intro.','📦 Tu peux ranger tes bâtiments pour les reposer ailleurs.','💹 Vendre ne fait plus baisser le cours.','🧊 Europe arrive bientôt !']},
@@ -2249,6 +2253,6 @@ document.querySelector('[data-tab="planet"]').addEventListener('click',e=>{
 setInterval(save,15000);
 scheduleEvent(); scheduleGolden(); scheduleChallenge(); setInterval(drawChallenge,150);
 setInterval(tickMarket,1000);
-const slow=()=>{ autoRun(); checkAch(); checkTitles(); checkQuests(); updateBadges(); if(tab==='succes')renderStats(); levTick(); if(g.rep>(g.repMax||0))g.repMax=g.rep; const nw=g.cash+pfValue()+levValue(); if(nw>g.best)g.best=nw; };
+const slow=()=>{ autoRun(); checkAch(); checkTitles(); checkQuests(); updateBadges(); if(tab==='succes')renderStats(); levTick(); if(g.rep>(g.repMax||0))g.repMax=g.rep; const nw=g.cash+pfValue()+levValue()+earthWorth(); if(nw>g.best)g.best=nw; };
 slow(); setInterval(slow,700); initBoard();
 (function news(){ setTimeout(()=>{ marketNews(); news(); },(20+Math.random()*25)*1000); })();
