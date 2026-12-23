@@ -651,19 +651,33 @@ function renderBoard(snap){ if(snap)LB.docs=snap.docs; snap=snap||{docs:LB.docs|
 }
 const plScore=()=>Math.round(PLANETS.reduce((a,p)=>a+((g.curTot||{})[p.id]||0)/PSC[p.id],0));
 const ptsFmt=n=>fmt(n).replace(' €','')+' pts';
+// Classement des colonies : « Général » (points) ou un monde en particulier (argent gagné / temps joué sur ce monde)
+let lbPl='all',lbPm='money';
+const ownsPl=id=>g.sectors.includes(id)||(g.colSec||[]).includes(id);
+const hm=s=>{ const m=Math.floor((Number(s)||0)/60); return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'); };
+function plStats(){ const o={}; PLANETS.forEach(p=>{ const s=g.pl&&g.pl[p.id]; if(s&&ownsPl(p.id))o[p.id]=[Math.round((g.curTot||{})[p.id]||0),Math.round(s.t||0)]; }); return o; }
 function renderBoardP(list){
+  if(list)LB.listP=list; list=LB.listP||[];
   const box=$('lbp'); if(!box)return; box.textContent='';
-  $('lbp-status').textContent=list.length?'':'Aucune colonie classée pour le moment : pars à la conquête !';
-  list.forEach((v,i)=>{ const row=document.createElement('div'); row.className='lb-row'+(v.id===LB.id?' me':'');
-    [['rk',(['🥇','🥈','🥉'][i]||'#'+(i+1))],['nm',String(v.name||'Anonyme').slice(0,60)],['tt',String(v.title||'')],['fo',ptsFmt(Number(v.best)||0)],['hr',v.st?'🪐 '+(Number(v.st.nc)||0)+'/6':'']].forEach(([c,t])=>{ const e=document.createElement('span'); e.className=c; e.textContent=t; row.appendChild(e); });
+  const chips=$('lbp-pl'),pm=$('lbp-pm');
+  if(lbPl!=='all'&&!ownsPl(lbPl))lbPl='all';
+  const html=[['all','🏆 Général']].concat(PLANETS.filter(p=>ownsPl(p.id)).map(p=>[p.id,p.icon+' '+p.name.split(' · ')[0]])).map(([id,l])=>`<button type="button" data-lbp="${id}" class="${lbPl===id?'on':''}">${l}</button>`).join('');
+  if(chips&&chips.dataset.k!==html){ chips.dataset.k=html; chips.innerHTML=html; chips.querySelectorAll('[data-lbp]').forEach(b=>b.onclick=()=>{ lbPl=b.dataset.lbp; renderBoardP(); }); }
+  if(pm){ pm.classList.toggle('hidden',lbPl==='all'); pm.querySelectorAll('[data-lbpm]').forEach(b=>{ b.classList.toggle('on',b.dataset.lbpm===lbPm); b.onclick=()=>{ lbPm=b.dataset.lbpm; renderBoardP(); }; }); }
+  const one=lbPl!=='all',get=v=>v.st&&v.st.p&&Array.isArray(v.st.p[lbPl])?v.st.p[lbPl]:null,k=lbPm==='money'?0:1;
+  const rows=one?list.filter(get).sort((a,b)=>(Number(get(b)[k])||0)-(Number(get(a)[k])||0)):list;
+  $('lbp-status').textContent=rows.length?'':one?'Personne n\'est encore classé sur ce monde.':'Aucune colonie classée pour le moment : pars à la conquête !';
+  rows.forEach((v,i)=>{ const row=document.createElement('div'); row.className='lb-row'+(v.id===LB.id?' me':'');
+    let main,side; if(one){ const d=get(v),money='💰 '+fmtS(lbPl,Number(d[0])||0),time='⏱️ '+hm(d[1]); main=k?time:money; side=k?money:time; } else { main=ptsFmt(Number(v.best)||0); side=v.st?'🪐 '+(Number(v.st.nc)||0)+'/6':''; }
+    [['rk',(['🥇','🥈','🥉'][i]||'#'+(i+1))],['nm',String(v.name||'Anonyme').slice(0,60)],['tt',String(v.title||'')],['fo',main],['hr',side]].forEach(([c,t])=>{ const e=document.createElement('span'); e.className=c; e.textContent=t; row.appendChild(e); });
     box.appendChild(row); });
 }
 let lbView='f';
-function setLbView(v){ lbView=v; $('lb-f').classList.toggle('hidden',v!=='f'); $('lb-p').classList.toggle('hidden',v!=='p'); $('lb-hint').classList.toggle('hidden',v!=='f'); document.querySelectorAll('[data-lbv]').forEach(b=>b.classList.toggle('on',b.dataset.lbv===v)); }
+function setLbView(v){ lbView=v; if(v==='p')renderBoardP(); $('lb-f').classList.toggle('hidden',v!=='f'); $('lb-p').classList.toggle('hidden',v!=='p'); $('lb-hint').classList.toggle('hidden',v!=='f'); document.querySelectorAll('[data-lbv]').forEach(b=>b.classList.toggle('on',b.dataset.lbv===v)); }
 function updateLbTabs(){ const un=spOk(),b=document.querySelector('[data-lbv="p"]'); if(b){ setTx(b,un?'🪐 Colonies':'🔒 ???'); b.disabled=!un; if(!un&&lbView==='p')setLbView('f'); } }
 async function pushBoardP(){
   if(!LB.db||!LB.v2||!g.company||!exiled()||LB.busyP)return;
-  const st={nc:PLANETS.filter(p=>g.sectors.includes(p.id)).length,rep:g.rep,pl:Math.round(g.played),ach:Object.keys(g.ach).length},doc={board:'pl',name:g.company+' · '+g.boss,best:plScore(),title:titleName(),st},key=JSON.stringify(doc);
+  const st={nc:PLANETS.filter(p=>g.sectors.includes(p.id)).length,rep:g.rep,pl:Math.round(g.played),ach:Object.keys(g.ach).length,p:plStats()},doc={board:'pl',name:g.company+' · '+g.boss,best:plScore(),title:titleName(),st},key=JSON.stringify(doc);
   if(key===LB.lastP)return; LB.busyP=true;
   try{ await LB.db.doc('leaderboard/'+LB.id).set(doc); LB.lastP=key; }catch(e){}
   LB.busyP=false;
