@@ -99,7 +99,7 @@ function satDeliver(from){ // livre le stock d'une colonie au chantier ; renvoie
   return n;
 }
 const satAuto=id=>{ const t=g.pl&&g.pl.titan; return !!(t&&t.satAuto&&t.satAuto[id]); };
-const PSOON=[]; // mondes « bientôt disponibles » : impossible de les acheter (les colonies déjà possédées restent jouables)
+const PSOON=['proxima']; // mondes « bientôt disponibles » : impossible de les acheter (les colonies déjà possédées restent jouables)
 const PV_LIVE=['lune','mars','venus','europe','titan','proxima']; // mondes dont la vidéo d'intro est active pour les joueurs
 // Contenu propre à chaque monde : ressource vendue + noms/icônes/effets des 4 bâtiments
 const PCUS={
